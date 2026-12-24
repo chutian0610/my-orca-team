@@ -1,0 +1,15 @@
+# 上游同步覆盖点
+
+基线：`mattpocock/skills` commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`。
+
+| 上游行为 | Orca Team 覆盖 | 同步时检查 |
+| --- | --- | --- |
+| setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
+| setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
+| skill 内含 `agents/openai.yaml` 平台元数据 | 删除；Orca 只读 `SKILL.md` frontmatter | `skills/*/SKILL.md` |
+| GitHub/GitLab 可作为 tracker 或 issue source | 本地 Markdown 是唯一 tracker；不接入远端 issue 队列 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-triage/SKILL.md` |
+| 单代理可以调用其他 skill 或生成泛用子代理 | 固定六角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
+| `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；本地 Markdown tracker 只承担 intake，票在本地 workbench | `skills/orca-team-spec/SKILL.md` |
+| `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
+
+同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

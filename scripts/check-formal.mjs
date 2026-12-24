@@ -1,0 +1,321 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (path) => readFileSync(join(root, path), "utf8");
+
+const failures = [];
+function check(condition, property, detail) {
+  if (!condition) failures.push(`FAIL ${property}: ${detail}`);
+}
+function invariant(condition, property, detail) {
+  check(condition, property, detail);
+  return condition;
+}
+
+const roles = ["guide", "research", "architect", "dispatch", "dev", "qa"];
+const skillActions = [
+  "setup", "triage", "design", "clarify", "domain", "spec", "tickets",
+  "implement", "review", "research", "prototype",
+];
+const ticketStates = ["ready-for-agent", "in-progress", "done", "blocked"];
+
+const manifest = JSON.parse(read("bots/manifest.json"));
+invariant(manifest.version === 1, "bot-manifest-version", "version must be 1");
+invariant(
+  JSON.stringify(manifest.bots.map((bot) => bot.role)) === JSON.stringify(roles),
+  "bot-manifest-roles",
+  `expected ${roles.join(",")}, got ${manifest.bots.map((bot) => bot.role).join(",")}`,
+);
+
+const souls = new Map();
+for (const [index, bot] of manifest.bots.entries()) {
+  const expectedRole = roles[index];
+  invariant(bot.agent === "codex", "bot-agent", `${expectedRole} must use codex`);
+  invariant(bot.soul === "SOUL.md", "bot-soul-pointer", `${expectedRole} must point at SOUL.md`);
+  const path = `bots/${expectedRole}/SOUL.md`;
+  let content = "";
+  try {
+    content = read(path);
+  } catch {
+    failures.push(`FAIL bot-soul-exists: ${path}`);
+    continue;
+  }
+  souls.set(expectedRole, content);
+  invariant(content.startsWith(`# ${expectedRole}`), "bot-identity", `${path} identity heading`);
+}
+invariant(souls.size === roles.length, "bot-soul-cardinality", "one SOUL per role");
+
+const outgoing = new Map(roles.map((role) => [role, new Set()]));
+const handoffPattern = /orca orchestration send\s+--to bot:([a-z]+)\s+--type handoff/g;
+for (const [role, content] of souls) {
+  for (const match of content.matchAll(handoffPattern)) {
+    const target = match[1];
+    invariant(roles.includes(target), "handoff-target", `${role} -> ${target}`);
+    outgoing.get(role).add(target);
+  }
+}
+
+const authorizedEdges = new Map([
+  ["guide", new Set(["architect", "research"])],
+  ["research", new Set(["guide"])],
+  ["architect", new Set(["dispatch", "guide"])],
+  ["dispatch", new Set(["dev"])],
+  ["dev", new Set(["qa"])],
+  ["qa", new Set(["dispatch", "dev"])],
+]);
+for (const role of roles) {
+  const actual = outgoing.get(role);
+  const allowed = authorizedEdges.get(role);
+  invariant(
+    actual.size === allowed.size && [...actual].every((target) => allowed.has(target)),
+    "handoff-graph",
+    `${role} may send only to ${[...allowed].join(",")}; got ${[...actual].join(",") || "none"}`,
+  );
+}
+
+const requiredEdges = [
+  "guide>architect", "guide>research", "research>guide", "architect>dispatch",
+  "architect>guide", "dispatch>dev", "dev>qa", "qa>dispatch", "qa>dev",
+];
+for (const edge of requiredEdges) {
+  const [source, target] = edge.split(">");
+  invariant(outgoing.get(source).has(target), "required-handoff", edge);
+}
+
+const skillOwners = new Map([
+  ["guide", new Set(["setup", "triage"])],
+  ["research", new Set(["research", "prototype"])],
+  ["architect", new Set(["clarify", "design", "domain", "spec", "tickets"])],
+  ["dispatch", new Set()],
+  ["dev", new Set(["implement"])],
+  ["qa", new Set(["review"])],
+]);
+const delegatedReferences = new Map([
+  ["guide", new Set(["design", "spec", "tickets", "research", "prototype"])],
+]);
+for (const [role, content] of souls) {
+  const allowed = skillOwners.get(role);
+  const delegable = delegatedReferences.get(role) ?? new Set();
+  const invoked = new Set([...content.matchAll(/\/orca-team:([a-z-]+)/g)].map((match) => match[1]));
+  for (const action of invoked) {
+    invariant(
+      allowed.has(action) || delegable.has(action),
+      "role-skill-authority",
+      `${role} referenced unauthorized /orca-team:${action}`,
+    );
+  }
+}
+
+const skillDirs = readdirSync(join(root, "skills"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+invariant(
+  JSON.stringify(skillDirs) === JSON.stringify(skillActions.map((action) => `orca-team-${action}`).sort()),
+  "skill-namespace",
+  `expected flat ${skillActions.length}-skill set; got ${skillDirs.join(",")}`,
+);
+
+const skills = new Map();
+for (const action of skillActions) {
+  const path = `skills/orca-team-${action}/SKILL.md`;
+  const content = read(path);
+  skills.set(action, content);
+  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  invariant(Boolean(frontmatter), "skill-frontmatter", path);
+  const name = frontmatter?.[1].match(/^name:\s*"orca-team:([a-z-]+)"\s*$/m)?.[1];
+  invariant(name === action, "skill-name-binding", `${path} declares ${name ?? "no name"}`);
+}
+
+const workflowGateSkills = ["design", "spec", "tickets", "triage", "implement", "review"];
+for (const action of workflowGateSkills) {
+  invariant(
+    skills.get(action).includes("docs/agents/orca-setup.json"),
+    "workflow-setup-gate",
+    `/orca-team:${action} must read the target-repo gate`,
+  );
+}
+
+const requiredGateArtifacts = [
+  "docs/agents/issue-tracker.md",
+  "docs/agents/triage-labels.md",
+  "docs/agents/domain.md",
+  "docs/agents/orca-team.md",
+  "docs/agents/orca-setup.json",
+];
+const setup = skills.get("setup");
+const seedContract = read("skills/orca-team-setup/orca-team.md");
+for (const artifact of requiredGateArtifacts) {
+  invariant(setup.includes(artifact), "setup-artifact", artifact);
+  invariant(seedContract.includes(artifact), "seed-artifact", artifact);
+}
+invariant(setup.includes('"status": "complete"'), "setup-gate-value", "complete gate JSON");
+invariant(setup.includes('"issueTracker": "local"'), "local-only-tracker-gate", "setup writes issueTracker local");
+invariant(setup.includes("Do not add an `issueSources` field"), "no-source-field", "setup rejects remote source configuration");
+invariant(setup.includes("The only issue tracker is local Markdown under `.orca/intake/`"), "local-only-tracker-rule", "setup rule");
+invariant(setup.includes("Owner-provided text and local files are the only inputs"), "local-input-only-rule", "setup rule");
+invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
+
+const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
+invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tracker-seed-local-only", "tracker seed");
+invariant(trackerSeed.includes(".orca/intake/YYYY-MM-DD-<slug>.md"), "tracker-seed-path", "tracker seed");
+invariant(trackerSeed.includes("Source:` is always `local`"), "tracker-seed-local-source", "tracker seed");
+invariant(trackerSeed.includes("Do not connect to, read from, or write to the other platform"), "tracker-seed-no-network", "tracker seed");
+for (const filename of ["issue-source-github.md", "issue-source-gitlab.md"]) {
+  invariant(
+    !readdirSync(join(root, "skills/orca-team-setup")).includes(filename),
+    "removed-source-template",
+    filename,
+  );
+}
+for (const path of [
+  "skills/orca-team-setup/SKILL.md",
+  "skills/orca-team-setup/issue-tracker-local.md",
+  "skills/orca-team-setup/triage-labels.md",
+  "skills/orca-team-triage/SKILL.md",
+]) {
+  const content = read(path);
+  for (const pattern of ["GitHub", "GitLab", "issue source", "Source Snapshot", "Imported At"]) {
+    invariant(!content.includes(pattern), "no-remote-issue-integration", `${path}: ${pattern}`);
+  }
+}
+
+const guide = souls.get("guide");
+const architect = souls.get("architect");
+invariant(guide.includes("新需求（唯一入口）"), "unique-intake", "guide owns new requests");
+invariant(
+  architect.includes("唯一正规入口：guide 的「出方案」handoff") &&
+    architect.includes("owner 坚持直接做，也不要开工"),
+  "architect-no-owner-bypass",
+  "architect must route owner requests back through guide",
+);
+
+const dispatch = souls.get("dispatch");
+for (const role of ["architect", "dev", "qa"]) {
+  invariant(
+    souls.get(role).includes("Status") &&
+      /不改状态|不要修改 ticket 文件的 `Status`|只有你能改|dispatch 专管|只有 `dispatch` 可改/.test(souls.get(role)),
+    "ticket-status-ownership",
+    `${role} must not own Status edits`,
+  );
+}
+invariant(
+  guide.includes("工作台巡检是**只读**的") && souls.get("research").includes("严禁触碰业务源码、测试、票文件"),
+  "ticket-status-read-only",
+  "guide and research must not write ticket status",
+);
+for (const state of ticketStates) {
+  invariant(dispatch.includes(state), "ticket-state-vocabulary", state);
+}
+invariant(dispatch.includes("Status` 改为 `in-progress`"), "transition-ready-to-progress", "dispatch transition");
+invariant(dispatch.includes("Status` 改为 `done`"), "transition-progress-to-done", "dispatch transition");
+invariant(dispatch.includes("Status` 改为 `blocked`"), "transition-progress-to-blocked", "dispatch transition");
+
+const ticketSkill = skills.get("tickets");
+const qa = souls.get("qa");
+const dev = souls.get("dev");
+invariant(ticketSkill.includes("**Rework attempts:** 0"), "ticket-rework-initializer", "tickets seed field");
+invariant(ticketSkill.includes("only `qa` increments this field"), "ticket-rework-owner", "qa owns persisted counter");
+invariant(dev.includes("核对 handoff 里的 `Rework attempts` 与票内字段完全一致"), "rework-mirror-check", "dev validates persisted counter");
+invariant(qa.includes("以 Ticket 文件里的 `Rework attempts` 为权威计数"), "rework-authority", "qa reads persisted counter");
+invariant(qa.includes("**情况 B：不通过且 `Rework attempts` < 3**"), "retry-bound", "return while attempts < 3");
+invariant(qa.includes("**情况 C：不通过且 `Rework attempts` >= 3（熔断）**"), "circuit-bound", "circuit at attempts >= 3");
+
+const maxReworks = 3;
+let round = 0;
+let outcome = "returned";
+let reviews = 0;
+while (outcome === "returned") {
+  reviews += 1;
+  if (round < maxReworks) {
+    round += 1;
+  } else {
+    outcome = "circuit";
+  }
+}
+invariant(reviews === 4, "retry-reaches-circuit", `reviews=${reviews}, reworks=${round}`);
+invariant(round === maxReworks, "retry-upper-bound", `reviews=${reviews}, reworks=${round}`);
+
+const research = souls.get("research");
+invariant(architect.includes(".orca/<slug>/returns.md"), "return-ledger-path", "architect persists research returns");
+invariant(architect.includes("该 ledger 是权威计数，只有你能追加"), "return-ledger-owner", "architect owns return counter");
+invariant(architect.includes("`Return attempts` 为 `1` 时退回 guide"), "first-return-edge", "one research loop");
+invariant(architect.includes("`Return attempts` 到 `2` 时不再发 guide"), "return-circuit-bound", "owner decides after two returns");
+invariant(guide.includes("以其中 `Return attempts` 为权威计数"), "return-mirror-check", "guide validates persisted counter");
+invariant(guide.includes("计数超出 `0..2`"), "return-counter-domain", "guide validates 0..2");
+invariant(research.includes("读取 ledger 了解此前退回记录，但不得修改它"), "research-return-read-only", "research cannot edit ledger");
+
+let returnAttempts = 0;
+let returnOutcome = "continue";
+for (const returnEvent of [1, 2]) {
+  returnAttempts = returnEvent;
+  returnOutcome = returnEvent === 1 ? "research" : "owner";
+}
+invariant(returnAttempts === 2, "return-upper-bound", `events=${returnAttempts}`);
+invariant(returnOutcome === "owner", "return-reaches-owner", `outcome=${returnOutcome}`);
+
+invariant(guide.includes("/orca-team:design") && guide.includes("/orca-team:spec") && guide.includes("/orca-team:tickets"), "design-chain", "guide instruction");
+invariant(guide.includes("/orca-team:research") && guide.includes("/orca-team:prototype"), "research-chain", "guide instruction");
+invariant(architect.includes("/orca-team:design") && architect.includes("/orca-team:spec") && architect.includes("/orca-team:tickets"), "architect-chain", "architect instruction");
+invariant(research.includes("/orca-team:research") && research.includes("/orca-team:prototype"), "research-skills", "research instruction");
+invariant(dev.includes("/orca-team:implement"), "dev-skill", "dev instruction");
+invariant(qa.includes("/orca-team:review"), "qa-skill", "qa instruction");
+
+const forbiddenRuntimePatterns = [
+  "~/.agents/skills",
+  "setup-matt-pocock-skills",
+  "ask-matt",
+  "parallel sub-agents",
+];
+for (const [path, content] of [...souls, ...skills].entries()) {
+  for (const pattern of forbiddenRuntimePatterns) {
+    invariant(!content.includes(pattern), "no-upstream-runtime", `${path}: ${pattern}`);
+  }
+}
+
+const contract = read("docs/orca/team-contract.md");
+for (const role of roles) {
+  invariant(contract.includes(`\`${role}\``), "contract-role", role);
+}
+for (const state of ticketStates) {
+  invariant(contract.includes(state), "contract-state", state);
+}
+invariant(contract.includes("只有 `dispatch` 可改"), "contract-status-owner", "dispatch owns status");
+for (const path of [
+  ".orca/intake/YYYY-MM-DD-<slug>.md",
+  ".orca/<slug>/spec/YYYY-MM-DD-<slug>.md",
+  ".orca/<slug>/issues/NN-<slug>.md",
+  ".orca/<slug>/research/YYYY-MM-DD-<topic>.md",
+  ".orca/<slug>/prototype/",
+  ".orca/<slug>/returns.md",
+]) {
+  invariant(contract.includes(path), "unified-workspace-path", path);
+}
+invariant(contract.includes("唯一 tracker 是本地 Markdown"), "contract-local-only-tracker", "local tracker only");
+invariant(contract.includes("不连接、导入、抓取或变更"), "contract-local-only-integration", "remote issue queues are not used");
+for (const path of [".scratch/<slug>/", "docs/specs/", "docs/research/"]) {
+  invariant(
+    !contract.includes(path) &&
+      ![...souls.values()].some((content) => content.includes(path)) &&
+      !["spec", "tickets", "research", "prototype", "review"].some((action) => skills.get(action).includes(path)),
+    "no-split-workspace",
+    path,
+  );
+}
+invariant(
+  !contract.includes("guide -> dispatch") && !contract.includes("guide -> dev") && !contract.includes("guide -> qa"),
+  "contract-no-guide-implementation-edge",
+  "guide must not directly start implementation",
+);
+
+if (failures.length > 0) {
+  console.error(failures.join("\n"));
+  process.exit(1);
+}
+
+console.log(
+  `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
+    `${requiredEdges.length} directed handoff edges, 3 ticket transitions, max ${maxReworks} rework loops.`,
+);

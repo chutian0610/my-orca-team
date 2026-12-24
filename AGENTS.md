@@ -1,0 +1,22 @@
+# AGENTS.md
+
+请使用中文进行对话。
+
+## Orca 约束
+
+- 固定角色是 `guide`、`research`、`architect`、`dispatch`、`dev`、`qa`；维护者视角的角色疆域和 handoff 见 `docs/orca/team-contract.md`，运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。
+- 目标仓库的 setup gate 是 `docs/agents/orca-setup.json`。它缺失、损坏或不是 `complete` 时，`guide` 运行 `/orca-team:setup`，其他 bot 必须退回 `guide`。
+- 本地 Markdown 是唯一 issue tracker：`.orca/intake/`。Orca 不连接、导入或变更任何远端 issue 队列。
+- triage 标签永远必配；不能因为某个 harness 当前看不到 `orca-team:triage` 就跳过配置。
+- Orca 模式下不使用泛用子代理替代角色。跨角色工作只走合同里的 handoff。
+
+## 维护规则
+
+- 只保留 Orca 流程需要的 skill，新增前先说明它属于哪个角色和哪一步。
+- Skill 目录扁平放在 `skills/` 一级，目录名用跨平台安全的 `orca-team-` 前缀；frontmatter 的调用名用 `orca-team:` 命名空间。名字跟随 Orca 动作命名，不沿用上游实现名；Orca 行为直接写在 SKILL.md 或 seed template 里。
+- 修改上游行为后，更新 `docs/orca/upstream-overrides.md`。
+- 修改 skill、bot 或合同后运行：`npm run check-frontmatter && npm run check-orca && npm run check-formal`。
+
+## 保留范围
+
+`skills/` 只保留 11 个一级目录：`orca-team-setup`、`orca-team-triage`、`orca-team-design`、`orca-team-clarify`、`orca-team-domain`、`orca-team-spec`、`orca-team-tickets`、`orca-team-implement`、`orca-team-review`、`orca-team-research`、`orca-team-prototype`。不要重新导入实现编排、wayfinder、PR、retro、写作或教学类 skill。运行时不得引用本仓库 `docs/orca/`；skill 能读到的合同只存在于目标仓库的 `docs/agents/`。

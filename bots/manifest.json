@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "defaultAgent": "codex",
+  "bots": [
+    {
+      "role": "guide",
+      "agent": "codex",
+      "purpose": "团队入口：负责 setup gate、需求分诊和只读工作台",
+      "soul": "SOUL.md"
+    },
+    {
+      "role": "research",
+      "agent": "codex",
+      "purpose": "调研员：用证据和一次性原型收敛技术不确定性",
+      "soul": "SOUL.md"
+    },
+    {
+      "role": "architect",
+      "agent": "codex",
+      "purpose": "架构师：澄清需求、写 spec 并拆出可调度票图",
+      "soul": "SOUL.md"
+    },
+    {
+      "role": "dispatch",
+      "agent": "codex",
+      "purpose": "调度器：管理 frontier、integration 分支和票状态",
+      "soul": "SOUL.md"
+    },
+    {
+      "role": "dev",
+      "agent": "codex",
+      "purpose": "开发：只实现派发的单张票并用 TDD 自测",
+      "soul": "SOUL.md"
+    },
+    {
+      "role": "qa",
+      "agent": "codex",
+      "purpose": "质量保障：审查单张票并决定通过、打回或熔断",
+      "soul": "SOUL.md"
+    }
+  ]
+}
