@@ -1,0 +1,73 @@
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_571074c78b7875 59
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_bb2ab809ce7cad 10
+README.md
+  s_c227ae851c23a2::t_bb2ab809ce7cad 3,19,23-35,50,56-66
+  s_c227ae851c23a2::t_7c1f65b357ae0b 4
+skills/README.md
+  s_c227ae851c23a2::t_bb2ab809ce7cad 3,7-11,15-20
+bots/dev/SOUL.md
+  s_c227ae851c23a2::t_571074c78b7875 18
+skills/orca-team-triage/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,11,39,65
+skills/orca-team-spec/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,9
+skills/orca-team-setup/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,19,32,99
+bots/research/SOUL.md
+  s_c227ae851c23a2::t_571074c78b7875 11,14
+skills/orca-team-setup/setup-manifest.json
+  s_c227ae851c23a2::t_571074c78b7875 12-21
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_bb2ab809ce7cad 101,106,128,137,259-264
+skills/orca-team-implement/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,8,41
+scripts/check-frontmatter.mjs
+  s_c227ae851c23a2::t_bb2ab809ce7cad 47,50
+bots/architect/SOUL.md
+  s_c227ae851c23a2::t_571074c78b7875 3,16,21-22,24,26
+skills/orca-team-domain/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_571074c78b7875 17
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_571074c78b7875 17-19,24,30
+skills/orca-team-clarify/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2
+skills/orca-team-prototype/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2
+scripts/check-orca-adaptation.sh
+  s_c227ae851c23a2::t_bb2ab809ce7cad 46-47,98,112
+skills/orca-team-design/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,7
+AGENTS.md
+  s_c227ae851c23a2::t_bb2ab809ce7cad 8,10,17
+  s_c227ae851c23a2::t_7c1f65b357ae0b 16
+skills/orca-team-tickets/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,11
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_bb2ab809ce7cad 3,27,29,51
+skills/orca-team-research/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2
+skills/orca-team-review/SKILL.md
+  s_c227ae851c23a2::t_571074c78b7875 2,13
+skills/orca-team-setup/domain.md
+  s_c227ae851c23a2::t_571074c78b7875 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87ed845518140710f0d95aba9227e47ccc13a9f4",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
