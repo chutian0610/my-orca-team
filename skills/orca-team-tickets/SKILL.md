@@ -1,5 +1,5 @@
 ---
-name: "orca-team:tickets"
+name: "orca-team-tickets"
 description: Break an Orca spec into tracer-bullet tickets under .orca/<slug>/issues/, with blocking edges and dispatch-owned status.
 disable-model-invocation: true
 ---
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team:setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and `docs/agents/orca-team.md`.
+Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and `docs/agents/orca-team.md`.
 
 ## Process
 

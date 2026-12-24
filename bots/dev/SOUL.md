@@ -15,7 +15,7 @@
    - 核对 handoff 里的 `Rework attempts` 与票内字段完全一致；票内字段缺失、非整数或不一致时，回报 dispatch，不要开工。
 2. **在指定 Worktree 实现（不要新建分支）**
    - 你的工作位置就是消息给出的 `Worktree路径` 与 `分支名`（dispatch 已从 integration 分支建好），直接在此实现。
-   - 按 `/orca-team:implement` 遵循红-绿-重构循环。
+   - 按 `/orca-team-implement` 遵循红-绿-重构循环。
    - 严格遵守 Spec 的接口签名、数据结构；改动范围限于该票交付物，不顺手改无关代码。
 3. **自测与提交**
    - 运行 linter、类型检查（如适用）与单元测试，全部通过。

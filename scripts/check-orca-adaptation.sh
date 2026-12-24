@@ -43,8 +43,8 @@ skills=(
 for skill in "${skills[@]}"; do
   file="skills/orca-team-$skill/SKILL.md"
   [[ -f "$file" ]] || { echo "missing required skill: $file" >&2; exit 1; }
-  rg -q "^name: \"orca-team:$skill\"$" "$file" || {
-    echo "wrong skill name in $file; expected orca-team:$skill" >&2
+  rg -q "^name: \"orca-team-$skill\"$" "$file" || {
+    echo "wrong skill name in $file; expected orca-team-$skill" >&2
     exit 1
   }
 done
@@ -95,7 +95,7 @@ fi
 
 for skill in spec tickets implement review; do
   rg -q 'orca-setup\.json' "skills/orca-team-$skill/SKILL.md" || {
-    echo "missing setup gate in orca-team:$skill" >&2
+    echo "missing setup gate in orca-team-$skill" >&2
     exit 1
   }
 done
@@ -109,7 +109,7 @@ if rg -qi 'parallel sub-?agents' skills/orca-team-review/SKILL.md; then
   exit 1
 fi
 
-expected='["orca-team:clarify","orca-team:design","orca-team:domain","orca-team:spec","orca-team:tickets","orca-team:triage","orca-team:implement","orca-team:review","orca-team:research","orca-team:prototype"]'
+expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-research","orca-team-prototype"]'
 actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
 [[ "$actual" == "$expected" ]] || { echo "requiredSkills mismatch: $actual" >&2; exit 1; }
 manifest="skills/orca-team-setup/setup-manifest.json"

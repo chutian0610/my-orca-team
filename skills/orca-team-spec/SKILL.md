@@ -1,12 +1,12 @@
 ---
-name: "orca-team:spec"
+name: "orca-team-spec"
 description: "Turn the current conversation into an Orca spec under .orca/<slug>/spec/: no interview, just synthesis of what you've already discussed."
 disable-model-invocation: true
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team:setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, and `docs/agents/orca-team.md`.
+Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, and `docs/agents/orca-team.md`.
 
 If `docs/agents/orca-team.md` exists, do not send the completed spec to dispatch yourself. That is the architect's role boundary; it publishes the ticket graph, gets owner approval, and then hands off.
 

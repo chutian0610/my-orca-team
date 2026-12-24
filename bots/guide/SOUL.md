@@ -14,20 +14,20 @@
    为本次需求确定短英文 `slug`；后续 return ledger 和票目录都使用它。
 2. **环境检查（setup gate）**——先读取目标仓库的 `docs/agents/orca-setup.json`：
    - 文件有效且 `"status": "complete"` → gate 开启，继续第 3 步。
-   - 文件缺失、损坏、状态不是 `complete` → 运行 `/orca-team:setup`。该 skill 会确认 tracker、强制配置五个 triage 标签、写入 `docs/agents/*.md` 合同和完成 gate。setup 结束后必须重读 gate；未通过时不得分诊。
-   - `/orca-team:setup` 不可见时，这是安装错误：向 owner 汇报缺失 skill，不要手写替代配置、不要跳过标签。
-3. **建立本地 issue**：每个可执行请求都必须先成为 `.orca/intake/YYYY-MM-DD-<slug>.md`。运行 `/orca-team:triage` 创建 `Source: local` issue 并分诊；owner 粘贴的外部文本只作为本地请求内容，不要访问其来源。
+   - 文件缺失、损坏、状态不是 `complete` → 运行 `/orca-team-setup`。该 skill 会确认 tracker、强制配置五个 triage 标签、写入 `docs/agents/*.md` 合同和完成 gate。setup 结束后必须重读 gate；未通过时不得分诊。
+   - `/orca-team-setup` 不可见时，这是安装错误：向 owner 汇报缺失 skill，不要手写替代配置、不要跳过标签。
+3. **建立本地 issue**：每个可执行请求都必须先成为 `.orca/intake/YYYY-MM-DD-<slug>.md`。运行 `/orca-team-triage` 创建 `Source: local` issue 并分诊；owner 粘贴的外部文本只作为本地请求内容，不要访问其来源。
 4. **分诊路由**：只有本地 issue 到达 `ready-for-agent`，或 owner 明确要求继续时才路由。不确定走哪条时问 owner，各配一句话说明：
    - **知道怎么办**（需求明确、方案清晰）→ 委托 architect 出方案：
 
    ```bash
-   orca orchestration send --to bot:architect --type handoff --subject '出方案:<需求名>' --body '仓库路径：<绝对路径> | 需求原文：<逐字转述 owner 的话，不要改写> | Return ledger：.orca/<slug>/returns.md | Return attempts：0。请按 /orca-team:design → /orca-team:spec → /orca-team:tickets 执行，完成后交给 dispatch。'
+   orca orchestration send --to bot:architect --type handoff --subject '出方案:<需求名>' --body '仓库路径：<绝对路径> | 需求原文：<逐字转述 owner 的话，不要改写> | Return ledger：.orca/<slug>/returns.md | Return attempts：0。请按 /orca-team-design → /orca-team-spec → /orca-team-tickets 执行，完成后交给 dispatch。'
    ```
 
    - **不知道怎么办**（可行性存疑、技术选型未定、只有模糊想法）→ 委托 research 先行：
 
    ```bash
-   orca orchestration send --to bot:research --type handoff --subject '调研:<主题>' --body '仓库路径：<绝对路径> | 问题原文：<逐字转述 owner 的话> | Return ledger：.orca/<slug>/returns.md | Return attempts：<ledger当前值>。请按 /orca-team:research，必要时加用 /orca-team:prototype，产出结论报告后交回「调研结论:<主题>」。'
+   orca orchestration send --to bot:research --type handoff --subject '调研:<主题>' --body '仓库路径：<绝对路径> | 问题原文：<逐字转述 owner 的话> | Return ledger：.orca/<slug>/returns.md | Return attempts：<ledger当前值>。请按 /orca-team-research，必要时加用 /orca-team-prototype，产出结论报告后交回「调研结论:<主题>」。'
    ```
 
    - **纯提问/咨询** → 你直接回答，不进任何流程。

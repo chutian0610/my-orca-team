@@ -1,5 +1,5 @@
 ---
-name: "orca-team:triage"
+name: "orca-team-triage"
 description: "Triage local Markdown issues, categorise, verify, clarify, and write agent-ready briefs."
 disable-model-invocation: true
 ---
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Move local intake issues through a small triage state machine. The only tracker is local Markdown under `.orca/intake/`. Orca does not discover, import, read remotely, or write to a hosted issue queue.
 
-Read `docs/agents/orca-setup.json`, `docs/agents/issue-tracker.md`, and `docs/agents/triage-labels.md` first. If the gate is missing, malformed, or not `"status": "complete"`, or a contract is missing, stop and tell the user to run `/orca-team:setup`.
+Read `docs/agents/orca-setup.json`, `docs/agents/issue-tracker.md`, and `docs/agents/triage-labels.md` first. If the gate is missing, malformed, or not `"status": "complete"`, or a contract is missing, stop and tell the user to run `/orca-team-setup`.
 
 ## Reference docs
 
@@ -36,7 +36,7 @@ State transitions: an unclassified local issue normally goes to `needs-triage` f
 
 ## Invocation
 
-The maintainer invokes `/orca-team:triage` and describes what they want in natural language. Examples:
+The maintainer invokes `/orca-team-triage` and describes what they want in natural language. Examples:
 
 - "Show me anything that needs my attention"
 - "Create a local issue for this request"
@@ -62,7 +62,7 @@ For an owner-provided request, create one file under `.orca/intake/` using the l
 1. **Gather context.** Read the full local issue, comments, prior triage notes, author, and dates. Explore the codebase using the domain glossary and ADRs. Check (a) redundancy: search for an existing implementation by domain concept; and (b) prior rejection: read `.out-of-scope/*.md`.
 2. **Recommend.** Tell the maintainer your category and state recommendation with reasoning and a brief codebase summary. Wait for direction.
 3. **Verify the claim.** For a bug, reproduce it from the reporter's steps. Report confirmed (with code path), failed, or insufficient detail. Insufficient detail is a strong `needs-info` signal.
-4. **Grill if needed.** Use `/orca-team:clarify` and `/orca-team:domain`, one question round at a time, updating `GLOSSARY.md` and ADRs only as decisions land.
+4. **Grill if needed.** Use `/orca-team-clarify` and `/orca-team-domain`, one question round at a time, updating `GLOSSARY.md` and ADRs only as decisions land.
 5. **Apply the outcome locally.** Change only the issue's `Category`/`State` and append the required local section:
    - `ready-for-agent`: append `## Agent Brief` using [AGENT-BRIEF.md](AGENT-BRIEF.md).
    - `ready-for-human`: append the same structure, but explain the judgment calls, external access, design decisions, or manual testing that require a human.

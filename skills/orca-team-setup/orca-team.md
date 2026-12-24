@@ -56,4 +56,4 @@ Only `dispatch` changes `Status`, and only `qa` increments `Rework attempts`. Ti
 
 ## Substitution rule
 
-Generic subagents do not replace Orca roles. A role that can read files or run commands directly does so itself. `/orca-team:review` runs its two passes sequentially in the `qa` context. Implementation is not fanned out; use `dispatch -> dev -> qa` for every ticket.
+Generic subagents do not replace Orca roles. A role that can read files or run commands directly does so itself. `/orca-team-review` runs its two passes sequentially in the `qa` context. Implementation is not fanned out; use `dispatch -> dev -> qa` for every ticket.

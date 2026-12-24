@@ -44,10 +44,10 @@ for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
 
   const nameValue = match[1].match(/^name:\s*(.+)$/m);
   const name = nameValue ? scalar(nameValue[1]) : "";
-  const prefix = "orca-team:";
+  const prefix = "orca-team-";
   const suffix = name.startsWith(prefix) ? name.slice(prefix.length) : "";
   if (!/^[a-z0-9][a-z0-9-]*$/.test(suffix)) {
-    failures.push(`${where}: name must be \`orca-team:<kebab-case>\``);
+    failures.push(`${where}: name must be \`orca-team-<kebab-case>\``);
     continue;
   }
 

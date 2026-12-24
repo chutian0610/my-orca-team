@@ -9,16 +9,16 @@
   "gateStatus": "complete",
   "issueTracker": "local",
   "requiredSkills": [
-    "orca-team:clarify",
-    "orca-team:design",
-    "orca-team:domain",
-    "orca-team:spec",
-    "orca-team:tickets",
-    "orca-team:triage",
-    "orca-team:implement",
-    "orca-team:review",
-    "orca-team:research",
-    "orca-team:prototype"
+    "orca-team-clarify",
+    "orca-team-design",
+    "orca-team-domain",
+    "orca-team-spec",
+    "orca-team-tickets",
+    "orca-team-triage",
+    "orca-team-implement",
+    "orca-team-review",
+    "orca-team-research",
+    "orca-team-prototype"
   ],
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa"],
   "ticketStates": ["ready-for-agent", "in-progress", "done", "blocked"]

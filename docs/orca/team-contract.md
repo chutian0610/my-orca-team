@@ -1,6 +1,6 @@
 # Orca Team 维护者合同
 
-这是维护者视角的合同；运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。目标仓库中的运行时合同由 `/orca-team:setup` 写入 `docs/agents/orca-team.md`。
+这是维护者视角的合同；运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。目标仓库中的运行时合同由 `/orca-team-setup` 写入 `docs/agents/orca-team.md`。
 
 ## 角色
 
@@ -24,9 +24,9 @@
 5. `docs/agents/orca-setup.json` 且 `"status": "complete"`
 6. `AGENTS.md` 中的 `## Agent skills` 段
 
-标签文件永远必配；某个 harness 当前看不到 `/orca-team:triage` 不是跳过配置的理由，而是安装失败。
+标签文件永远必配；某个 harness 当前看不到 `/orca-team-triage` 不是跳过配置的理由，而是安装失败。
 
-任何缺失都应退回 `guide` 执行 `/orca-team:setup`。下游 bot 不得发明 tracker、标签、角色、handoff 或产物路径。
+任何缺失都应退回 `guide` 执行 `/orca-team-setup`。下游 bot 不得发明 tracker、标签、角色、handoff 或产物路径。
 
 ## Issue 来源
 
@@ -48,7 +48,7 @@ dispatch -> owner
 
 ## 不做隐藏委托
 
-Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`/orca-team:review` 的 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行；实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。
+Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`/orca-team-review` 的 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行；实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。
 
 ## 产物布局
 

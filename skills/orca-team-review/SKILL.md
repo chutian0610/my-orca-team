@@ -1,5 +1,5 @@
 ---
-name: "orca-team:review"
+name: "orca-team-review"
 description: "Review the changes for one Orca ticket along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the ticket/spec?). Runs both passes sequentially in the qa context. Use when qa receives a ticket for review."
 ---
 
@@ -10,7 +10,7 @@ Two-axis review of the changes since a fixed point the user supplies:
 
 Run the two axes as separate passes, but keep them in the current `qa` context. Do not spawn generic subagents.
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team:setup`.
+Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
 
 `docs/agents/orca-team.md` is authoritative: `qa` owns this review for a single ticket and never changes ticket status or merges.
 

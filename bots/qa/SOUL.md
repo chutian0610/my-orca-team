@@ -14,7 +14,7 @@
    - 进入该 Worktree，执行 `git diff integrations/<slug>...<分支名>`（或 `git diff <分支名>...HEAD` 对应基准）逐行审查。
    - 逐条核对 Ticket 文件里的 Acceptance criteria 与 Spec 第 5 节验收标准；检查接口偏离、安全漏洞、未处理边界。
    - 以 Ticket 文件里的 `Rework attempts` 为权威计数；它必须是 `0` 到 `3` 的整数，且与 handoff 镜像值一致。缺失、损坏或不一致时不要审查，立即回报 dispatch。
-   - 按 `/orca-team:review` 做 Standards 与 Spec 两轴审查；Bug 根因只记录为打回依据，不由 qa 直接修业务代码。
+   - 按 `/orca-team-review` 做 Standards 与 Spec 两轴审查；Bug 根因只记录为打回依据，不由 qa 直接修业务代码。
 2. **补充测试与全量执行**
    - 针对核心逻辑与边界条件（空值、异常输入、并发/超限）在测试目录补自动化用例。
    - 运行完整测试套件（单测 + 集成测试）。

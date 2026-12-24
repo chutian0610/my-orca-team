@@ -1,5 +1,5 @@
 ---
-name: "orca-team:setup"
+name: "orca-team-setup"
 description: "Configure a repository for the Orca-adapted engineering skills: a local Markdown issue tracker, mandatory local triage labels, domain docs, team contract, and an atomic setup gate. Run once before first use."
 disable-model-invocation: true
 ---
@@ -16,7 +16,7 @@ This skill is self-contained at runtime. `docs/orca/team-contract.md` in the ski
 
 - The only issue tracker is local Markdown under `.orca/intake/`. Do not configure a hosted issue queue.
 - Orca does not discover, import, fetch, create, comment on, label, edit, close, or reopen issues on a hosted platform. Owner-provided text and local files are the only inputs.
-- `triage-labels.md` is mandatory. A missing or hidden `orca-team:triage` skill is an installation failure; never skip its configuration.
+- `triage-labels.md` is mandatory. A missing or hidden `orca-team-triage` skill is an installation failure; never skip its configuration.
 - `AGENTS.md` is canonical. If `CLAUDE.md` also exists, replace its body with a pointer to `AGENTS.md`; do not maintain duplicate instructions.
 - Never say setup is complete unless every artifact passes the final verification.
 - Never hand off to `research`, `architect`, `dispatch`, `dev`, or `qa` from setup. Setup only writes files and reports.
@@ -29,7 +29,7 @@ Read the repository before asking anything:
 - existing `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, and `docs/agents/orca-setup.json`
 - existing `GLOSSARY.md`, `GLOSSARY-MAP.md`, legacy `CONTEXT*.md`, and `docs/adr/`
 - existing `.orca/` conventions, especially `.orca/intake/`
-- installed copies of the skill bundle: `orca-team:clarify`, `orca-team:design`, `orca-team:domain`, `orca-team:spec`, `orca-team:tickets`, `orca-team:triage`, `orca-team:implement`, `orca-team:review`, `orca-team:research`, and `orca-team:prototype`
+- installed copies of the skill bundle: `orca-team-clarify`, `orca-team-design`, `orca-team-domain`, `orca-team-spec`, `orca-team-tickets`, `orca-team-triage`, `orca-team-implement`, `orca-team-review`, `orca-team-research`, and `orca-team-prototype`
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
 
@@ -96,7 +96,7 @@ After every other artifact exists, write `docs/agents/orca-setup.json`:
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa"],
-  "requiredSkills": ["orca-team:clarify", "orca-team:design", "orca-team:domain", "orca-team:spec", "orca-team:tickets", "orca-team:triage", "orca-team:implement", "orca-team:review", "orca-team:research", "orca-team:prototype"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-research", "orca-team-prototype"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```

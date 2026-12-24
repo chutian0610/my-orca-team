@@ -98,12 +98,12 @@ const delegatedReferences = new Map([
 for (const [role, content] of souls) {
   const allowed = skillOwners.get(role);
   const delegable = delegatedReferences.get(role) ?? new Set();
-  const invoked = new Set([...content.matchAll(/\/orca-team:([a-z-]+)/g)].map((match) => match[1]));
+  const invoked = new Set([...content.matchAll(/\/orca-team-([a-z-]+)/g)].map((match) => match[1]));
   for (const action of invoked) {
     invariant(
       allowed.has(action) || delegable.has(action),
       "role-skill-authority",
-      `${role} referenced unauthorized /orca-team:${action}`,
+      `${role} referenced unauthorized /orca-team-${action}`,
     );
   }
 }
@@ -125,7 +125,7 @@ for (const action of skillActions) {
   skills.set(action, content);
   const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   invariant(Boolean(frontmatter), "skill-frontmatter", path);
-  const name = frontmatter?.[1].match(/^name:\s*"orca-team:([a-z-]+)"\s*$/m)?.[1];
+  const name = frontmatter?.[1].match(/^name:\s*"orca-team-([a-z-]+)"\s*$/m)?.[1];
   invariant(name === action, "skill-name-binding", `${path} declares ${name ?? "no name"}`);
 }
 
@@ -134,7 +134,7 @@ for (const action of workflowGateSkills) {
   invariant(
     skills.get(action).includes("docs/agents/orca-setup.json"),
     "workflow-setup-gate",
-    `/orca-team:${action} must read the target-repo gate`,
+    `/orca-team-${action} must read the target-repo gate`,
   );
 }
 
@@ -256,12 +256,12 @@ for (const returnEvent of [1, 2]) {
 invariant(returnAttempts === 2, "return-upper-bound", `events=${returnAttempts}`);
 invariant(returnOutcome === "owner", "return-reaches-owner", `outcome=${returnOutcome}`);
 
-invariant(guide.includes("/orca-team:design") && guide.includes("/orca-team:spec") && guide.includes("/orca-team:tickets"), "design-chain", "guide instruction");
-invariant(guide.includes("/orca-team:research") && guide.includes("/orca-team:prototype"), "research-chain", "guide instruction");
-invariant(architect.includes("/orca-team:design") && architect.includes("/orca-team:spec") && architect.includes("/orca-team:tickets"), "architect-chain", "architect instruction");
-invariant(research.includes("/orca-team:research") && research.includes("/orca-team:prototype"), "research-skills", "research instruction");
-invariant(dev.includes("/orca-team:implement"), "dev-skill", "dev instruction");
-invariant(qa.includes("/orca-team:review"), "qa-skill", "qa instruction");
+invariant(guide.includes("/orca-team-design") && guide.includes("/orca-team-spec") && guide.includes("/orca-team-tickets"), "design-chain", "guide instruction");
+invariant(guide.includes("/orca-team-research") && guide.includes("/orca-team-prototype"), "research-chain", "guide instruction");
+invariant(architect.includes("/orca-team-design") && architect.includes("/orca-team-spec") && architect.includes("/orca-team-tickets"), "architect-chain", "architect instruction");
+invariant(research.includes("/orca-team-research") && research.includes("/orca-team-prototype"), "research-skills", "research instruction");
+invariant(dev.includes("/orca-team-implement"), "dev-skill", "dev instruction");
+invariant(qa.includes("/orca-team-review"), "qa-skill", "qa instruction");
 
 const forbiddenRuntimePatterns = [
   "~/.agents/skills",
