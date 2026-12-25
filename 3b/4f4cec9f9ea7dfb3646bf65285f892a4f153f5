@@ -1,0 +1,64 @@
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_7cf2706fa432b3 21
+  s_c227ae851c23a2::t_9c464d3e123ec4 17,54-55,70,83-84,105,119
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_872f3847d6653d 84-86,94
+skills/orca-team-setup/SKILL.md
+  s_c227ae851c23a2::t_515d98676640f1 23-24,33,132-133,150-151
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_e60ed2d3e53ce3 17,21,80,97-98,112,151-154
+  s_c227ae851c23a2::t_2933905c4990d9 83
+  s_c227ae851c23a2::t_7b2d9c387e8009 108,483-484,495-497
+  s_c227ae851c23a2::t_2fb1d9b17b406b 538-546,558,568-591,609-610
+README.md
+  s_c227ae851c23a2::t_619691f76cac2f 6,8,26,54-55,67,88-89,101,106,122,124
+bots/retro/SOUL.md
+  s_c227ae851c23a2::t_eb54e686752c4c 1-43
+docs/README.md
+  s_c227ae851c23a2::t_4d7f5aeb1b7903 7
+skills/orca-team-retro/SKILL.md
+  s_c227ae851c23a2::t_eb54e686752c4c 1-38
+AGENTS.md
+  s_c227ae851c23a2::t_eb54e686752c4c 7,23
+scripts/check-orca-adaptation.sh
+  s_c227ae851c23a2::t_515d98676640f1 19,42-43,121,125,128,134
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_4d7f5aeb1b7903 12,15-16
+bots/manifest.json
+  s_c227ae851c23a2::t_eb54e686752c4c 40-45
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_7cf2706fa432b3 188,195
+  s_c227ae851c23a2::t_85defe3b43f05b 3,9,43,84
+  s_c227ae851c23a2::t_955a186802c8c0 93,95-96,99,105-110,119-132
+skills/orca-team-improve-architecture/SKILL.md
+  s_c227ae851c23a2::t_eb54e686752c4c 1-32,34-74
+  s_c227ae851c23a2::t_64811710f3b652 33
+skills/orca-team-setup/setup-manifest.json
+  s_c227ae851c23a2::t_cbadce7392429b 16
+  s_c227ae851c23a2::t_515d98676640f1 22,26
+bots/architect/SOUL.md
+  s_c227ae851c23a2::t_85defe3b43f05b 3,21,60
+docs/orca/owner-review-plan.md
+  s_c227ae851c23a2::t_4d7f5aeb1b7903 151-153
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_7cf2706fa432b3 36,81
+  s_c227ae851c23a2::t_515d98676640f1 3,13,86,90
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_7cf2706fa432b3 69,74,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b4f4cec9f9ea7dfb3646bf65285f892a4f153f5",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
