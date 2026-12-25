@@ -1,74 +1,129 @@
-# Orca Team Skills
+# Orca Team
 
-所有 skill 都扁平放在 `skills/` 一级；目录名和 frontmatter 调用名都使用 `orca-team-` 前缀。
-上游基线：`mattpocock/skills` commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`。
+[![Checks](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml/badge.svg)](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-## 安装
+一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查和合入拆成六个明确责任边界的 bot，并用目标仓库里的本地 Markdown 作为唯一 issue tracker。
+
+- **固定角色**：`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`
+- **固定流程**：入口分诊 → 澄清/调研 → spec/tickets → 逐票实现 → 审查 → 合入
+- **本地优先**：不连接、导入或写入 GitHub/GitLab issue 队列
+- **可校验**：frontmatter、Orca 覆盖规则和角色合同都有静态检查
+
+上游基线：[`mattpocock/skills`](https://github.com/mattpocock/skills) commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`。
+
+## 快速开始
+
+### 1. 安装到本机
+
+要求：Node.js 22+、Git、`jq`、`rg` 和 Orca CLI。
 
 ```bash
 ./scripts/link-skills.sh
 npm run install:orca-bots
 ```
 
-`link-skills.sh` 会把保留的 skill symlink 到本地 harness 目录。`install:orca-bots.sh` 以 `bots/manifest.json` 为源，把 `bots/<role>/SOUL.md` 幂等安装到现有 bot；缺失 bot 时只输出 `orca bot create --offer` 提案命令，等 owner 批准。安装后重载 Orca bots。
+`link-skills.sh` 把 11 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
 
-`bots/` 是 Orca 团队的运行时配置源；本仓库不跟踪 Orca 生成的 `bot.json`、`AGENTS.md` 或 `CLAUDE.md`。
+`bots/` 是运行时配置源。Orca 生成的 `bot.json`、`AGENTS.md` 和 `CLAUDE.md` 不进本仓库。
 
-## Skill 命名
+### 2. 在目标仓库启用
 
-目录名和 harness 里的调用名都必须能在跨平台文件系统上安全落地，因此统一使用 `orca-team-<action>`。命名跟随 Orca Team 的动作，而不是上游实现名：
+```text
+/orca-team-setup
+```
 
-| 上游概念 | 本仓库目录 | 调用名 | Orca 用途 |
-| --- | --- | --- | --- |
-| setup | `skills/orca-team-setup` | `/orca-team-setup` | 目标仓库配置与完成 gate |
-| grilling | `skills/orca-team-clarify` | `/orca-team-clarify` | 决策澄清原语 |
-| grill-with-docs | `skills/orca-team-design` | `/orca-team-design` | architect 需求澄清入口 |
-| domain-modeling | `skills/orca-team-domain` | `/orca-team-domain` | 术语表与 ADR |
-| to-spec | `skills/orca-team-spec` | `/orca-team-spec` | 技术方案 |
-| to-tickets | `skills/orca-team-tickets` | `/orca-team-tickets` | 票图 |
-| tdd | `skills/orca-team-implement` | `/orca-team-implement` | dev 单票实现 |
-| code-review | `skills/orca-team-review` | `/orca-team-review` | qa 两轴审查 |
-| triage | `skills/orca-team-triage` | `/orca-team-triage` | issue/PR 分诊 |
-| research | `skills/orca-team-research` | `/orca-team-research` | 证据调研 |
-| prototype | `skills/orca-team-prototype` | `/orca-team-prototype` | 可行性原型 |
+`guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射和完成 gate。只有 `docs/agents/orca-setup.json` 为 `"status": "complete"` 时，下游角色才能进入设计与实现流程。
 
-在目标仓库运行 `/orca-team-setup`。只有 `docs/agents/orca-setup.json` 标记为 `complete` 后，才允许进入 architect、dispatch、dev 或 qa 流程。
+## 运行流程
 
-## Orca 合同
+```mermaid
+flowchart LR
+    O[Owner] --> G[guide]
+    G --> R[research]
+    R --> G
+    G --> A[architect]
+    A --> D[dispatch]
+    D --> V[dev]
+    V --> Q[qa]
+    Q --> D
+    Q --> V
+    D --> O
+    D --> M[Merge]
+```
 
-- 角色：`guide -> research -> guide`、`guide -> architect`、`architect -> dispatch`、`dispatch -> dev`、`dev -> qa`、`qa -> dispatch/dev`。
-- Spec：`.orca/<slug>/spec/YYYY-MM-DD-<slug>.md`
-- Tickets：`.orca/<slug>/issues/NN-<slug>.md`
-- Research：`.orca/<slug>/research/YYYY-MM-DD-<topic>.md`
-- Return ledger：`.orca/<slug>/returns.md`
-- Prototype：`.orca/<slug>/prototype/`
-- Integration branch：`integrations/<slug>`
-- Ticket branch：`ticket/<NN>-<slug>`
-- Ticket states：`ready-for-agent`、`in-progress`、`done`、`blocked`
-- Issue tracker：`.orca/intake/YYYY-MM-DD-<slug>.md`；本地 Markdown 唯一
+| 角色 | 职责 | 关键边界 |
+| --- | --- | --- |
+| `guide` | setup gate、本地 intake、只读工作台 | 不实现、不设计、不派票、不合入 |
+| `research` | 收集一手证据，必要时做一次性原型 | 不写最终 spec 和业务代码 |
+| `architect` | 澄清、领域文档、spec、票图 | 不实现，未经 owner 确认不派发 |
+| `dispatch` | 票状态、frontier、integration 分支、合入 | 不接新需求、不实现、不审查 |
+| `dev` | 实现派发的单张票 | 不选票、不建分支/worktree、不合入 |
+| `qa` | 单票审查、边界测试、全量验证 | 不修业务 Bug、不改票状态、不合入 |
 
-`docs/orca/` 是维护者文档，不是运行时合同。skill 安装后只能读取目标仓库中的 `docs/agents/`；`/orca-team-setup` 会把内嵌 seed 复制到那里。维护者合同见 [`docs/orca/team-contract.md`](./docs/orca/team-contract.md)，同步上游时的覆盖点见 [`docs/orca/upstream-overrides.md`](./docs/orca/upstream-overrides.md)。
+完整角色合同见 [`docs/orca/team-contract.md`](./docs/orca/team-contract.md)，端到端流程见 [`docs/orca/workflow.md`](./docs/orca/workflow.md)。
 
-## 保留的 Skill
+## Skill 目录
 
-| Skill | 用途 |
+目录名和调用名统一使用跨平台安全的 `orca-team-` 前缀；不使用冒号命名空间。
+
+| Skill | 阶段 | 用途 |
+| --- | --- | --- |
+| [`orca-team-setup`](./skills/orca-team-setup/SKILL.md) | 初始化 | 写入 tracker、标签映射、领域文档、运行时合同和完成 gate |
+| [`orca-team-triage`](./skills/orca-team-triage/SKILL.md) | 接入 | 创建本地 issue 并生成 agent brief |
+| [`orca-team-clarify`](./skills/orca-team-clarify/SKILL.md) | 澄清 | 按轮次追问，事实查证，决策由 owner 确认 |
+| [`orca-team-design`](./skills/orca-team-design/SKILL.md) | 设计 | architect 入口，串联澄清与领域沉淀 |
+| [`orca-team-domain`](./skills/orca-team-domain/SKILL.md) | 设计 | 维护术语表与 ADR |
+| [`orca-team-research`](./skills/orca-team-research/SKILL.md) | 调研 | 收集证据并产出结论报告 |
+| [`orca-team-prototype`](./skills/orca-team-prototype/SKILL.md) | 调研 | 用一次性原型收敛技术不确定性 |
+| [`orca-team-spec`](./skills/orca-team-spec/SKILL.md) | 设计 | 合成可实现的技术方案 |
+| [`orca-team-tickets`](./skills/orca-team-tickets/SKILL.md) | 计划 | 拆出带阻塞边的垂直切片 |
+| [`orca-team-implement`](./skills/orca-team-implement/SKILL.md) | 实现 | dev 用红绿循环实现单张票 |
+| [`orca-team-review`](./skills/orca-team-review/SKILL.md) | 审查 | qa 按 Standards 与 Spec 两轴审查 |
+
+## 运行时产物
+
+| 类型 | 位置 |
 | --- | --- |
-| `orca-team-setup` | 写入本地 tracker、标签映射、领域文档、Orca 合同和完成 gate |
-| `orca-team-triage` | 本地 issue 分诊与 agent brief |
-| `orca-team-clarify` | 按轮次澄清决策 |
-| `orca-team-design` | architect 入口，澄清并沉淀领域文档 |
-| `orca-team-domain` | 维护术语与 ADR |
-| `orca-team-spec` | 合成技术方案 |
-| `orca-team-tickets` | 拆出带阻塞边的垂直切片 |
-| `orca-team-implement` | dev 实现单票 |
-| `orca-team-review` | qa 审查 Standards 与 Spec |
-| `orca-team-research` | 调研与证据报告 |
-| `orca-team-prototype` | 一次性可行性原型 |
+| Intake issue | `.orca/intake/YYYY-MM-DD-<slug>.md` |
+| Spec | `.orca/<slug>/spec/YYYY-MM-DD-<slug>.md` |
+| Ticket | `.orca/<slug>/issues/NN-<slug>.md` |
+| Research report | `.orca/<slug>/research/YYYY-MM-DD-<topic>.md` |
+| Prototype | `.orca/<slug>/prototype/` |
+| Research return ledger | `.orca/<slug>/returns.md` |
+| Integration branch | `integrations/<slug>` |
+| Ticket branch | `ticket/<NN>-<slug>` |
 
-## 校验
+Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。
+
+## 维护与校验
 
 ```bash
 npm run check-frontmatter
 npm run check-orca
 npm run check-formal
 ```
+
+修改 skill、bot 或合同后必须完整运行这三项检查。同步上游前，先读 [`docs/orca/upstream-overrides.md`](./docs/orca/upstream-overrides.md)；不要把上游冒号命名、远端 tracker、泛用子代理或深层 skill 目录带回本仓库。
+
+## 项目结构
+
+```text
+AGENTS.md                         维护者约束与保留范围
+bots/<role>/SOUL.md               六个角色的运行时源
+docs/orca/                        维护者文档，不是 skill 运行时依赖
+skills/orca-team-<action>/        11 个扁平 skill
+scripts/                          安装、链接和静态校验
+.github/workflows/check.yml       GitHub Checks
+```
+
+## 文档
+
+- [文档索引](./docs/README.md)
+- [角色与 handoff 合同](./docs/orca/team-contract.md)
+- [端到端工作流](./docs/orca/workflow.md)
+- [上游同步覆盖点](./docs/orca/upstream-overrides.md)
+
+## License
+
+[MIT](./LICENSE)

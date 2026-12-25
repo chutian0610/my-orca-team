@@ -1,0 +1,94 @@
+# 端到端工作流
+
+这份文档解释 Orca Team 的执行顺序、循环和停止条件。角色所有权以 [`team-contract.md`](./team-contract.md) 为准；`bots/<role>/SOUL.md` 是运行时源。
+
+## 1. 初始化
+
+新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，状态必须是 `"complete"`。
+
+必要产物：
+
+1. `docs/agents/issue-tracker.md`
+2. `docs/agents/triage-labels.md`
+3. `docs/agents/domain.md`
+4. `docs/agents/orca-team.md`
+5. `docs/agents/orca-setup.json`
+6. 根 `AGENTS.md` 中的 `## Agent skills` 段
+
+gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`。某个 harness 看不到 `/orca-team-triage` 是安装失败，不是跳过标签配置的理由。
+
+## 2. 需求接入
+
+每个可执行请求先成为本地 intake issue：
+
+```text
+.orca/intake/YYYY-MM-DD-<slug>.md
+```
+
+`guide` 运行 `/orca-team-triage`，补齐标签、范围和 agent brief。Orca 不连接、导入、抓取或写入远端 issue 队列；owner 粘贴的外部文本只是本地请求内容。
+
+进入实现前，`guide` 必须先把工作交给 `architect`。`guide` 不直接向 `dispatch`、`dev` 或 `qa` 派发。
+
+## 3. 澄清与调研
+
+`architect` 使用 `/orca-team-design` 作为入口；需要单独追问时用 `/orca-team-clarify`，需要沉淀术语或决策时用 `/orca-team-domain`。
+
+当正确性依赖外部事实或技术不确定性时，`guide` 可以把问题交给 `research`：
+
+```text
+guide -> research -> guide -> architect
+```
+
+`research` 先读证据报告；只有答案必须可运行时才使用 `/orca-team-prototype`。原型放在 `.orca/<slug>/prototype/`，不做 TDD、不求优雅、永不合并。
+
+调研退回计数持久化在 `.orca/<slug>/returns.md`。只有 `architect` 可追加 `Return attempts`；第 2 次退回后不再回到 research，改由 owner 裁决。
+
+## 4. Spec 与票图
+
+`architect` 用 `/orca-team-spec` 产出：
+
+```text
+.orca/<slug>/spec/YYYY-MM-DD-<slug>.md
+```
+
+然后用 `/orca-team-tickets` 拆成 tracer-bullet 垂直切片：
+
+```text
+.orca/<slug>/issues/NN-<slug>.md
+```
+
+每张票声明 `Blocked by` 阻塞边，初始 `Rework attempts` 为 `0`。`architect` 只在 owner 确认后执行 `architect -> dispatch` handoff。
+
+## 5. 实现与审查循环
+
+`dispatch` 根据票图选择 frontier 票，建立或确认：
+
+```text
+integrations/<slug>
+ticket/<NN>-<slug>
+```
+
+随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 按 Standards 和 Spec 顺序审查，并运行边界测试与全量验证。
+
+审查结果有三类：
+
+| 结果 | 动作 |
+| --- | --- |
+| 通过 | `qa -> dispatch`；`dispatch` 把票状态改为 `done` |
+| 不通过且 `Rework attempts < 3` | `qa` 递增计数后 `qa -> dev` |
+| 不通过且 `Rework attempts >= 3` | 熔断，交 owner 裁决 |
+
+票状态的唯一写者是 `dispatch`。`Rework attempts` 的唯一递增者是 `qa`；dev 必须核对 handoff 镜像与票内持久字段一致。
+
+## 6. 合入
+
+单票通过后，`dispatch` 管理票分支向 `integrations/<slug>` 的合入。跨票冲突、frontier 更新和最终合入决策都由 `dispatch` 执行；`guide`、`dev` 和 `qa` 不得合入。
+
+集成完成后，`dispatch -> owner` 汇报结果、剩余票、阻塞项和需要 owner 关注的风险。
+
+## 执行不变量
+
+- 不用泛用子代理替代固定角色；当前角色能直接读写文件或执行命令时自己做。
+- 跨角色工作只走 `team-contract.md` 声明的 handoff。
+- 下游角色不发明 tracker、标签、角色、handoff 或产物路径。
+- 所有合同字段必须与目标仓库 `docs/agents/orca-team.md` 一致。

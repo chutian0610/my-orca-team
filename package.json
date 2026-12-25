@@ -2,11 +2,13 @@
   "name": "orca-team-skills",
   "version": "1.0.0",
   "private": true,
-  "description": "Orca Team minimal adaptation of Matt Pocock's engineering skills",
+  "description": "Fixed-role Orca Team skills for local intake, design, tickets, implementation, and review",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mattpocock/skills"
+    "url": "https://github.com/chutian0610/my-orca-team.git"
   },
+  "bugs": "https://github.com/chutian0610/my-orca-team/issues",
+  "homepage": "https://github.com/chutian0610/my-orca-team#readme",
   "license": "MIT",
   "scripts": {
     "check-frontmatter": "node scripts/check-frontmatter.mjs",

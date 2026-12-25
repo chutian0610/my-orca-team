@@ -2,6 +2,8 @@
 
 这是维护者视角的合同；运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。目标仓库中的运行时合同由 `/orca-team-setup` 写入 `docs/agents/orca-team.md`。
 
+执行顺序、循环和熔断规则的叙事版见 [`workflow.md`](./workflow.md)。
+
 ## 角色
 
 | Bot | 负责 | 禁止 |
