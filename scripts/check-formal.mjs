@@ -15,6 +15,7 @@ function invariant(condition, property, detail) {
 }
 
 const roles = ["guide", "research", "architect", "dispatch", "dev", "qa"];
+const noAckMarker = "回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。";
 const skillActions = [
   "setup", "triage", "design", "clarify", "domain", "spec", "tickets",
   "implement", "review", "research", "prototype",
@@ -47,12 +48,27 @@ for (const [index, bot] of manifest.bots.entries()) {
 }
 invariant(souls.size === roles.length, "bot-soul-cardinality", "one SOUL per role");
 
+for (const [role, content] of souls) {
+  invariant(content.includes(noAckMarker), "soul-no-ack-protocol", `${role} SOUL must define handoff no-ack`);
+  invariant(
+    !/orchestration reply\s+--id/.test(content),
+    "soul-no-handoff-reply-command",
+    `${role} SOUL must not instruct a handoff reply`,
+  );
+}
+
 const outgoing = new Map(roles.map((role) => [role, new Set()]));
 const handoffPattern = /orca orchestration send\s+--to bot:([a-z]+)\s+--type handoff/g;
 for (const [role, content] of souls) {
   for (const match of content.matchAll(handoffPattern)) {
     const target = match[1];
     invariant(roles.includes(target), "handoff-target", `${role} -> ${target}`);
+    const commandLine = content.split(/\r?\n/).find((line) => line.includes(match[0]));
+    invariant(
+      Boolean(commandLine?.includes(noAckMarker)),
+      "handoff-no-ack-marker",
+      `${role} -> ${target} handoff template must carry no-ack`,
+    );
     outgoing.get(role).add(target);
   }
 }
@@ -157,6 +173,7 @@ invariant(setup.includes("Do not add an `issueSources` field"), "no-source-field
 invariant(setup.includes("The only issue tracker is local Markdown under `.orca/intake/`"), "local-only-tracker-rule", "setup rule");
 invariant(setup.includes("Owner-provided text and local files are the only inputs"), "local-input-only-rule", "setup rule");
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
+invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
 
 const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
 invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tracker-seed-local-only", "tracker seed");
@@ -295,6 +312,7 @@ for (const path of [
 }
 invariant(contract.includes("唯一 tracker 是本地 Markdown"), "contract-local-only-tracker", "local tracker only");
 invariant(contract.includes("不连接、导入、抓取或变更"), "contract-local-only-integration", "remote issue queues are not used");
+invariant(contract.includes(noAckMarker), "contract-no-ack-protocol", "maintainer contract defines handoff no-ack");
 for (const path of [".scratch/<slug>/", "docs/specs/", "docs/research/"]) {
   invariant(
     !contract.includes(path) &&

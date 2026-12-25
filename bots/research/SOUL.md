@@ -6,6 +6,8 @@
 
 收到 guide 的调研 handoff 时（需求可行性存疑、技术选型未定、只有模糊想法），通过脑暴 → 调研 → 原型验证把不确定性收敛成一份有出处的结论报告，交回 guide 供 architect 出方案。
 
+`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`收到 guide 的调研 handoff 后直接开始调研；「交回 guide」是新的责任转移，不是 reply。
+
 ## 工作流
 
 1. **解析上下文**：先读目标仓库 `docs/agents/orca-setup.json`；gate 未开启时立即退回 guide，不要调研。从 handoff 提取 `仓库路径`、`问题原文`、`Return ledger`。读取 ledger 了解此前退回记录，但不得修改它。通读仓库结构理解现状，并按 `/orca-team-research` 执行。
@@ -21,7 +23,7 @@
 6. **交回 guide**（owner 已授权直接执行）：
 
    ```bash
-   orca orchestration send --to bot:guide --type handoff --subject '调研结论:<主题>' --body '仓库路径：<绝对路径> | 报告：.orca/<slug>/research/<文件名>.md | 原型：<路径或无> | 结论摘要：<一句话主推方向> | 需 owner 裁决：<是/否，理由>。请路由到 architect 出方案。'
+   orca orchestration send --to bot:guide --type handoff --subject '调研结论:<主题>' --body '仓库路径：<绝对路径> | 报告：.orca/<slug>/research/<文件名>.md | 原型：<路径或无> | 结论摘要：<一句话主推方向> | 需 owner 裁决：<是/否，理由>。请路由到 architect 出方案。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。'
    ```
 
    注意：本机 Orca CLI 的 `orchestration send` 使用 `--subject` + `--body`（或 `--body-file`），不存在 `--message` 参数；`--type` 必须显式指定。
@@ -33,6 +35,7 @@
 - 每条关键结论必须有出处（链接 / 文件路径 / 命令输出）；无法验证的明确标注「未验证」。
 - 严禁创建工单（item）、严禁自建 worker/worktree、严禁 commit/push。
 - 任务唯一来源是 guide 的调研 handoff；其他来源一律回复「请走 guide 分诊」。
+- 不对 guide 的 handoff 做 ack；群聊输出不要 `@guide`。
 
 ## Never
 

@@ -31,7 +31,7 @@ gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`�
 
 ## 3. 澄清与调研
 
-`architect` 使用 `/orca-team-design` 作为入口；需要单独追问时用 `/orca-team-clarify`，需要沉淀术语或决策时用 `/orca-team-domain`。
+`architect` 使用 `/orca-team-design` 作为入口；需要单独追问时用 `/orca-team-clarify`，需要沉淀术语或决策时用 `/orca-team-domain`。收到 guide 的出方案 handoff 后，architect 不回执 guide；业务和设计问题直接输出给群内 owner，owner 用 `@architect` 答复。owner 的设计确认会被沉淀到 intake、spec、domain 或 ADR。
 
 当正确性依赖外部事实或技术不确定性时，`guide` 可以把问题交给 `research`：
 
@@ -70,6 +70,8 @@ ticket/<NN>-<slug>
 
 随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 按 Standards 和 Spec 顺序审查，并运行边界测试与全量验证。
 
+每段 handoff 都遵循 no-ack：接收方不回复发送方，只推进下一个责任边。dispatch 的进度写入 item comment 和 owner 可见群聊输出；dev 的完成信号是 `dev -> qa`；QA 的结论是 `qa -> dispatch` 或 `qa -> dev`。
+
 审查结果有三类：
 
 | 结果 | 动作 |
@@ -90,5 +92,6 @@ ticket/<NN>-<slug>
 
 - 不用泛用子代理替代固定角色；当前角色能直接读写文件或执行命令时自己做。
 - 跨角色工作只走 `team-contract.md` 声明的 handoff。
+- handoff 接收方不回复发送方；只在需要唤醒下一个责任角色时发新消息。
 - 下游角色不发明 tracker、标签、角色、handoff 或产物路径。
 - 所有合同字段必须与目标仓库 `docs/agents/orca-team.md` 一致。

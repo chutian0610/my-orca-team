@@ -38,6 +38,12 @@ dispatch -> owner
 
 Do not bypass these edges. Group-chat messages are not task sources unless they come from the owner and name the owning role.
 
+## Message and acknowledgement protocol
+
+Every work-transfer handoff carries: `回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+
+The recipient does not acknowledge the sender, does not send a `Re:` reply, and does not treat the sender as its progress channel. It starts its own responsibility, persists progress in tickets/items/specs/ADRs, and may produce normal owner-facing room output. During design, `architect` asks the owner directly in the room and the owner replies with `@architect`; an owner answer about the active task is not a new request. New requests and scope expansions still return to `guide`.
+
 ## Issues and implementation artifacts
 
 - Local issue tracker: `.orca/intake/YYYY-MM-DD-<slug>.md`

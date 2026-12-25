@@ -48,6 +48,14 @@ dispatch -> owner
 
 `guide` 不直接把实现工作发给 `dispatch`、`dev` 或 `qa`；它只写 setup 产物、向 owner 汇报，后续委托是独立步骤。
 
+## 消息与回执协议
+
+`handoff` 是工作所有权转移，不是请求确认。接收方不得对收到的 handoff 执行 `orchestration reply`，也不得发送 `Re:` 回执。统一标记是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+
+接收方的正常群聊输出仍然允许，但它面向 owner，不面向上游。进度只落在 ticket 文件、Orca item comment、spec/ADR 和 owner 可见输出中。bot 输出不要 `@` 上游角色；只有 owner 决策需要当前负责角色继续时，owner 才 `@` 该角色。
+
+设计阶段由 `architect` 直接向群内 owner 提问；owner `@architect` 答复。owner 对当前任务的设计决策不是新需求；新需求或范围扩大仍必须回 `guide` 分诊。调研退回、QA 返修、QA 通过和熔断是唤醒下一个责任角色的合法消息，不属于 no-ack 的禁止范围。
+
 ## 不做隐藏委托
 
 Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`/orca-team-review` 的 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行；实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。
