@@ -6,7 +6,7 @@
 一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查和合入拆成六个明确责任边界的 bot，并在 setup 时选择本地 Markdown 或 GitHub Issues 作为唯一权威 tracker。
 
 - **固定角色**：`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`
-- **固定流程**：入口分诊 → 澄清/调研 → spec/tickets → 逐票实现/审查 → spec 终审 → retro 候选 → 合入
+- **固定流程**：入口分诊 → 澄清/调研 → spec/tickets → 逐票实现/审查 → spec 终审 → owner review → retro 候选 → 合入
 - **Tracker 明确**：`local` 用 `.orca/` Markdown；`github` 用 configured repo 的 GitHub Issues 和 native relationships
 - **可校验**：frontmatter、Orca 覆盖规则和角色合同都有静态检查
 
@@ -50,7 +50,8 @@ flowchart LR
     Q --> D
     Q --> V
     D --> O
-    D --> M[Merge]
+    O --> T[READY_TO_MERGE]
+    T --> M[Merge]
 ```
 
 | 角色 | 职责 | 关键边界 |
@@ -58,7 +59,7 @@ flowchart LR
 | `guide` | setup gate、本地 intake、只读工作台 | 不实现、不设计、不派票、不合入 |
 | `research` | 收集一手证据，必要时做一次性原型 | 不写最终 spec 和业务代码 |
 | `architect` | 澄清、领域文档、spec、票图 | 不实现，未经 owner 确认不派发 |
-| `dispatch` | 票状态、frontier、integration 分支、合入、spec 终审路由 | 不接新需求、不实现、不审查 |
+| `dispatch` | 票状态、frontier、integration 分支、合入、spec 终审路由、owner review 状态 | 不接新需求、不实现、不审查、不经 owner 批准宣布 READY_TO_MERGE |
 | `dev` | 实现派发的单张票 | 不选票、不建分支/worktree、不合入 |
 | `qa` | 单票审查、spec 终审、边界测试、全量验证 | 不修业务 Bug、不改票状态、不建 retro issue、不合入 |
 
@@ -96,7 +97,7 @@ flowchart LR
 | Ticket branch | local：`ticket/<NN>-<slug>`；github：`ticket/<issue-number>-<slug>` |
 | Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
 
-Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。票图完成后先做 spec 终审；`READY_TO_MERGE` 后的 retro 候选必须由 owner 批准并经 guide 建 intake。
+Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。票图完成后先做 spec 终审，再进入 `READY_FOR_OWNER_REVIEW`；owner 批准后的 `READY_TO_MERGE` 可附最多 3 条 retro 候选，候选必须由 owner 批准并经 guide 建 intake。
 
 ## 维护与校验
 

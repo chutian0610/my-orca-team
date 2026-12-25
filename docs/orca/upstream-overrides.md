@@ -13,5 +13,6 @@
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `retro` 作为独立 skill 复盘 session | 不导入；spec 终审通过后由 dispatch 基于本 slug 证据提出最多 3 条候选，owner 批准后由 guide 建 intake | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-review/SKILL.md` |
+| 机器验收可直接宣布完成 | final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
 
 同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

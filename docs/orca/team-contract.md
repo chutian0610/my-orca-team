@@ -64,7 +64,18 @@ dispatch -> owner
 
 ## 不做隐藏委托
 
-Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；`READY_TO_MERGE` 只能在终审通过后输出。
+Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`、关闭 item 或进入最终合并。
+
+## Owner review 与新范围
+
+owner review 是终审后的人工验收关，不是可省略的通知。owner 拒绝必须分类为：既有范围缺陷、新需求/范围扩大、流程问题、默认分支漂移/集成冲突；含糊拒绝时当前角色必须先请 owner 分类。
+
+- 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`；`qa` 递增权威 rework count，修复后重新做单票 QA 和 final-spec review。
+- 新需求/范围扩大：不改旧 intake/spec/ticket 验收标准；由 `guide` 建独立 intake/spec/tickets。若必须阻塞当前交付，dispatch 把当前 Orca item 置为 `waiting`，note 显式记录 `blocked by` 新 intake/spec。
+- 流程问题：只作为 `Retro候选`，owner 批准后由 `guide` 建 intake。
+- 默认分支漂移/集成冲突：dispatch 机械更新 integration branch 后重新 final-spec review；复杂冲突交 owner。
+
+解除阻塞、修复合入或新范围进入同一集成结果后，都必须重新 final-spec review 和 owner review。`Retro候选` 只能提案；owner 批准后由 `guide` 建新 intake。
 
 ## Worktree 协议
 
@@ -98,3 +109,4 @@ Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读
 - `dev -> qa`：与派发字段相同，另加自测摘要。
 - `qa -> dispatch`：tracker 模式/票引用、Orca Worktree ID、分支、worktree 路径、返修计数、测试摘要、需 owner 关注项。
 - `qa -> dev`：同一组字段，另加具体缺陷清单。
+- `dispatch -> qa`（Owner 返修）：owner 批准原文镜像、既有范围缺陷清单、tracker 票引用、Orca Worktree ID、worktree 路径、分支、integration 分支和当前返修计数镜像。
