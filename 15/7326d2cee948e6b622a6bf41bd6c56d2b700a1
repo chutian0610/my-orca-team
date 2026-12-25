@@ -1,0 +1,38 @@
+skills/orca-team-setup/SKILL.md
+  s_c227ae851c23a2::t_6122214b1295a5 48
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_7d59531bbf6cbe 15,28,35,42,52
+bots/dev/SOUL.md
+  s_c227ae851c23a2::t_7d59531bbf6cbe 15,19,29,42
+README.md
+  s_c227ae851c23a2::t_6122214b1295a5 96
+.gitignore
+  s_c227ae851c23a2::t_134846ea89c85a 3-4
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_6122214b1295a5 71-72,99
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_4363a93538626f 14,63-68,78,89,91
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_4abbc718d0fb4f 256-260
+  s_c227ae851c23a2::t_c09ff110340870 177-182,238-248,253-255,261,342-346
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_6122214b1295a5 10,58
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_ed48c526504870 3,37-45,57-60,63-71,74-75,78,81-82,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "157326d2cee948e6b622a6bf41bd6c56d2b700a1",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
