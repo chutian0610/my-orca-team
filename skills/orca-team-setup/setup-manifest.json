@@ -13,14 +13,16 @@
     "orca-team-clarify",
     "orca-team-design",
     "orca-team-domain",
+    "orca-team-improve-architecture",
     "orca-team-spec",
     "orca-team-tickets",
     "orca-team-triage",
     "orca-team-implement",
     "orca-team-review",
+    "orca-team-retro",
     "orca-team-research",
     "orca-team-prototype"
   ],
-  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa"],
+  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
   "ticketStates": ["ready-for-agent", "in-progress", "done", "blocked"]
 }

@@ -14,10 +14,11 @@
 | `dispatch` | 票状态、frontier、integration 分支、Orca-managed worktree、合入、spec 终审路由 | 接新需求、实现、审查 |
 | `dev` | 实现派发的单张票 | 选票、建分支/worktree、改 ticket 元数据、合入 |
 | `qa` | 单票审查、spec 终审、补边界测试、全量验证、返修计数 | 修业务 Bug、改票状态、改其他 ticket 元数据、建 retro issue、合入 |
+| `retro` | owner 批准后的流程复盘、执行时间线、最多 3 条流程改进候选 | 代码/架构评审、业务重构、改 tracker 状态、建 intake/issue、实现 |
 
 ## Setup gate
 
-`architect`、`dispatch`、`dev`、`qa` 开始工作前，目标仓库必须具备：
+`architect`、`dispatch`、`dev`、`qa`、`retro` 开始工作前，目标仓库必须具备：
 
 1. `docs/agents/issue-tracker.md`
 2. `docs/agents/triage-labels.md`
@@ -50,6 +51,8 @@ dispatch -> qa
 dev -> qa
 qa -> dispatch | dev
 dispatch -> owner
+dispatch -> retro（owner 批准复盘后）
+retro -> owner
 ```
 
 `guide` 不直接把实现工作发给 `dispatch`、`dev` 或 `qa`；它只写 setup 产物、向 owner 汇报，后续委托是独立步骤。
@@ -64,7 +67,7 @@ dispatch -> owner
 
 ## 不做隐藏委托
 
-Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`、关闭 item 或进入最终合并。
+Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭；只有复盘完成或明确跳过后才关闭 item。
 
 ## Owner review 与新范围
 
@@ -76,6 +79,8 @@ owner review 是终审后的人工验收关，不是可省略的通知。owner �
 - 默认分支漂移/集成冲突：dispatch 机械更新 integration branch 后重新 final-spec review；复杂冲突交 owner。
 
 解除阻塞、修复合入或新范围进入同一集成结果后，都必须重新 final-spec review 和 owner review。`Retro候选` 只能提案；owner 批准后由 `guide` 建新 intake。
+
+owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘入口。`retro` 写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md` 并把候选直接输出给 owner；`dispatch` 不代生成候选，`retro` 不创建 issue/intake。owner 选择批准的候选后，让 `guide` 逐条建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，`dispatch` 才关闭 feature item。
 
 ## Worktree 协议
 
@@ -97,6 +102,7 @@ owner review 是终审后的人工验收关，不是可省略的通知。owner �
 - Ticket 状态：`ready-for-agent`、`in-progress`、`done`、`blocked`；只有 `dispatch` 可改。
 - 返修计数：local 为票内 `Rework attempts`；GitHub 为唯一 `orca/rework/{0..3}` label。只有 `qa` 在审查失败后递增，熔断阈值为 `3`。
 - 调研退回计数：`.orca/<slug>/returns.md` 持久保存 `Return attempts` 和每次退回理由；只有 `architect` 可追加，第 `2` 次退回后必须交 owner 裁决。
+- 流程复盘报告：`.orca/<slug>/retro/YYYY-MM-DD-retro.md`；只有 `retro` 可写，owner 批准后由 `guide` 建 intake。
 
 ## Handoff 字段
 
@@ -110,3 +116,4 @@ owner review 是终审后的人工验收关，不是可省略的通知。owner �
 - `qa -> dispatch`：tracker 模式/票引用、Orca Worktree ID、分支、worktree 路径、返修计数、测试摘要、需 owner 关注项。
 - `qa -> dev`：同一组字段，另加具体缺陷清单。
 - `dispatch -> qa`（Owner 返修）：owner 批准原文镜像、既有范围缺陷清单、tracker 票引用、Orca Worktree ID、worktree 路径、分支、integration 分支和当前返修计数镜像。
+- `dispatch -> retro`：仓库路径、tracker 记录、integration 分支、spec、final-spec 结论、owner 批准证据、返修/熔断/调研退回记录和 Orca item ID。

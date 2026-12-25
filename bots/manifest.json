@@ -37,6 +37,12 @@
       "agent": "codex",
       "purpose": "质量保障：审查单张票并决定通过、打回或熔断",
       "soul": "SOUL.md"
+    },
+    {
+      "role": "retro",
+      "agent": "codex",
+      "purpose": "流程复盘：在 owner 批准后复盘协作流程并提出改进候选",
+      "soul": "SOUL.md"
     }
   ]
 }

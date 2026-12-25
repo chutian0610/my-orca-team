@@ -4,7 +4,7 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [`team-contract.md`](./orca/team-contract.md) | 六个角色的责任边界、setup gate、handoff 链和产物所有权 |
+| [`team-contract.md`](./orca/team-contract.md) | 七个角色的责任边界、setup gate、handoff 链和产物所有权 |
 | [`workflow.md`](./orca/workflow.md) | 从 owner 请求到合入的端到端流程、循环与熔断规则 |
 | [`messaging-protocol-plan.md`](./orca/messaging-protocol-plan.md) | 消息回执优化计划：handoff no-ack、owner 直答与静态防护 |
 | [`owner-review-plan.md`](./orca/owner-review-plan.md) | Owner review 优化计划：人工终审、拒绝分类与新范围阻塞 |

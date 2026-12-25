@@ -81,7 +81,9 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 票图全部 `done` 后，`dispatch` 不立即输出 `READY_TO_MERGE`，而是先发 `dispatch -> qa` 的 `Spec终审:<slug>`。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，以 default 分支为 fixed point、integration 分支为被审分支，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
 
-终审通过后，`dispatch` 把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。只有 owner 明确批准后，`dispatch` 才输出 `READY_TO_MERGE`、关闭 item 并进入最终合并。最终报告附最多 3 条 `Retro候选`；每条必须引用本 slug 的具体执行证据，并归类为 automated check、navigation、coding standard、tool economy 或 information access。这些候选只提案，不自动建 issue；owner 批准后由 `guide` 按当前 tracker 逐条创建 intake，再走正常分诊。
+终审通过后，`dispatch` 把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`。两者都先输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。
+
+`retro` 只复盘协作流程，不评审代码或架构。它写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md`，最多提出 3 条有证据的流程候选；候选只提案，不自动建 issue。owner 批准哪条后，由 `guide` 按当前 tracker 逐条创建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，dispatch 才关闭 item。
 
 owner 拒绝时必须先分类：
 
@@ -89,7 +91,7 @@ owner 拒绝时必须先分类：
 | --- | --- |
 | 既有范围缺陷 | owner 明确批准重开票；`dispatch` 准备 worktree 后 `dispatch -> qa`；`qa` 递增权威 rework count 并 `qa -> dev`；修复后重跑单票 QA 和 final-spec |
 | 新需求 / 范围扩大 | 由 `guide` 建独立 intake/spec/tickets；不改旧验收标准。若必须阻塞本次交付，当前 item 用 `waiting` 加显式 `blocked by` note |
-| 流程问题 | 只记 `Retro候选`；owner 批准后由 `guide` 建 intake |
+| 流程问题 | 记录到 item comment；owner 批准交付后可交 retro 复盘，批准的候选由 `guide` 建 intake |
 | 默认分支漂移 / 集成冲突 | dispatch 机械更新 integration branch 后重新 final-spec；复杂冲突交 owner |
 
 终审不通过时，`dispatch` 保留 item open 并交 owner 裁决；既有票修复需 owner 明确批准重开，新范围或新优化回 `guide`。修复、新范围或解除阻塞改变集成结果后，必须重新 final-spec review 和 owner review。

@@ -1,0 +1,74 @@
+---
+name: "orca-team-improve-architecture"
+description: "Scan an approved Orca repository for architectural deepening opportunities, present a visual temporary HTML report, then grill the owner-selected candidate into a normal spec/ticket flow. Use when architect receives an architecture-improvement request through guide."
+disable-model-invocation: true
+---
+
+# Improve Codebase Architecture
+
+Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability. This skill proposes and designs; it never implements, dispatches, merges, or opens tickets without owner approval.
+
+Orca mode: read `docs/agents/orca-setup.json`, `docs/agents/orca-team.md`, and `docs/agents/issue-tracker.md` first. A missing or incomplete gate is an installation/setup error; stop and route repair through `guide`. Work only in the repository path supplied by the guide handoff.
+
+## Design vocabulary
+
+Use `module`, `interface`, `depth`, `seam`, `adapter`, `leverage`, and `locality` exactly. Do not drift into vague "component," "service," "API," or "boundary" language.
+
+- **Module**: a named unit with one reason for owners to change it.
+- **Interface**: the test surface; if tests need private details, the interface is too shallow.
+- **Depth**: simple interface hiding essential complexity.
+- **Seam**: a place where an implementation can change without rewriting callers.
+- **Adapter**: one concrete implementation behind a seam; two real implementations make the seam real.
+- **Leverage**: a small interface change that removes repeated caller complexity.
+- **Locality**: related decisions and failure modes are readable together.
+
+Apply the **deletion test**: if deleting a suspect module would concentrate rather than reduce complexity, it is shallow and worth deeper examination.
+
+## Process
+
+### 1. Scope before scanning
+
+Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `docs/adr/`, recent specs under `.orca/`, and relevant ADR decisions. Use domain nouns from the glossary in every candidate.
+
+If the owner named a module, subsystem, or pain point, scope to it. Otherwise inspect `git log --oneline --date-order` and recent ticket/spec records to find hot spots before reading code. If changes are scattered, state that and ask the owner which product risk matters most.
+
+Do not spawn subagents. `architect` explores directly in its own context. Read enough of the affected call paths to test each candidate; do not inventory the whole repository.
+
+Look especially for:
+
+- bouncing across many shallow modules to understand one concept;
+- interfaces nearly as complex as their implementations;
+- pure functions extracted for tests while caller orchestration hides the real bugs;
+- leaking assumptions across seams;
+- behavior that is untested or testable only through private state.
+
+### 2. Present a temporary visual report
+
+Write one self-contained HTML report outside the repository so it creates no repo side effects:
+
+1. Resolve `$TMPDIR`, falling back to `/tmp` on Unix and `%TEMP%` on Windows.
+2. Write `<tmpdir>/architecture-review-<timestamp>.html`.
+3. Open it with the platform opener (`open` on macOS, `xdg-open` on Linux, `start` on Windows) and print the absolute path in the owner-facing room.
+
+Use Tailwind CDN for layout and Mermaid CDN only where dependencies, sequence, or flow are graph-shaped. For each candidate render a card with:
+
+- domain-named modules and files;
+- current friction, using depth/locality/leverage terms;
+- plain-language deepening direction;
+- benefits for test surface and future change;
+- before/after diagram;
+- recommendation badge: `Strong`, `Worth exploring`, or `Speculative`;
+- warning when it contradicts an existing ADR and why reopening that ADR is justified.
+
+Do not include interfaces, file edits, or implementation plans yet. End with one top recommendation and ask: "Which candidate should I explore?" A candidate that repeats a settled ADR without material new friction must be rejected.
+
+### 3. Grill the selected candidate
+
+After the owner selects one candidate:
+
+1. Call `/orca-team-clarify` to stress-test constraints, callers, failure modes, migration risk, and the desired deepened interface.
+2. Call `/orca-team-domain` as terms crystallize: update `GLOSSARY.md` lazily and offer an ADR only for a hard-to-reverse, surprising, real trade-off. If the owner rejects the candidate for a load-bearing reason, offer to record that reason as an ADR so future scans do not re-propose it.
+3. Call `/orca-team-spec` only after the owner confirms the deepening direction.
+4. Call `/orca-team-tickets` and follow the normal ticket publication and `architect -> dispatch` approval flow.
+
+Never proceed from a candidate report to implementation or ticket creation without an explicit owner decision. New product scope discovered during scanning must return through `guide`.

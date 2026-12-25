@@ -16,6 +16,7 @@ for file in \
   bots/dispatch/SOUL.md \
   bots/dev/SOUL.md \
   bots/qa/SOUL.md \
+  bots/retro/SOUL.md \
   skills/orca-team-setup/SKILL.md \
   skills/orca-team-setup/issue-tracker-local.md \
   skills/orca-team-setup/issue-tracker-github.md \
@@ -38,6 +39,8 @@ skills=(
   triage
   implement
   review
+  improve-architecture
+  retro
   research
   prototype
 )
@@ -115,20 +118,20 @@ if rg -qi 'parallel sub-?agents' skills/orca-team-review/SKILL.md; then
   exit 1
 fi
 
-expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-research","orca-team-prototype"]'
+expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-improve-architecture","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-retro","orca-team-research","orca-team-prototype"]'
 actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
 [[ "$actual" == "$expected" ]] || { echo "requiredSkills mismatch: $actual" >&2; exit 1; }
 manifest="skills/orca-team-setup/setup-manifest.json"
-jq -e '.gateStatus == "complete" and (.teamRoles | length == 6)' "$manifest" >/dev/null
+jq -e '.gateStatus == "complete" and (.teamRoles | length == 7)' "$manifest" >/dev/null
 jq -e '.issueTracker == "local" and .supportedIssueTrackers == ["local", "github"] and (has("allowedIssueSources") | not)' "$manifest" >/dev/null
 
-bots='["guide","research","architect","dispatch","dev","qa"]'
+bots='["guide","research","architect","dispatch","dev","qa","retro"]'
 actual_bots=$(jq -c '[.bots[].role]' bots/manifest.json | jq -S -c .)
 expected_bots=$(jq -S -c . <<<"$bots")
 [[ "$actual_bots" == "$expected_bots" ]] || { echo "bot roles mismatch: $actual_bots" >&2; exit 1; }
 jq -e 'all(.bots[]; .agent == "codex" and .soul == "SOUL.md")' bots/manifest.json >/dev/null
 
-for role in guide research architect dispatch dev qa; do
+for role in guide research architect dispatch dev qa retro; do
   soul="bots/$role/SOUL.md"
   rg -q 'orca-setup\.json' "$soul" || { echo "missing setup gate in $soul" >&2; exit 1; }
   if rg -q '\~/.agents/skills|ask-matt|setup-matt-pocock-skills' "$soul"; then

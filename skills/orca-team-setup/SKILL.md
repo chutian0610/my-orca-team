@@ -20,8 +20,8 @@ This skill is self-contained at runtime. `docs/orca/team-contract.md` in the ski
 - `triage-labels.md` is mandatory. A missing or hidden `orca-team-triage` skill is an installation failure; never skip its configuration.
 - `AGENTS.md` is canonical. If `CLAUDE.md` also exists, replace its body with a pointer to `AGENTS.md`; do not maintain duplicate instructions.
 - Never say setup is complete unless every artifact passes the final verification.
-- Never hand off to `research`, `architect`, `dispatch`, `dev`, or `qa` from setup. Setup only writes files and reports.
-- Do not change the six Orca roles. They are a compatibility contract, not per-repo preferences.
+- Never hand off to `research`, `architect`, `dispatch`, `dev`, `qa`, or `retro` from setup. Setup only writes files and reports.
+- Do not change the seven Orca roles. They are a compatibility contract, not per-repo preferences.
 
 ## 1. Inspect
 
@@ -30,7 +30,7 @@ Read the repository before asking anything:
 - existing `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, and `docs/agents/orca-setup.json`
 - existing `GLOSSARY.md`, `GLOSSARY-MAP.md`, legacy `CONTEXT*.md`, and `docs/adr/`
 - existing `.orca/` conventions, especially `.orca/intake/`
-- installed copies of the skill bundle: `orca-team-clarify`, `orca-team-design`, `orca-team-domain`, `orca-team-spec`, `orca-team-tickets`, `orca-team-triage`, `orca-team-implement`, `orca-team-review`, `orca-team-research`, and `orca-team-prototype`
+- installed copies of the skill bundle: `orca-team-clarify`, `orca-team-design`, `orca-team-domain`, `orca-team-improve-architecture`, `orca-team-spec`, `orca-team-tickets`, `orca-team-triage`, `orca-team-implement`, `orca-team-review`, `orca-team-retro`, `orca-team-research`, and `orca-team-prototype`
 - for GitHub suitability: `git remote -v`, `gh --version`, `gh auth status`, and whether the repository is owned by the user rather than an upstream fork
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
@@ -129,8 +129,8 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
   "issueTrackerConfig": {},
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
-  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-research", "orca-team-prototype"],
+  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```
@@ -147,8 +147,8 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
   },
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
-  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-research", "orca-team-prototype"],
+  "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```

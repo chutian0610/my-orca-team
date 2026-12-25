@@ -3,9 +3,9 @@
 [![Checks](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml/badge.svg)](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查和合入拆成六个明确责任边界的 bot，并在 setup 时选择本地 Markdown 或 GitHub Issues 作为唯一权威 tracker。
+一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查、合入和流程复盘拆成七个明确责任边界的 bot，并在 setup 时选择本地 Markdown 或 GitHub Issues 作为唯一权威 tracker。
 
-- **固定角色**：`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`
+- **固定角色**：`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`、`retro`
 - **固定流程**：入口分诊 → 澄清/调研 → spec/tickets → 逐票实现/审查 → spec 终审 → owner review → retro 候选 → 合入
 - **Tracker 明确**：`local` 用 `.orca/` Markdown；`github` 用 configured repo 的 GitHub Issues 和 native relationships
 - **可校验**：frontmatter、Orca 覆盖规则和角色合同都有静态检查
@@ -23,7 +23,7 @@
 npm run install:orca-bots
 ```
 
-`link-skills.sh` 把 11 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
+`link-skills.sh` 把 13 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
 
 `bots/` 是运行时配置源。Orca 生成的 `bot.json`、`AGENTS.md` 和 `CLAUDE.md` 不进本仓库。
 
@@ -51,6 +51,8 @@ flowchart LR
     Q --> V
     D --> O
     O --> T[READY_TO_MERGE]
+    O --> RT[retro]
+    RT --> O
     T --> M[Merge]
 ```
 
@@ -62,6 +64,7 @@ flowchart LR
 | `dispatch` | 票状态、frontier、integration 分支、合入、spec 终审路由、owner review 状态 | 不接新需求、不实现、不审查、不经 owner 批准宣布 READY_TO_MERGE |
 | `dev` | 实现派发的单张票 | 不选票、不建分支/worktree、不合入 |
 | `qa` | 单票审查、spec 终审、边界测试、全量验证 | 不修业务 Bug、不改票状态、不建 retro issue、不合入 |
+| `retro` | owner 批准后的流程复盘与改进候选 | 不评审代码/架构、不改 tracker、不建 issue/intake、不合入 |
 
 完整角色合同见 [`docs/orca/team-contract.md`](./docs/orca/team-contract.md)，端到端流程见 [`docs/orca/workflow.md`](./docs/orca/workflow.md)。
 
@@ -82,6 +85,8 @@ flowchart LR
 | [`orca-team-tickets`](./skills/orca-team-tickets/SKILL.md) | 计划 | 拆出带阻塞边的垂直切片 |
 | [`orca-team-implement`](./skills/orca-team-implement/SKILL.md) | 实现 | dev 用红绿循环实现单张票 |
 | [`orca-team-review`](./skills/orca-team-review/SKILL.md) | 审查 | qa 按 Standards 与 Spec 两轴审查 |
+| [`orca-team-improve-architecture`](./skills/orca-team-improve-architecture/SKILL.md) | 设计 | architect 扫描 deepening 候选并生成临时 HTML 报告 |
+| [`orca-team-retro`](./skills/orca-team-retro/SKILL.md) | 收尾 | owner 批准后的流程复盘与候选提案 |
 
 ## 运行时产物
 
@@ -93,11 +98,12 @@ flowchart LR
 | Research report | `.orca/<slug>/research/YYYY-MM-DD-<topic>.md` |
 | Prototype | `.orca/<slug>/prototype/` |
 | Research return ledger | `.orca/<slug>/returns.md` |
+| Retro report | `.orca/<slug>/retro/YYYY-MM-DD-retro.md` |
 | Integration branch | `integrations/<slug>` |
 | Ticket branch | local：`ticket/<NN>-<slug>`；github：`ticket/<issue-number>-<slug>` |
 | Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
 
-Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。票图完成后先做 spec 终审，再进入 `READY_FOR_OWNER_REVIEW`；owner 批准后的 `READY_TO_MERGE` 可附最多 3 条 retro 候选，候选必须由 owner 批准并经 guide 建 intake。
+Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。票图完成后先做 spec 终审，再进入 `READY_FOR_OWNER_REVIEW`；owner 可要求 `retro` 复盘流程，最多生成 3 条候选，候选必须由 owner 批准并经 guide 建 intake。
 
 ## 维护与校验
 
@@ -113,9 +119,9 @@ npm run check-formal
 
 ```text
 AGENTS.md                         维护者约束与保留范围
-bots/<role>/SOUL.md               六个角色的运行时源
+bots/<role>/SOUL.md               七个角色的运行时源
 docs/orca/                        维护者文档，不是 skill 运行时依赖
-skills/orca-team-<action>/        11 个扁平 skill
+skills/orca-team-<action>/        13 个扁平 skill
 scripts/                          安装、链接和静态校验
 .github/workflows/check.yml       GitHub Checks
 ```

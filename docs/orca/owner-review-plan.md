@@ -148,9 +148,10 @@ npm run check-frontmatter && npm run check-orca && npm run check-formal
 6. 修复或新范围解除阻塞后，必须重新 final-spec 和 owner review。
 7. 三项维护检查全部通过，SOUL 与目标仓库 seed contract 不漂移。
 
-## 6. 非目标
+## 6. 当前扩展
 
-- 不新增第七个角色，也不实现自动 retro bot。
+owner review 计划落地后，第七个 `retro` 角色已正式启用。owner 可选择「批准合并并复盘」或「批准合并，跳过复盘」；前者走 `dispatch -> retro`，由 retro 写流程复盘报告并向 owner 提出最多 3 条候选。架构与代码优化仍归 `architect`，并使用新增的 `/orca-team-improve-architecture` 进入正常 spec/ticket 流程。
+
 - 不允许 QA、dev 或 dispatch 直接创建新需求 issue。
 - 不把 GitHub 与 local tracker 混用。
 - 不在 owner review 中重复执行完整的代码重构；代码优化仍由 architect 处理并经 guide 分诊。

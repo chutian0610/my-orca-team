@@ -14,11 +14,11 @@ function invariant(condition, property, detail) {
   return condition;
 }
 
-const roles = ["guide", "research", "architect", "dispatch", "dev", "qa"];
+const roles = ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"];
 const noAckMarker = "回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。";
 const skillActions = [
   "setup", "triage", "design", "clarify", "domain", "spec", "tickets",
-  "implement", "review", "research", "prototype",
+  "implement", "review", "improve-architecture", "retro", "research", "prototype",
 ];
 const ticketStates = ["ready-for-agent", "in-progress", "done", "blocked"];
 
@@ -77,9 +77,10 @@ const authorizedEdges = new Map([
   ["guide", new Set(["architect", "research"])],
   ["research", new Set(["guide"])],
   ["architect", new Set(["dispatch", "guide"])],
-  ["dispatch", new Set(["dev", "qa"])],
+  ["dispatch", new Set(["dev", "qa", "retro"])],
   ["dev", new Set(["qa"])],
   ["qa", new Set(["dispatch", "dev"])],
+  ["retro", new Set()],
 ]);
 for (const role of roles) {
   const actual = outgoing.get(role);
@@ -93,7 +94,8 @@ for (const role of roles) {
 
 const requiredEdges = [
   "guide>architect", "guide>research", "research>guide", "architect>dispatch",
-  "architect>guide", "dispatch>dev", "dispatch>qa", "dev>qa", "qa>dispatch", "qa>dev",
+  "architect>guide", "dispatch>dev", "dispatch>qa", "dispatch>retro", "dev>qa",
+  "qa>dispatch", "qa>dev",
 ];
 for (const edge of requiredEdges) {
   const [source, target] = edge.split(">");
@@ -103,10 +105,11 @@ for (const edge of requiredEdges) {
 const skillOwners = new Map([
   ["guide", new Set(["setup", "triage"])],
   ["research", new Set(["research", "prototype"])],
-  ["architect", new Set(["clarify", "design", "domain", "spec", "tickets"])],
+  ["architect", new Set(["clarify", "design", "domain", "improve-architecture", "spec", "tickets"])],
   ["dispatch", new Set()],
   ["dev", new Set(["implement"])],
   ["qa", new Set(["review"])],
+  ["retro", new Set(["retro"])],
 ]);
 const delegatedReferences = new Map([
   ["guide", new Set(["design", "spec", "tickets", "research", "prototype"])],
@@ -145,7 +148,10 @@ for (const action of skillActions) {
   invariant(name === action, "skill-name-binding", `${path} declares ${name ?? "no name"}`);
 }
 
-const workflowGateSkills = ["design", "spec", "tickets", "triage", "implement", "review"];
+const workflowGateSkills = [
+  "design", "spec", "tickets", "triage", "implement", "review",
+  "improve-architecture", "retro",
+];
 for (const action of workflowGateSkills) {
   invariant(
     skills.get(action).includes("docs/agents/orca-setup.json"),
@@ -474,7 +480,8 @@ invariant(
     dispatch.includes("--status needs-you") &&
     dispatch.includes("拒绝：流程问题") &&
     dispatch.includes("**`READY_FOR_OWNER_REVIEW`**") &&
-    dispatch.includes("收到 owner 明确「批准合并」后") &&
+    dispatch.includes("收到 owner 明确「批准合并并复盘」后") &&
+    dispatch.includes("收到 owner 明确「批准合并，跳过复盘」后") &&
     dispatch.includes("**`READY_TO_MERGE`**") &&
     dispatch.includes("然后才用 `orca bot item done"),
   "dispatch-owner-review-gate",
@@ -485,9 +492,9 @@ invariant(
     dispatch.indexOf("### E. Owner Review（Spec 终审通过后必做）"),
     dispatch.indexOf("--status needs-you"),
     dispatch.indexOf("**`READY_FOR_OWNER_REVIEW`**"),
-    dispatch.indexOf("收到 owner 明确「批准合并」后"),
-    dispatch.indexOf("**`READY_TO_MERGE`**", dispatch.indexOf("收到 owner 明确「批准合并」后")),
-    dispatch.indexOf("然后才用 `orca bot item done", dispatch.indexOf("收到 owner 明确「批准合并」后")),
+    dispatch.indexOf("收到 owner 明确「批准合并并复盘」后"),
+    dispatch.indexOf("**`READY_TO_MERGE`**", dispatch.indexOf("收到 owner 明确「批准合并并复盘」后")),
+    dispatch.indexOf("然后才用 `orca bot item done", dispatch.indexOf("收到 owner 明确「批准合并并复盘」后")),
   ];
   invariant(
     ownerReviewOrder.every((position, index) => position >= 0) &&
@@ -528,12 +535,15 @@ invariant(
   "default-branch drift must rerun final-spec after a mechanical integration update",
 );
 invariant(
-  dispatch.includes("**`Retro候选`**") &&
-    dispatch.includes("最多 3 条") &&
-    dispatch.includes("automated-check") &&
-    dispatch.includes("只提案，不自动建 issue"),
-  "dispatch-retro-proposals-only",
-  "dispatch may propose but must not create retro issues",
+  dispatch.includes("你不生成 `Retro候选`，也不使用 retro skill") &&
+    dispatch.includes("### F. 流程复盘（owner 批准后可选）") &&
+    dispatch.includes("--to bot:retro --type handoff --subject '流程复盘:<slug>'") &&
+    dispatch.includes("note 写 `retro pending`") &&
+    dispatch.includes("复盘完成:<slug>") &&
+    dispatch.includes("跳过复盘收尾:<slug>") &&
+    dispatch.includes(".orca/<slug>/retro/YYYY-MM-DD-retro.md"),
+  "dispatch-retro-routing",
+  "dispatch must optionally route owner-approved retros and close only after completion or skip",
 );
 invariant(
   qa.includes("Spec 终审（仅接受 dispatch 的 `Spec终审:<slug>`）") &&
@@ -545,6 +555,7 @@ invariant(
   "qa must own final review without creating follow-up issues",
 );
 invariant(
+  qa.includes("Spec 终审（仅接受 dispatch 的 `Spec终审:<slug>`）") &&
   qa.includes("Owner 返修（仅接受 dispatch 的 `Owner返修:<ticket-key>`）") &&
     qa.includes("owner 批准原文镜像") &&
     qa.includes("既有范围缺陷证据") &&
@@ -553,6 +564,30 @@ invariant(
     qa.includes("`Owner返修熔断:<ticket-key>`"),
   "qa-owner-rework-boundary",
   "qa must verify owner-approved defects and own the authoritative rework count",
+);
+const retro = souls.get("retro");
+invariant(
+  retro.includes("只复盘流程") &&
+    retro.includes("代码架构优化归 `architect`") &&
+    retro.includes(".orca/<slug>/retro/YYYY-MM-DD-retro.md") &&
+    retro.includes("候选最多 3 条") &&
+    retro.includes("automated-check") &&
+    retro.includes("不创建 GitHub issue、local intake 或实现票") &&
+    retro.includes("不要 reply dispatch"),
+  "retro-process-boundary",
+  "retro must own process-only evidence-backed candidates without creating issues",
+);
+const improveArchitectureSkill = skills.get("improve-architecture");
+invariant(
+  improveArchitectureSkill.includes("docs/agents/orca-setup.json") &&
+    improveArchitectureSkill.includes("deepening opportunities") &&
+    improveArchitectureSkill.includes("Do not spawn subagents") &&
+    improveArchitectureSkill.includes("`/orca-team-spec`") &&
+    improveArchitectureSkill.includes("`/orca-team-tickets`") &&
+    improveArchitectureSkill.includes("never implements, dispatches, merges, or opens tickets without owner approval") &&
+    improveArchitectureSkill.includes("architecture-review-<timestamp>.html"),
+  "architecture-improvement-boundary",
+  "architect-owned architecture scan must propose deepening through the normal spec/ticket flow",
 );
 invariant(
   guide.includes("owner 批准的 `Retro候选`") &&
@@ -571,6 +606,8 @@ invariant(
     seedContract.includes("existing-scope defect, new scope, process issue, or default-branch drift/integration conflict") &&
     seedContract.includes("marks the current item `waiting` with an explicit blocked-by note") &&
     seedContract.includes("`dispatch -> qa -> dev`") &&
+    seedContract.includes("`dispatch -> retro`") &&
+    seedContract.includes(".orca/<slug>/retro/YYYY-MM-DD-retro.md") &&
     seedContract.includes("approved candidates return through `guide` as new intake issues"),
   "seed-final-review-loop",
   "runtime seed must define final review, owner review, rejection routing, and retro intake",

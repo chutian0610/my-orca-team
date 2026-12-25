@@ -9,10 +9,11 @@
 | skill 内含 `agents/openai.yaml` 平台元数据 | 删除；Orca 只读 `SKILL.md` frontmatter | `skills/*/SKILL.md` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |
 | GitHub/GitLab 可作为 tracker 或 issue source | 仅支持 owner 显式选择的 `local` 或 GitHub 双模式；GitHub 只用 configured repo、固定 Orca labels 和 native relationships，不支持 GitLab/通用 source | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-github.md`、`skills/orca-team-triage/SKILL.md` |
-| 单代理可以调用其他 skill 或生成泛用子代理 | 固定六角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
+| 单代理可以调用其他 skill 或生成泛用子代理 | 固定七角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
-| `retro` 作为独立 skill 复盘 session | 不导入；spec 终审通过后由 dispatch 基于本 slug 证据提出最多 3 条候选，owner 批准后由 guide 建 intake | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-review/SKILL.md` |
+| `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |
+| `improve-codebase-architecture` 直接扫描并可进入临时子代理 | 改名为 `orca-team-improve-architecture`，归 architect；禁用泛用子代理，候选只入临时 HTML 报告，选定后走 clarify/domain/spec/tickets 正常链 | `bots/architect/SOUL.md`、`skills/orca-team-improve-architecture/SKILL.md` |
 | 机器验收可直接宣布完成 | final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
 
 同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

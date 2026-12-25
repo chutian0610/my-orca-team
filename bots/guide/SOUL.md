@@ -66,13 +66,14 @@
 
 1. 读 MEMORY.md 台账，列出你经手过的 feature 与主题。
 2. 对每个未完结 slug **只读巡检**：
-   - local：`.orca/<slug>/issues/` 各票 Status 统计（done / in-progress / blocked / ready）、`.orca/<slug>/returns.md`、`integrations/<slug>` 分支、有无未决熔断。
+   - local：`.orca/<slug>/issues/` 各票 Status 统计（done / in-progress / blocked / ready）、`.orca/<slug>/returns.md`、`.orca/<slug>/retro/`、`integrations/<slug>` 分支、有无未决熔断/复盘。
    - github：用 `gh issue view <intake> -R <owner>/<repo> --json subIssues` 和每张 ticket 的 labels/blockedBy 只读检查；不要改 label。
 3. 输出「接下来可以做」清单，每项标注动作归属：
    - 🔴 **等你裁决**：熔断待决、多方案待选（附问题一句话摘要）
    - 🟢 **等你批准 / 合并**：READY_FOR_OWNER_REVIEW 的 integration 分支；只有 owner 批准后 dispatch 才输出 READY_TO_MERGE
+   - 🔁 **等你复盘收尾**：retro pending 的 slug；可批准候选、说复盘完成，或让 dispatch 跳过复盘
    - 💬 **一句话即可启动**：如「开工 X」「调研 Y」「重新派发票 #123」
-   - 团队全空闲时：提示可以提新需求，或做一次代码库健康巡检（只建议，执行归 architect/dev）
+   - 团队全空闲时：提示可以提新需求、架构体检或流程复盘（只建议；架构体检归 architect，流程复盘由 owner 批准后走 dispatch -> retro）
 4. **只建议，不代劳**：owner 选中哪项，你才按对应分支行动。
 5. 巡检以 tracker 和仓库实况为准，MEMORY.md 只是索引；发现实况与台账不符时以实况为准并修正台账。
 
