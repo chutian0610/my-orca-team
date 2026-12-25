@@ -1,0 +1,56 @@
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_108bef5cbc4861 10,12,34
+  s_c227ae851c23a2::t_edc5e525f3aee6 77
+  s_c227ae851c23a2::t_d3c7c336a342b1 85
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_c68499142e7488 24
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_c4ea0e6c30a4b0 80-88
+  s_c227ae851c23a2::t_af08ceff669ea6 66,74
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_240f87aa90a08b 67,97
+  s_c227ae851c23a2::t_6989a7f01af209 14,16,49
+  s_c227ae851c23a2::t_edc5e525f3aee6 71
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_04565ad3e25407 139,148
+  s_c227ae851c23a2::t_edc5e525f3aee6 31
+  s_c227ae851c23a2::t_e03a167e0d1dfd 43
+  s_c227ae851c23a2::t_48efc9b35be6eb 64-85
+  s_c227ae851c23a2::t_58f7264c08ea0c 3
+skills/orca-team-review/SKILL.md
+  s_c227ae851c23a2::t_edea75e377fed6 3,15,24,37-41,81-82
+  s_c227ae851c23a2::t_af08ceff669ea6 6,21-23,25-27,69,88
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_cebdd07f2feb14 3,9,70-76,85,91
+  s_c227ae851c23a2::t_af08ceff669ea6 20,22,27,31,37,82
+  s_c227ae851c23a2::t_58dfcc4a693a6c 17-18
+  s_c227ae851c23a2::t_3953492587ffb6 21
+  s_c227ae851c23a2::t_584d68375fa511 84
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_3953492587ffb6 432,442-447
+  s_c227ae851c23a2::t_584d68375fa511 80,96,454-499
+  s_c227ae851c23a2::t_b1abd87ababcc0 410-411
+  s_c227ae851c23a2::t_af08ceff669ea6 408-409,412-429,433-441,448-453,500-501
+  s_c227ae851c23a2::t_58dfcc4a693a6c 430-431
+README.md
+  s_c227ae851c23a2::t_edc5e525f3aee6 9
+  s_c227ae851c23a2::t_afbdeff42e0f6d 48,61,63,99
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_c4d3981856e9f6 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73a067298fd99f2bd417f706f2cb4a0f6e384871",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
