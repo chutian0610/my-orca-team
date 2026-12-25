@@ -1,0 +1,130 @@
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_f3c2d082e050f6 84
+  s_c227ae851c23a2::t_40bcafb41f3253 86,103,115
+  s_c227ae851c23a2::t_058f3ede938996 68,82,94-95
+  s_c227ae851c23a2::t_c81d730ee4efdf 85
+scripts/check-formal.test.mjs
+  s_c227ae851c23a2::t_acb1a7c9a071c5 1-21,23-30,64-65,68-84
+  s_c227ae851c23a2::t_b0a51372cbc8e5 22
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 31-32,43
+  s_c227ae851c23a2::t_8baac0a7c29704 33-42,44-50,66-67
+  s_c227ae851c23a2::t_8b6ac000d9ebb8 51-57
+  s_c227ae851c23a2::t_7d21726f8e5c0c 58-59,61-63
+  s_c227ae851c23a2::t_688350cb731be7 60
+bots/dev/SOUL.md
+  s_c227ae851c23a2::t_bda3a3dbe6fa0f 37,49
+  s_c227ae851c23a2::t_df43e48e4be4af 8,10,29,34-36,38-39,41,46-48,50-51,53
+  s_c227ae851c23a2::t_058f3ede938996 7,9
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_d4e7016ad898bc 65-77,177-178,180-184,201-205,209-233,244-253,269-272,274-275,277-278
+  s_c227ae851c23a2::t_a4403bf91a0b26 3,51,134,139,150,185-198,364
+  s_c227ae851c23a2::t_df43e48e4be4af 8,10,48,54,93,106-108,110-111,113,118-120,122-123,125,280-282,284-287,295,324-329,332,337-342,344,359,366
+  s_c227ae851c23a2::t_2f2bc386d84a1c 128
+  s_c227ae851c23a2::t_0276ef7b3c2130 11-12,101-102,151,159-168,261-268,273,283
+  s_c227ae851c23a2::t_acb1a7c9a071c5 44-45,81,100,109,121,152-153,200
+  s_c227ae851c23a2::t_9badb6b3fcc321 138,172-174
+  s_c227ae851c23a2::t_b7984643741edb 156-158
+  s_c227ae851c23a2::t_b0a51372cbc8e5 46-47,155,169-171,175-176,179
+  s_c227ae851c23a2::t_d66898ebd7b61e 140-141,154
+  s_c227ae851c23a2::t_058f3ede938996 7,9,243,323
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 56-64,206-208
+  s_c227ae851c23a2::t_ee9a9fb66a6ea1 55
+  s_c227ae851c23a2::t_1b3a2cd2ba47e4 279
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_b9635499d73f61 31,39,51,64,76
+  s_c227ae851c23a2::t_058f3ede938996 7,9
+  s_c227ae851c23a2::t_df43e48e4be4af 8,10,29,36-38,40-41,43,48-50,52-53,55,61-63,65-66,68,73-75,77-78,80
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_058f3ede938996 46-47,83-84
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 81-82
+  s_c227ae851c23a2::t_07ab3348e3afcd 86-87,92,94
+  s_c227ae851c23a2::t_bc16550cab3ac3 93
+  s_c227ae851c23a2::t_9228de9cdf1d89 10
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_058f3ede938996 64-65,76,82-83,123-124
+  s_c227ae851c23a2::t_4831873691860b 81,110-111,125,128
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 116-117
+  s_c227ae851c23a2::t_84a8116574bb58 80
+  s_c227ae851c23a2::t_c17e32bca6d599 77
+bots/retro/SOUL.md
+  s_c227ae851c23a2::t_2d38d0e83a3e1e 19
+  s_c227ae851c23a2::t_b0a51372cbc8e5 16
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_d4e7016ad898bc 63,75,87,99,116-119,121-129,131-139,141-149,151-156
+  s_c227ae851c23a2::t_4758470258a8b2 113-115,120,130,140,150,164
+  s_c227ae851c23a2::t_df43e48e4be4af 8,10,24,29,34-39,41,46-51,53,60-62,64-65,67,72-74,76-77,79,84-86,88-89,91,96-98,100-101,103,111,159-160
+  s_c227ae851c23a2::t_058f3ede938996 7,9
+package.json
+  s_c227ae851c23a2::t_acb1a7c9a071c5 16
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_d0d6bafa8b79bb 777
+  s_c227ae851c23a2::t_b7984643741edb 2,700
+  s_c227ae851c23a2::t_6b1559ddf21ad3 655-659,661-672
+  s_c227ae851c23a2::t_1b6bceb459b221 495-497
+  s_c227ae851c23a2::t_acb1a7c9a071c5 494
+  s_c227ae851c23a2::t_812171f6a76439 660,673-688,729
+  s_c227ae851c23a2::t_b0a51372cbc8e5 701
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 87
+  s_c227ae851c23a2::t_75aa3e0c3155ec 64-65,67-84,91-92,94,439-440,462,565,589-590,624-625,643-654,689-698,708
+  s_c227ae851c23a2::t_8f632843484c13 1,62,85-86,88-90,97
+  s_c227ae851c23a2::t_480e9c3fc10059 98
+  s_c227ae851c23a2::t_ad2a6e67d3f074 699
+bots/research/SOUL.md
+  s_c227ae851c23a2::t_d4e7016ad898bc 36-44
+  s_c227ae851c23a2::t_058f3ede938996 5,7
+  s_c227ae851c23a2::t_c1a9aada6a89b4 35,45
+  s_c227ae851c23a2::t_df43e48e4be4af 6,8,32-34,46-47,49
+skills/orca-team-setup/issue-tracker-github.md
+  s_c227ae851c23a2::t_058f3ede938996 131,140
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_058f3ede938996 16-17
+  s_c227ae851c23a2::t_e3ec90263a06e4 18
+bots/architect/SOUL.md
+  s_c227ae851c23a2::t_d4e7016ad898bc 34-36,38-44
+  s_c227ae851c23a2::t_df43e48e4be4af 8,10,31-33,45-48,64-69,71,76-81,83
+  s_c227ae851c23a2::t_c1a9aada6a89b4 28
+  s_c227ae851c23a2::t_058f3ede938996 7,9
+docs/orca/owner-review-plan.md
+  s_c227ae851c23a2::t_acb1a7c9a071c5 38,42,85
+  s_c227ae851c23a2::t_9d6470e3e556d5 27-28,34-35
+  s_c227ae851c23a2::t_c99f9a4cec1cbd 25-26,40-41,44
+  s_c227ae851c23a2::t_c5213b63b9a1ea 39
+skills/orca-team-improve-architecture/SKILL.md
+  s_c227ae851c23a2::t_df43e48e4be4af 53
+scripts/formal/handoffs.mjs
+  s_c227ae851c23a2::t_8f632843484c13 1-7,9-16,18-24,26-60,62-67
+  s_c227ae851c23a2::t_bda3a3dbe6fa0f 17,61
+  s_c227ae851c23a2::t_a995d3967ed20d 8,25
+scripts/formal/dispatch.mjs
+  s_c227ae851c23a2::t_bda3a3dbe6fa0f 45-105,108
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 33-39,250-254
+  s_c227ae851c23a2::t_b7984643741edb 1-32,40-44,106-107,109-207,242-244,246,249,255-256
+  s_c227ae851c23a2::t_a995d3967ed20d 208-224,247-248
+  s_c227ae851c23a2::t_7c26c0ffed4117 225-241,245
+README.md
+  s_c227ae851c23a2::t_99aefe8ddd9d57 123
+  s_c227ae851c23a2::t_7a5dfa5fafd68f 116-121,124
+  s_c227ae851c23a2::t_d0d6bafa8b79bb 125
+  s_c227ae851c23a2::t_9badb6b3fcc321 126
+  s_c227ae851c23a2::t_ea30b0db7c7c16 53-55,64,122
+skills/orca-team-review/SKILL.md
+  s_c227ae851c23a2::t_f8918c8fdfe153 88-89
+  s_c227ae851c23a2::t_acb1a7c9a071c5 23,69,75
+  s_c227ae851c23a2::t_df43e48e4be4af 21,25,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "356ba67f46a2f02c0b9578ae3bfce32804d3b805",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.4"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
