@@ -3,11 +3,11 @@
 [![Checks](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml/badge.svg)](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查和合入拆成六个明确责任边界的 bot，并用目标仓库里的本地 Markdown 作为唯一 issue tracker。
+一组面向 Orca 的固定角色工程技能包。它把需求接入、澄清、调研、设计、拆票、实现、审查和合入拆成六个明确责任边界的 bot，并在 setup 时选择本地 Markdown 或 GitHub Issues 作为唯一权威 tracker。
 
 - **固定角色**：`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`
 - **固定流程**：入口分诊 → 澄清/调研 → spec/tickets → 逐票实现 → 审查 → 合入
-- **本地优先**：不连接、导入或写入 GitHub/GitLab issue 队列
+- **Tracker 明确**：`local` 用 `.orca/` Markdown；`github` 用 configured repo 的 GitHub Issues 和 native relationships
 - **可校验**：frontmatter、Orca 覆盖规则和角色合同都有静态检查
 
 上游基线：[`mattpocock/skills`](https://github.com/mattpocock/skills) commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`。
@@ -85,14 +85,14 @@ flowchart LR
 
 | 类型 | 位置 |
 | --- | --- |
-| Intake issue | `.orca/intake/YYYY-MM-DD-<slug>.md` |
+| Intake issue | local：`.orca/intake/YYYY-MM-DD-<slug>.md`；github：`orca/intake` labeled issue |
 | Spec | `.orca/<slug>/spec/YYYY-MM-DD-<slug>.md` |
-| Ticket | `.orca/<slug>/issues/NN-<slug>.md` |
+| Ticket | local：`.orca/<slug>/issues/NN-<slug>.md`；github：`orca/ticket` labeled sub-issue |
 | Research report | `.orca/<slug>/research/YYYY-MM-DD-<topic>.md` |
 | Prototype | `.orca/<slug>/prototype/` |
 | Research return ledger | `.orca/<slug>/returns.md` |
 | Integration branch | `integrations/<slug>` |
-| Ticket branch | `ticket/<NN>-<slug>` |
+| Ticket branch | local：`ticket/<NN>-<slug>`；github：`ticket/<issue-number>-<slug>` |
 | Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
 
 Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。

@@ -8,9 +8,9 @@
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
 | skill 内含 `agents/openai.yaml` 平台元数据 | 删除；Orca 只读 `SKILL.md` frontmatter | `skills/*/SKILL.md` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |
-| GitHub/GitLab 可作为 tracker 或 issue source | 本地 Markdown 是唯一 tracker；不接入远端 issue 队列 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-triage/SKILL.md` |
+| GitHub/GitLab 可作为 tracker 或 issue source | 仅支持 owner 显式选择的 `local` 或 GitHub 双模式；GitHub 只用 configured repo、固定 Orca labels 和 native relationships，不支持 GitLab/通用 source | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-github.md`、`skills/orca-team-triage/SKILL.md` |
 | 单代理可以调用其他 skill 或生成泛用子代理 | 固定六角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
-| `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；本地 Markdown tracker 只承担 intake，票在本地 workbench | `skills/orca-team-spec/SKILL.md` |
+| `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 
 同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

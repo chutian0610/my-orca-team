@@ -23,4 +23,4 @@ Exactly one is required:
 | `ready-for-human` | `ready-for-human` | Requires human implementation |
 | `wontfix` | `wontfix` | Will not be actioned |
 
-Edit the “Local label” column to match local vocabulary. Triage must use these configured strings in the issue's `Category:` and `State:` fields.
+Edit the "Local label" column to match local vocabulary. Triage must use these configured strings in the issue's `Category:` and `State:` fields.

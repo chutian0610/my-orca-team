@@ -18,7 +18,9 @@ for file in \
   bots/qa/SOUL.md \
   skills/orca-team-setup/SKILL.md \
   skills/orca-team-setup/issue-tracker-local.md \
-  skills/orca-team-setup/triage-labels.md \
+  skills/orca-team-setup/issue-tracker-github.md \
+  skills/orca-team-setup/triage-labels-local.md \
+  skills/orca-team-setup/triage-labels-github.md \
   skills/orca-team-setup/orca-team.md \
   skills/orca-team-setup/setup-manifest.json \
   scripts/install-orca-bots.sh \
@@ -68,7 +70,7 @@ if rg -q 'Skip this section entirely if the `triage` skill' "$setup"; then
   echo 'upstream skip-if-uninstalled behavior returned' >&2
   exit 1
 fi
-if [[ -e skills/orca-team-setup/issue-tracker-github.md || -e skills/orca-team-setup/issue-tracker-gitlab.md || \
+if [[ -e skills/orca-team-setup/issue-tracker-gitlab.md || \
   -e skills/orca-team-setup/issue-source-github.md || -e skills/orca-team-setup/issue-source-gitlab.md ]]; then
   echo 'hosted tracker/source template returned' >&2
   exit 1
@@ -77,17 +79,21 @@ if rg -q 'gh label create|glab label create|GitHub Issues with|GitLab Issues wit
   echo 'remote tracker/label setup returned' >&2
   exit 1
 fi
-rg -q 'The only issue tracker is local Markdown under `\.orca/intake/`' "$setup" || {
-  echo 'local-only tracker rule is missing' >&2
+rg -q 'Ask the owner to choose `local` or `github`' "$setup" && \
+  rg -q 'Do not mix ticket authorities' "$setup" || {
+  echo 'single-authority tracker rule is missing' >&2
   exit 1
 }
-if rg -qi 'GitHub|GitLab|issue source|Source Snapshot|Imported At' "$setup" \
+if rg -qi 'glab|issue source|Source Snapshot|Imported At' "$setup" \
   skills/orca-team-setup/issue-tracker-local.md \
-  skills/orca-team-setup/triage-labels.md \
   skills/orca-team-triage/SKILL.md; then
-  echo 'hosted issue integration returned' >&2
+  echo 'unsupported issue integration returned' >&2
   exit 1
 fi
+rg -q 'do not contact GitLab, Jira, Linear' "$setup" || {
+  echo 'GitHub-only integration guard is missing' >&2
+  exit 1
+}
 if rg -q '/setup-matt-pocock-skills' AGENTS.md README.md docs bots skills; then
   echo 'unprefixed setup skill invocation returned' >&2
   exit 1
@@ -114,7 +120,7 @@ actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
 [[ "$actual" == "$expected" ]] || { echo "requiredSkills mismatch: $actual" >&2; exit 1; }
 manifest="skills/orca-team-setup/setup-manifest.json"
 jq -e '.gateStatus == "complete" and (.teamRoles | length == 6)' "$manifest" >/dev/null
-jq -e '.issueTracker == "local" and (has("allowedIssueSources") | not)' "$manifest" >/dev/null
+jq -e '.issueTracker == "local" and .supportedIssueTrackers == ["local", "github"] and (has("allowedIssueSources") | not)' "$manifest" >/dev/null
 
 bots='["guide","research","architect","dispatch","dev","qa"]'
 actual_bots=$(jq -c '[.bots[].role]' bots/manifest.json | jq -S -c .)

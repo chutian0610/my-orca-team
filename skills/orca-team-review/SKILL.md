@@ -28,7 +28,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. A local intake issue reference in the ticket, spec, or commit messages; resolve it from `.orca/intake/` using `docs/agents/issue-tracker.md`.
+1. The tracker-mode ticket reference supplied by dispatch (local ticket file or configured GitHub issue), resolved using `docs/agents/issue-tracker.md`.
 2. A path the user passed as an argument.
 3. A spec file under `.orca/<slug>/spec/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, skip the Spec pass and report "no spec available".
