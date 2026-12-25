@@ -22,21 +22,26 @@ Spec终审通过 -> item done -> READY_TO_MERGE
 
 ```bash
 orca bot item set <id> --status needs-you \
-  --comment '<终审摘要、集成分支、风险、Retro候选>' \
-  --ask '是否批准当前 spec 的集成结果进入合并？' \
-  --option '批准合并' \
+  --comment '<终审摘要、集成分支、完整 Base SHA 与 Head SHA、合并由 dispatch 在批准后执行>' \
+  --ask '是否批准 integrations/<slug> 进入合并（批准后由 dispatch 执行 main 合并）?' \
+  --option '批准合并并复盘' \
+  --option '批准合并，跳过复盘' \
   --option '拒绝并说明原因'
 ```
 
 同时在群聊输出 `READY_FOR_OWNER_REVIEW`。这两个信号是同一状态的两个视图：item 是持久状态，群聊是 owner 可见通知。
 
+选项标签就是规范答复词。裸「同意」映射到推荐项，dispatch 先复述映射再执行；无法唯一映射时保持原阶段并复述选项。
+
 ### 2.2 Owner 批准
 
-owner 批准后，dispatch 才可以：
+owner 批准后，dispatch 复核当前两个 tip、终审报告和批准记录中的提交对。任一 tip 漂移就重新终审并请求批准。核对通过后：
 
-1. 在群聊输出 `READY_TO_MERGE`；
-2. 关闭 Orca item；
-3. 输出最终报告、tracker 记录和 Retro候选。
+1. 按合并决策表把 integration 合入默认分支，核对 merge commit 的第二父提交等于已审 Head SHA 并记录；
+2. 在群聊输出 `READY_TO_MERGE`，附绑定该提交对的最终报告、tracker 记录、merge commit 和 Head SHA 核对方法；
+3. owner 选择跳过复盘时关闭 item，要求复盘时交 retro，复盘完成或明确跳过后关闭。
+
+合并权在批准后归 dispatch。未批准时 dispatch 不合并或修改 `main`/`master`；批准后按决策表执行 `git merge --no-ff <Head SHA>`，不 push、不改写历史。
 
 `READY_TO_MERGE` 是 owner 批准后的输出，不是等待 owner 批准的请求。
 
@@ -77,7 +82,7 @@ orca bot item set <current-id> --status waiting \
   --comment 'Owner 要求新范围进入本次交付；在新 item 完成并终审前不得合并。'
 ```
 
-GitHub tracker 模式下，新 implementation issue 与受影响关系继续用 GitHub native relationship 表达；local 模式在对应 Markdown tracker 中记录同一关系。不要混用两种 tracker 权威。
+GitHub tracker 模式下，guide 把新 intake 添加到旧 intake 的原生 blockedBy 并回读验证；local 模式在对应 Markdown tracker 中记录同一关系。不要混用两种 tracker 权威。
 
 ### 3.3 解除阻塞
 

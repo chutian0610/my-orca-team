@@ -50,10 +50,10 @@ flowchart LR
     Q --> D
     Q --> V
     D --> O
-    O --> T[READY_TO_MERGE]
-    O --> RT[retro]
+    O -->|批准| DM[dispatch 合入 main]
+    DM --> T[READY_TO_MERGE]
+    T -. 可选 .-> RT[retro]
     RT --> O
-    T --> M[Merge]
 ```
 
 | 角色 | 职责 | 关键边界 |
@@ -61,7 +61,7 @@ flowchart LR
 | `guide` | setup gate、本地 intake、只读工作台 | 不实现、不设计、不派票、不合入 |
 | `research` | 收集一手证据，必要时做一次性原型 | 不写最终 spec 和业务代码 |
 | `architect` | 澄清、领域文档、spec、票图 | 不实现，未经 owner 确认不派发 |
-| `dispatch` | 票状态、frontier、integration 分支、合入、spec 终审路由、owner review 状态 | 不接新需求、不实现、不审查、不经 owner 批准宣布 READY_TO_MERGE |
+| `dispatch` | 票状态、frontier、票分支合入 integration、spec 终审路由、owner review 状态 | 不接新需求、不实现、不审查、未经 owner 批准不合并 main、不 push、不经 owner 批准宣布 READY_TO_MERGE |
 | `dev` | 实现派发的单张票 | 不选票、不建分支/worktree、不合入 |
 | `qa` | 单票审查、spec 终审、边界测试、全量验证 | 不修业务 Bug、不改票状态、不建 retro issue、不合入 |
 | `retro` | owner 批准后的流程复盘与改进候选 | 不评审代码/架构、不改 tracker、不建 issue/intake、不合入 |
@@ -112,6 +112,17 @@ npm run check-frontmatter
 npm run check-orca
 npm run check-formal
 ```
+
+`check-formal` 直接读取 bot 的 handoff 模板和 dispatch 决策表，验证以下性质。
+
+- 15 种事件在 local 和 GitHub 各有一套完整模板，角色、事件名、tracker 和必填字段一致。
+- 在同一仓库、同一 slug、两张就绪票的模型中，重复启动、发送失败或回执丢失后仍能按投递证据恢复。结果未知时等待核实。
+- 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。
+- GitHub 重开成功但标签修改失败时从标签步骤恢复。跨 spec 阻塞只有在原生依赖方向正确、新 spec 完成且 owner 解除后才能重新终审。
+- 合并权在批准后归 dispatch：审批问题必须写明批准后由 dispatch 执行 `main` 合并；SOUL 必须包含 `git merge --no-ff <Head SHA>` 和 12 种输入组合的合并决策表，且不得出现 `git push`。
+- 声明为已存在的 artifact 路径按 4 种存在性组合归一，缺失路径改写为 `无（<类别>未发生）`；owner 答复按 3 种映射归一，裸批准落到推荐项。
+
+负向回归测试在临时副本中修改合同并核对错误类型，共 42 项。真实群聊投递和 GitHub 写入另做端到端验收。
 
 修改 skill、bot 或合同后必须完整运行这三项检查。同步上游前，先读 [`docs/orca/upstream-overrides.md`](./docs/orca/upstream-overrides.md)；不要把上游冒号命名、远端 tracker、泛用子代理或深层 skill 目录带回本仓库。
 

@@ -18,17 +18,13 @@ Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"
 
 ### 1. Pin the fixed point
 
-Resolve the fixed point in this order:
+In an Orca handoff require full commit object IDs in `Base SHA` and `Head SHA`. For ticket review these identify the integration and ticket tips. For final-spec review they identify the default and integration tips. Verify the named refs still resolve to the supplied commits, HEAD equals the reviewed commit, and `git status --porcelain=v1 --untracked-files=all` is empty. Stop on drift, a dirty tree, missing commits or an empty diff. Never discard local changes to pass this check.
 
-1. an explicit argument supplied to this skill;
-2. in Orca Team runtime, `Review模式: ticket` uses the `Integration分支` carried by the dev -> qa handoff, while `Review模式: final-spec` uses the `Default分支` carried by the dispatch -> qa handoff;
-3. a user-supplied commit SHA, branch name, tag, `main`, `HEAD~5`, etc.
+If the base is not an ancestor of the head (`git merge-base --is-ancestor "$base_sha" "$head_sha"`), report drift to dispatch for integration and a new review.
 
-In Orca Team runtime, do not pause to ask the owner for a fixed point; the handoff is authoritative. Only ask when this skill is invoked interactively and no fixed point is available.
+Review the committed changes with `git diff "$base_sha...$head_sha"` and list commits with `git log --oneline "$base_sha..$head_sha"`. Run tests on that clean head, recheck the refs and tree before reporting, and include both full IDs in the result. Any test-only commit added during ticket QA needs a fresh review and test run at the new head.
 
-The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
-
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not during the review passes.
+For a standalone interactive review, resolve the requested fixed point and HEAD once. If the user requests review of uncommitted changes, label that report as a working-tree review. It cannot approve a ticket or spec integration.
 
 ### 2. Identify the spec source
 
@@ -70,13 +66,13 @@ Perform the reviews as sequential passes in the current context. Finish and save
 
 **Standards pass** should include:
 
-- Both diff commands and the commit list.
+- The reviewed commit pair, diff command and commit list.
 - The list of standards-source files found in step 3, plus the smell baseline from step 3.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
 
 **Spec pass** should include:
 
-- Both diff commands and the commit list.
+- The reviewed commit pair, diff command and commit list.
 - The path or fetched contents of the spec.
 - In ticket mode: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
 - In final-spec mode, additionally compare every acceptance criterion in the whole feature spec, then check cross-ticket seams: shared data contracts, state transitions, navigation, persistence, feature interactions, accumulated regressions, and behavior that passes one ticket but breaks another.
@@ -88,6 +84,8 @@ If the spec is missing, skip the Spec pass and note this in the final report.
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Each heading must state its finding count, even when that count is `0`. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_). A review is invalid without both headings and both counts.
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+In Orca `final-spec` mode, `qa` also persists this report to `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`, including the reviewed Base/Head SHA, non-blocking leftovers, acceptance evidence and command results, and returns the path in its handoff. A passing and a failing review both persist it.
 
 ## Why two axes
 

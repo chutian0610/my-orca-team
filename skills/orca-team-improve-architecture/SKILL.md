@@ -50,7 +50,7 @@ Write one self-contained HTML report outside the repository so it creates no rep
 2. Write `<tmpdir>/architecture-review-<timestamp>.html`.
 3. Open it with the platform opener (`open` on macOS, `xdg-open` on Linux, `start` on Windows) and print the absolute path in the owner-facing room.
 
-Use Tailwind CDN for layout and Mermaid CDN only where dependencies, sequence, or flow are graph-shaped. For each candidate render a card with:
+Use inline CSS and static HTML or locally rendered inline SVG for diagrams. HTML-escape repository text. The report must open offline, with no scripts, remote assets, fonts, links that load automatically, or network requests. Set a content security policy in the head: `default-src 'none'; style-src 'unsafe-inline'`. For each candidate render a card with:
 
 - domain-named modules and files;
 - current friction, using depth/locality/leverage terms;

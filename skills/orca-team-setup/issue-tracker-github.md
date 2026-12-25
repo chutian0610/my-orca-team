@@ -128,6 +128,7 @@ Native GitHub issue relationships are authoritative:
 
 - Parent: the implementation ticket is a sub-issue of its intake issue.
 - Dependencies: use GitHub native `blocked-by` relationships.
+- Owner-approved cross-spec block: guide reads the old intake's blockedBy list. If the new intake is missing, run `gh issue edit <old> -R <owner>/<repo> --add-blocked-by <new>`. Read it back and verify the new intake number in the configured repository. A comment alone does not establish the dependency.
 - Read one ticket: `gh issue view <number> -R <owner>/<repo> --json number,title,state,labels,blockedBy,url`
 - Read children: `gh issue view <parent> -R <owner>/<repo> --json subIssues`
 
@@ -136,6 +137,7 @@ A ticket is in the frontier when it is open, has `orca/ticket`, has `orca/status
 ## Status operation rules
 
 - `dispatch` changes ticket-state labels, comments about merges/dispatch, and closes a ticket only after setting `orca/status/done`.
+- For an approved owner rework, dispatch reopens a closed ticket with `gh issue reopen` before changing its status label. Read back state and labels. Continue only with OPEN and exactly one status, `orca/status/in-progress`. On a partial failure resume from observed state.
 - `qa` changes only rework labels and adds review comments.
 - `dev` adds implementation/test comments; it never changes labels.
 - Do not encode `Status` or `Rework attempts` in mutable ticket bodies; labels are authoritative.

@@ -1,3 +1,5 @@
+import { verifyHandoffs } from "./formal/handoffs.mjs";
+import { verifyDispatchContract } from "./formal/dispatch.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,21 +59,42 @@ for (const [role, content] of souls) {
   );
 }
 
+const templates = [];
 const outgoing = new Map(roles.map((role) => [role, new Set()]));
-const handoffPattern = /orca orchestration send\s+--to bot:([a-z]+)\s+--type handoff/g;
+// Each send uses the immediately preceding text fence as its body file.
+const fencedBlock = /^ *```(text|bash) *\r?\n([\s\S]*?)^ *``` *$/gm;
 for (const [role, content] of souls) {
-  for (const match of content.matchAll(handoffPattern)) {
-    const target = match[1];
-    invariant(roles.includes(target), "handoff-target", `${role} -> ${target}`);
-    const commandLine = content.split(/\r?\n/).find((line) => line.includes(match[0]));
-    invariant(
-      Boolean(commandLine?.includes(noAckMarker)),
-      "handoff-no-ack-marker",
-      `${role} -> ${target} handoff template must carry no-ack`,
-    );
-    outgoing.get(role).add(target);
+  let previousBlock;
+  let sends = 0;
+  for (const block of content.matchAll(fencedBlock)) {
+    const [, language, source] = block;
+    if (language === "bash" && source.includes("orca orchestration send")) {
+      sends++;
+      const command = source.trim().match(
+        /^orca orchestration send --to bot:([a-z]+) --type handoff --chat "\$target_chat_id" --subject "\$subject" --body-file "\$body_file"$/,
+      );
+      const location = `bots/${role}/SOUL.md:${content.slice(0, block.index).split("\n").length}`;
+      invariant(Boolean(command), "handoff-safe-transport", location);
+      const adjacent = previousBlock && !content.slice(previousBlock.index + previousBlock[0].length, block.index).trim();
+      const body = adjacent && previousBlock[1] === "text" ? previousBlock[2] : "";
+      invariant(body.includes(noAckMarker), "handoff-no-ack-marker", location);
+      invariant(body.includes("来源房间："), "handoff-room", location);
+      if (body.includes("Review模式：final-spec") || role === "dev" || body.includes("Standards结论：")) {
+        invariant(body.includes("Base SHA：") && body.includes("Head SHA："), "handoff-reviewed-commits", location);
+      }
+      if (command) {
+        outgoing.get(role).add(command[1]);
+        const subject = previousBlock && content.slice(0, previousBlock.index).trimEnd().split("\n").at(-1).trim();
+        const event = /^主题 `([^:`]+):[^`]+`$/.exec(subject)?.[1];
+        templates.push({ sender: role, receiver: command[1], event, body, location });
+      }
+    }
+    previousBlock = block;
   }
+  invariant(sends === (content.match(/orca orchestration send\b/g) ?? []).length, "handoff-template-coverage", role);
 }
+
+const variantCount = verifyHandoffs(templates, invariant);
 
 const authorizedEdges = new Map([
   ["guide", new Set(["architect", "research"])],
@@ -413,8 +436,8 @@ invariant(qa.includes("/orca-team-review"), "qa-skill", "qa instruction");
 
 const reviewSkill = skills.get("review");
 invariant(
-  reviewSkill.includes("`Review模式: ticket` uses the `Integration分支` carried by the dev -> qa handoff") &&
-    reviewSkill.includes("`Review模式: final-spec` uses the `Default分支` carried by the dispatch -> qa handoff"),
+  reviewSkill.includes('git diff "$base_sha...$head_sha"') &&
+    reviewSkill.includes("git status --porcelain=v1 --untracked-files=all"),
   "review-runtime-fixed-point",
   "review must derive the Orca fixed point from the handoff",
 );
@@ -436,7 +459,7 @@ invariant(
     qa.includes("不得先执行合并式 diff 走查") &&
     qa.includes("不得在 skill 前逐条核对 Acceptance criteria") &&
     qa.includes("不要用普通 code review、验收走查或浏览器实测手写替代流程") &&
-    qa.includes("`Integration分支` 作为 fixed point"),
+    qa.includes("`Base SHA` 作为 fixed point"),
   "qa-review-first",
   "qa must invoke dual-axis review before manual acceptance",
 );
@@ -468,8 +491,10 @@ invariant(
 invariant(
   dispatch.includes("### D. Spec 终审（图已空后必做）") &&
     dispatch.includes("Review模式：final-spec") &&
-    dispatch.includes("Default分支：<main/master>") &&
-    dispatch.includes("收到 `Spec终审通过:<slug>` 后，执行「Owner Review」") &&
+    dispatch.includes("Default分支：<已解析的完整默认ref>") &&
+    dispatch.includes("与本次终审记录完全一致") &&
+    dispatch.includes("QA报告路径存在") &&
+    dispatch.includes("再执行「Owner Review」") &&
     dispatch.includes("不要关闭工单，也不要先输出 `READY_TO_MERGE`") &&
     dispatch.includes("收到 `Spec终审不通过:<slug>` 时，不关闭工单"),
   "dispatch-final-review-gate",
@@ -537,7 +562,7 @@ invariant(
 invariant(
   dispatch.includes("你不生成 `Retro候选`，也不使用 retro skill") &&
     dispatch.includes("### F. 流程复盘（owner 批准后可选）") &&
-    dispatch.includes("--to bot:retro --type handoff --subject '流程复盘:<slug>'") &&
+    dispatch.includes("主题 `流程复盘:<slug>`") &&
     dispatch.includes("note 写 `retro pending`") &&
     dispatch.includes("复盘完成:<slug>") &&
     dispatch.includes("跳过复盘收尾:<slug>") &&
@@ -561,7 +586,8 @@ invariant(
     qa.includes("既有范围缺陷证据") &&
     qa.includes("不得递增计数") &&
     qa.includes("`QA打回:<ticket-key>`") &&
-    qa.includes("`Owner返修熔断:<ticket-key>`"),
+    qa.includes("按情况 C 回报 dispatch `票熔断:<ticket-key>`") &&
+    dispatch.includes("收到 qa 的「票熔断:<ticket-key>」"),
   "qa-owner-rework-boundary",
   "qa must verify owner-approved defects and own the authoritative rework count",
 );
@@ -595,7 +621,8 @@ invariant(
     guide.includes("owner review 拒绝后提出的新需求") &&
     guide.includes("不改旧 intake/spec/ticket 的验收标准") &&
     guide.includes("local intake 记录 `Blocks: <old-slug>`") &&
-    guide.includes("GitHub intake 用一条 `Blocks: <old-slug>` comment 留痕"),
+    guide.includes("gh issue edit <old> -R <owner>/<repo> --add-blocked-by <new>") &&
+    guide.includes("回读旧 intake 的 `blockedBy`"),
   "guide-retro-intake-authority",
   "approved retro candidates and owner-review new scope must enter the tracker through guide",
 );
@@ -613,13 +640,72 @@ invariant(
   "runtime seed must define final review, owner review, rejection routing, and retro intake",
 );
 
+invariant(
+  dispatch.includes("已有工单时复用 item ID，跳过创建") &&
+    dispatch.includes("仅在零张活动票时重算 frontier") &&
+    dispatch.includes("原子 mkdir") && dispatch.includes("用已审 Head SHA 作 merge 参数"),
+  "dispatch-resume", "resume the existing item and serialize ticket claims",
+);
+invariant(
+  dispatch.includes("gh issue reopen <number> -R <owner>/<repo>") &&
+    dispatch.includes("OPEN 且唯一状态为 orca/status/in-progress"),
+  "github-reopen", "reconcile issue state and labels before dispatching rework",
+);
+invariant(
+  dispatch.includes("合并权在批准后归 dispatch") &&
+    dispatch.includes("批准后由 dispatch 执行 main 合并") &&
+    dispatch.includes("未批准时不得合并") &&
+    dispatch.includes("git merge --no-ff <Head SHA>") &&
+    !/git push/.test(dispatch),
+  "merge-authority",
+  "dispatch merges the default branch only after owner approval and never pushes",
+);
+const approvedMergeStep = dispatch.slice(
+  dispatch.indexOf("3. 收到 owner 明确「批准合并并复盘」后"),
+  dispatch.indexOf("4. 收到 owner 明确「批准合并，跳过复盘」后"),
+);
+invariant(
+  approvedMergeStep.indexOf("先按「合并默认分支」表执行合并") >= 0 &&
+    approvedMergeStep.indexOf("**`READY_TO_MERGE`**") >
+      approvedMergeStep.indexOf("先按「合并默认分支」表执行合并"),
+  "merge-before-ready",
+  "approved merge completes before READY_TO_MERGE",
+);
+invariant(
+  guide.includes("无（未发生退回）") &&
+    architect.includes("零退回且无需记录时不要创建空 ledger") &&
+    dispatch.includes("不得给出不存在的路径"),
+  "ledger-conditional",
+  "a declared artifact path must exist; absent categories are written as 无",
+);
+invariant(
+  qa.includes("`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`") &&
+    qa.includes("写 `.orca/<slug>/reports/` 下的终审报告") &&
+    retro.includes("`.orca/<slug>/reports/`"),
+  "qa-report-artifact",
+  "qa persists the final-spec report and retro reads it",
+);
+invariant(
+  dispatch.includes("与 QA 报告和批准记录逐一比对") &&
+    dispatch.includes("漂移则作废本轮批准") && qa.includes("更新 Head SHA 后重新运行双轴审查"),
+  "approval-commit-binding", "require fresh review and approval for the published commits",
+);
+invariant(
+  improveArchitectureSkill.includes("default-src 'none'") &&
+    improveArchitectureSkill.includes("no scripts, remote assets") &&
+    !/\bCDN\b|<script\b/i.test(improveArchitectureSkill),
+  "architecture-offline", "generate an offline, script-free report",
+);
+
+verifyDispatchContract(dispatch, invariant);
+
 const forbiddenRuntimePatterns = [
   "~/.agents/skills",
   "setup-matt-pocock-skills",
   "ask-matt",
   "parallel sub-agents",
 ];
-for (const [path, content] of [...souls, ...skills].entries()) {
+for (const [path, content] of [...souls, ...skills]) {
   for (const pattern of forbiddenRuntimePatterns) {
     invariant(!content.includes(pattern), "no-upstream-runtime", `${path}: ${pattern}`);
   }
@@ -640,6 +726,7 @@ for (const path of [
   ".orca/<slug>/research/YYYY-MM-DD-<topic>.md",
   ".orca/<slug>/prototype/",
   ".orca/<slug>/returns.md",
+  ".orca/<slug>/reports/YYYY-MM-DD-final-spec.md",
 ]) {
   invariant(contract.includes(path), "unified-workspace-path", path);
 }
@@ -687,5 +774,5 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `${requiredEdges.length} directed handoff edges, 3 ticket transitions, max ${maxReworks} rework loops.`,
+    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );

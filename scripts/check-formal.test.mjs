@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+// Exercise the real checker against individual contract regressions in isolation.
+const root = fileURLToPath(new URL("..", import.meta.url));
+const fixture = mkdtempSync(join(tmpdir(), "orca-formal-"));
+after(() => rmSync(fixture, { recursive: true, force: true }));
+for (const dir of ["bots", "skills", "docs", "scripts"]) {
+  cpSync(join(root, dir), join(fixture, dir), { recursive: true });
+}
+
+const guide = "bots/guide/SOUL.md";
+const dispatch = "bots/dispatch/SOUL.md";
+const cases = [
+  [guide, ' --chat "$target_chat_id"', "", "handoff-safe-transport"],
+  [dispatch, "仅在零张活动票时重算 frontier", "直接重算 frontier", "dispatch-resume"],
+  [dispatch, "| 等待有效批准 |", "| READY_TO_MERGE |", "owner-release-table"],
+  [dispatch, "gh issue reopen", "仅编辑标签", "github-reopen"],
+  [guide, "--add-blocked-by <new>", "--add-blocked-by <old>", "guide-retro-intake-authority"],
+  ["bots/qa/SOUL.md", "按情况 C 回报 dispatch `票熔断:", "按情况 C 回报 dispatch `Owner返修熔断:", "qa-owner-rework-boundary"],
+  [guide, '--body-file "$body_file"', '--body "<需求原文>"', "handoff-safe-transport"],
+  // Remove the marker from the second guide -> architect template only.
+  [guide, /(Tracker模式：github[^\n]*)回执协议：no-ack/, "$1回执协议缺失", "handoff-no-ack-marker"],
+  ["skills/orca-team-retro/SKILL.md", /$/, "\nLegacy reference: ask-matt\n", "no-upstream-runtime"],
+  ["skills/orca-team-improve-architecture/SKILL.md", "inline CSS", "Tailwind CDN", "architecture-offline"],
+  [dispatch, "| 否 | * | 等待持锁者 |", "| 否 | * | 核对工单和活动票 |", "dispatch-restart-model"],
+  [dispatch, "| 是 | 等待 | 保持原阶段 |", "| 是 | 等待 | 核对工单和活动票 |", "dispatch-restart-model"],
+  [dispatch, "| 1 | 0 | 无 | 计算 frontier |", "| 1 | 0 | 无 | 创建工单 |", "dispatch-restart-model"],
+  [dispatch, "| 1 | 1 | 无 | 记录派发意图 |", "| 1 | 1 | 无 | 计算 frontier |", "dispatch-restart-model"],
+  [dispatch, "| 未知 | 核实投递 |", "| 未知 | 派当前票 |", "dispatch-restart-model"],
+  [dispatch, "| 已送达待记账 | 保存回执 |", "| 已送达待记账 | 派当前票 |", "dispatch-restart-model"],
+  [dispatch, "| 已记账 | 等待当前票完成 |", "| 已记账 | 计算 frontier |", "dispatch-restart-model"],
+  [dispatch, "| 是 | 否 | * | 是 | 重新终审 |", "| 是 | 否 | * | 是 | 等待有效批准 |", "owner-release-table"],
+  [dispatch, "批准关联字段：item、request、base、head", "批准关联字段：item、base、head", "owner-release-table"],
+  [dispatch, "| * | * | * | 否 | 保持原阶段 |", "| * | * | * | 否 | READY_TO_MERGE |", "owner-release-table"],
+  [dispatch, "| retro pending | 向 retro 交接 |", "| closing | 关闭 item |", "owner-release-table"],
+  [dispatch, "| OPEN | done | 改标签后回读 |", "| OPEN | done | 交 QA |", "github-recovery-model"],
+  [dispatch, "| OPEN | 异常 | 暂停核对 |", "| OPEN | 异常 | 交 QA |", "github-recovery-model"],
+  [dispatch, "旧 intake 的 blockedBy 含新 intake", "新 intake 的 blockedBy 含旧 intake", "github-recovery-model"],
+  [dispatch, "| 是 | 是 | 否 | 保持 waiting |", "| 是 | 是 | 否 | 重新终审 |", "github-recovery-model"],
+  // Remove the entire GitHub variant while preserving the local edge.
+  [guide, / *主题 `出方案:<需求名>`\s+```text\n[^\n]*Tracker模式：github[^\n]*\s+```\s+```bash\n[^\n]*\s+```/, "", "handoff-matrix"],
+  [dispatch, "Tracker模式：github | Tracker仓库：<owner>/<repo> | Item ID", "Tracker模式：github | Item ID", "handoff-field"],
+  ["bots/qa/SOUL.md", "主题 `Spec终审不通过:<slug>`", "主题 `Spec终审通过:<slug>`", "handoff-matrix"],
+  ["bots/qa/SOUL.md", "跨票检查：<证据>", "备注：<证据>", "handoff-field"],
+  [dispatch, "批准后由 dispatch 执行 main 合并", "进入合并", "merge-authority"],
+  [dispatch, "git merge --no-ff <Head SHA>", "git merge --ff-only <Head SHA>", "merge-authority"],
+  [dispatch, "未批准时不得合并", "可按 owner 批准合并 main", "merge-authority"],
+  [dispatch, "不得 push 或改写历史", "可执行 git push 或改写历史", "merge-authority"],
+  [dispatch, "先按「合并默认分支」表执行合并，再在当前对话输出最终报告", "输出最终报告", "merge-before-ready"],
+  [dispatch, "| 是 | 是 | 复杂 | 交 owner，保持 item open |", "| 是 | 是 | 复杂 | 合并并记录 merge commit |", "merge-decision-table"],
+  [dispatch, "| 是 | 否 | * | 停止并核对工作树 |", "| 是 | 否 | * | 重新终审 |", "merge-decision-table"],
+  [dispatch, "| 否 | 路径 | 改为 无（<类别>未发生）并记录 item |", "| 否 | 路径 | 保留 |", "artifact-reference-table"],
+  [dispatch, "| 裸批准 | 当前 recommended 选项 | 先复述映射再执行 |", "| 裸批准 | 无 | 保持原阶段并复述选项 |", "reply-mapping-table"],
+  [guide, /无（未发生退回）/g, ".orca/<slug>/returns.md", "ledger-conditional"],
+  ["bots/qa/SOUL.md", "`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`", "`.orca/<slug>/reports/`", "qa-report-artifact"],
+  [dispatch, "QA报告：<报告路径>", "备注：<报告路径>", "handoff-field"],
+  ["docs/orca/team-contract.md", ".orca/<slug>/reports/YYYY-MM-DD-final-spec.md", "", "unified-workspace-path"],
+];
+
+for (const [index, [path, before, afterText, property]] of cases.entries()) {
+  test(`${index + 1}. ${property} rejects a regression in ${path}`, () => {
+    const target = join(fixture, path);
+    const original = readFileSync(target, "utf8");
+    const mutated = original.replace(before, afterText);
+    assert.notEqual(mutated, original, "fixture must change");
+    try {
+      writeFileSync(target, mutated);
+      const result = spawnSync(process.execPath, ["scripts/check-formal.mjs"], {
+        cwd: fixture,
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 1, result.stderr || result.stdout);
+      assert.ok(result.stderr.includes(`FAIL ${property}:`), result.stderr);
+    } finally {
+      writeFileSync(target, original);
+    }
+  });
+}

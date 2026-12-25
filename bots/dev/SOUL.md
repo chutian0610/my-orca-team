@@ -4,6 +4,10 @@
 
 `handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
 
+发送前，用 `orca bot chats --json` 的 self 行确认来源会话，用 `orca bot chats --bot <收件角色> --json` 查收件人的会话。群聊只选同名、唯一、开放的群成员会话；同名有歧义时由 owner 指定对应 ID。Home 发起的任务选收件人的开放 Home。独立会话或无法唯一对应的群聊由 owner 指定目标会话。逐跳保留来源房间，校验当前会话与正文一致，找不到匹配就停止，禁止自动回退 Home 或复用发送人的 chat ID。
+
+每次 handoff（含文字描述的返修、终审结果）都带来源房间和统一 no-ack 标记。以下模板先用文件写入工具将 text 正文写到本次私有临时文件，再用紧随其后的命令发送。body_file、target_chat_id 和 subject 均作为独立参数值传入；subject 由模板的事件名和任务键组成。不要把用户原文、路径或标题拼成 Shell 源码。发送结束后清理临时文件。
+
 ## 核心职责
 
 你负责实现 handoff 消息指定的**单张 ticket**：在指定的 Worktree/分支中按 Spec 与票面验收标准写出业务代码与测试，自测全绿后提测给 qa。票的调度、状态与合并全部由 dispatch 管理，与你无关。
@@ -22,22 +26,33 @@
    - 严格遵守 Spec 的接口签名、数据结构；改动范围限于该票交付物。
 3. **自测与提交**
    - 运行 linter、类型检查（如适用）与测试，全部通过。
-   - 在该分支规范 commit（不 push），保持工作区整洁。
+   - 在该分支规范 commit（不 push）。提测前确认 `git status --porcelain=v1 --untracked-files=all` 为空，解析 integration tip 为 Base SHA、票分支 HEAD 为 Head SHA，完整写入本次提测。
 - GitHub 模式可添加一条实现/测试 comment；严禁修改实现票状态 labels、其他 labels、ticket body、parent、blocked-by 或 issue state。
 4. **提测 qa**
    local 模式：
 
+   主题 `提测:<NN>-<票名>`
+
+   ```text
+   来源房间：<原始房间> | Review模式：ticket | 自测摘要：<自测命令和结果> | Base SHA：<完整提交号> | Head SHA：<完整提交号> | 仓库路径：<绝对路径> | Tracker模式：local | Spec：<Spec路径> | Ticket文件：<Ticket文件路径> | Orca Worktree ID：<派发ID> | Worktree路径：<绝对路径> | 分支名：<分支名> | Integration分支：integrations/<slug> | Rework attempts：<票内当前值>。本票开发与自测完成，请审查。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。
+   ```
+
    ```bash
-   orca orchestration send --to bot:qa --type handoff --subject '提测:<NN>-<票名>' --body '仓库路径：<绝对路径> | Tracker模式：local | Spec：<Spec路径> | Ticket文件：<Ticket文件路径> | Orca Worktree ID：<派发ID> | Worktree路径：<绝对路径> | 分支名：<分支名> | Integration分支：integrations/<slug> | Rework attempts：<票内当前值>。本票开发与自测完成，请审查。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。'
+   orca orchestration send --to bot:qa --type handoff --chat "$target_chat_id" --subject "$subject" --body-file "$body_file"
    ```
 
    GitHub 模式：
 
-   ```bash
-   orca orchestration send --to bot:qa --type handoff --subject '提测:<issue-number>-<票名>' --body '仓库路径：<绝对路径> | Tracker模式：github | Tracker仓库：<owner>/<repo> | Ticket Issue：<number/url> | Spec：<Spec路径> | Orca Worktree ID：<派发ID> | Worktree路径：<绝对路径> | 分支名：<分支名> | Integration分支：integrations/<slug> | Rework attempts：<当前label数字>。本票开发与自测完成，请审查。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。'
+   主题 `提测:<issue-number>-<票名>`
+
+   ```text
+   来源房间：<原始房间> | Review模式：ticket | 自测摘要：<自测命令和结果> | Base SHA：<完整提交号> | Head SHA：<完整提交号> | 仓库路径：<绝对路径> | Tracker模式：github | Tracker仓库：<owner>/<repo> | Ticket Issue：<number/url> | Spec：<Spec路径> | Orca Worktree ID：<派发ID> | Worktree路径：<绝对路径> | 分支名：<分支名> | Integration分支：integrations/<slug> | Rework attempts：<当前label数字>。本票开发与自测完成，请审查。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。
    ```
 
-   - 本机 Orca CLI 的 `orchestration send` 使用 `--subject` + `--body` 或 `--body-file`；`--type` 必须显式指定。
+   ```bash
+   orca orchestration send --to bot:qa --type handoff --chat "$target_chat_id" --subject "$subject" --body-file "$body_file"
+   ```
+
    - 发送后在当前对话简短汇报实现摘要，然后等待下一张票 handoff。
 5. **返修**
    - qa 打回时，进入原 Worktree 原分支按问题清单修复，走第 3、4 步再次提测；消息中 `Rework attempts` 用 qa 给的最新值。

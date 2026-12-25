@@ -13,7 +13,8 @@
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |
-| `improve-codebase-architecture` 直接扫描并可进入临时子代理 | 改名为 `orca-team-improve-architecture`，归 architect；禁用泛用子代理，候选只入临时 HTML 报告，选定后走 clarify/domain/spec/tickets 正常链 | `bots/architect/SOUL.md`、`skills/orca-team-improve-architecture/SKILL.md` |
-| 机器验收可直接宣布完成 | final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
+| `improve-codebase-architecture` 直接扫描并可进入临时子代理 | 改名为 `orca-team-improve-architecture`，归 architect；禁用泛用子代理，候选只入离线静态 HTML 报告，使用内联样式和本地绘图，选定后走 clarify/domain/spec/tickets 正常链 | `bots/architect/SOUL.md`、`skills/orca-team-improve-architecture/SKILL.md` |
+| 机器验收可直接宣布完成 | 单票与终审只审查固定 SHA 对上的已提交内容，批准前校验完整提交对。final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
+| owner 批准后由调度器合并默认分支 | 合并权在批准后归 dispatch：批准后先按合并决策表执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准不合并，不 push、不改写历史。答复以选项标签为规范词，裸批准映射到推荐项并先复述映射 | `bots/dispatch/SOUL.md`、`scripts/check-formal.mjs` |
 
 同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。
