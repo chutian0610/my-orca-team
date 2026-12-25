@@ -1,0 +1,42 @@
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_0cd546178a9573 3,43,64,83,85-97,99-119,173
+  s_c227ae851c23a2::t_b9d3b3dae717d1 98
+docs/orca/owner-review-plan.md
+  s_c227ae851c23a2::t_4d406743458988 1-156
+README.md
+  s_c227ae851c23a2::t_2ea6fb99562f96 9,53-54,62,100
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_0cd546178a9573 3,9,76-79,95
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_5a10c0a3763bfe 67-78,112
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_0cd546178a9573 73
+  s_c227ae851c23a2::t_b9d3b3dae717d1 25
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_f1ef3238aa4626 466-467,472-474,476-529,547-556,559-561,565,569-573,576,618-625
+  s_c227ae851c23a2::t_b9d3b3dae717d1 475,562-563
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_c988d9c22559eb 16
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_c988d9c22559eb 82,86
+docs/README.md
+  s_c227ae851c23a2::t_4d406743458988 10
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_5a10c0a3763bfe 84,86-95,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2121b4a716152adb731d7f6b69c087628075a516",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
