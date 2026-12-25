@@ -1,0 +1,48 @@
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_970e567f7f91e3 5-6,23,62,74
+  s_c227ae851c23a2::t_2b2e931b6fe864 59
+bots/research/SOUL.md
+  s_c227ae851c23a2::t_970e567f7f91e3 9-10,38
+  s_c227ae851c23a2::t_2b2e931b6fe864 26
+bots/guide/SOUL.md
+  s_c227ae851c23a2::t_2b2e931b6fe864 30
+  s_c227ae851c23a2::t_970e567f7f91e3 24,61-69,76
+bots/dev/SOUL.md
+  s_c227ae851c23a2::t_970e567f7f91e3 5-6,14,16-17,43
+  s_c227ae851c23a2::t_2b2e931b6fe864 29
+  s_c227ae851c23a2::t_19ef011f4256e4 40
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_970e567f7f91e3 51-58
+docs/README.md
+  s_c227ae851c23a2::t_363114c4d1ef12 9
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_970e567f7f91e3 5-6,14,18,28,42,54
+  s_c227ae851c23a2::t_2b2e931b6fe864 35
+docs/orca/messaging-protocol-plan.md
+  s_c227ae851c23a2::t_363114c4d1ef12 1-156
+bots/architect/SOUL.md
+  s_c227ae851c23a2::t_970e567f7f91e3 5-6,16,21,42,51
+  s_c227ae851c23a2::t_2b2e931b6fe864 23,37
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_f41f438759c264 18,51-59,66-71,176,315
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_970e567f7f91e3 34,73-74,95
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_970e567f7f91e3 41-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fcb20df379e7f20b9ab52d2ac3d41e0c4e97a2c4",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
