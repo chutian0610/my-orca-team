@@ -93,6 +93,7 @@ flowchart LR
 | Research return ledger | `.orca/<slug>/returns.md` |
 | Integration branch | `integrations/<slug>` |
 | Ticket branch | `ticket/<NN>-<slug>` |
+| Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
 
 Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。
 

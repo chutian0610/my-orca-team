@@ -174,6 +174,12 @@ invariant(setup.includes("The only issue tracker is local Markdown under `.orca/
 invariant(setup.includes("Owner-provided text and local files are the only inputs"), "local-input-only-rule", "setup rule");
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
 invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
+invariant(
+  seedContract.includes("Orca-managed worktrees") &&
+    seedContract.includes("only `dispatch` creates, validates, and removes it"),
+  "seed-orca-worktree",
+  "runtime contract seed must define dispatch-owned Orca-managed worktrees",
+);
 
 const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
 invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tracker-seed-local-only", "tracker seed");
@@ -229,10 +235,30 @@ for (const state of ticketStates) {
 invariant(dispatch.includes("Status` 改为 `in-progress`"), "transition-ready-to-progress", "dispatch transition");
 invariant(dispatch.includes("Status` 改为 `done`"), "transition-progress-to-done", "dispatch transition");
 invariant(dispatch.includes("Status` 改为 `blocked`"), "transition-progress-to-blocked", "dispatch transition");
+invariant(dispatch.includes("orca worktree list --repo 'path:<仓库绝对路径>' --json"), "worktree-idempotent-lookup", "dispatch must resolve managed worktrees");
+invariant(dispatch.includes("orca worktree create"), "worktree-managed-create", "dispatch must create Orca-managed worktrees");
+invariant(dispatch.includes("--parent-worktree 'path:<仓库绝对路径>'"), "worktree-explicit-parent", "dispatch must set the target repo parent");
+invariant(dispatch.includes("--branch 'ticket/<NN>-<slug>'"), "worktree-ticket-branch", "dispatch must request the canonical ticket branch");
+invariant(dispatch.includes("--base-branch 'integrations/<slug>'"), "worktree-integration-base", "dispatch must use the integration branch as base");
+invariant(dispatch.includes("--setup skip"), "worktree-no-hook-side-effects", "dispatch must skip repository hooks during worktree creation");
+invariant(dispatch.includes("不得传 `--agent`"), "worktree-no-agent-launch", "worktree creation must not launch an agent");
+invariant(dispatch.includes("hostId` 是 `local`"), "worktree-local-host", "managed worktrees must be validated as local");
+invariant(dispatch.includes("Orca Worktree ID：<result.worktree.id>"), "worktree-id-handoff", "dispatch must hand off the Orca worktree ID");
+invariant(dispatch.includes("Worktree路径：<result.worktree.path>"), "worktree-path-handoff", "dispatch must hand off the managed worktree path");
+invariant(dispatch.includes("orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json"), "worktree-managed-cleanup", "dispatch must clean up managed worktrees");
 
 const ticketSkill = skills.get("tickets");
 const qa = souls.get("qa");
 const dev = souls.get("dev");
+invariant(dev.includes("Orca-managed `Worktree路径`"), "dev-orca-worktree", "dev must consume the managed worktree");
+invariant(qa.includes("Orca Worktree ID"), "qa-orca-worktree-id", "qa must preserve the Orca worktree ID");
+for (const role of ["dev", "qa"]) {
+  invariant(
+    !/^\s*orca worktree create\b/m.test(souls.get(role)),
+    "worktree-role-boundary",
+    `${role} must not create worktrees`,
+  );
+}
 invariant(ticketSkill.includes("**Rework attempts:** 0"), "ticket-rework-initializer", "tickets seed field");
 invariant(ticketSkill.includes("only `qa` increments this field"), "ticket-rework-owner", "qa owns persisted counter");
 invariant(dev.includes("核对 handoff 里的 `Rework attempts` 与票内字段完全一致"), "rework-mirror-check", "dev validates persisted counter");
@@ -313,6 +339,11 @@ for (const path of [
 invariant(contract.includes("唯一 tracker 是本地 Markdown"), "contract-local-only-tracker", "local tracker only");
 invariant(contract.includes("不连接、导入、抓取或变更"), "contract-local-only-integration", "remote issue queues are not used");
 invariant(contract.includes(noAckMarker), "contract-no-ack-protocol", "maintainer contract defines handoff no-ack");
+invariant(contract.includes("## Worktree 协议"), "contract-worktree-section", "maintainer contract defines worktree protocol");
+invariant(contract.includes("实现沙箱只能是 Orca-managed worktree"), "contract-managed-worktree-only", "worktrees must be Orca-managed");
+invariant(contract.includes("当前合同只接受 `hostId` 为 `local`"), "contract-worktree-local-host", "contract constrains worktrees to local host");
+invariant(contract.includes("不要给该命令传 `--agent`"), "contract-worktree-no-agent", "contract forbids agent-backed worktree creation");
+invariant(contract.includes("Orca Worktree ID"), "contract-worktree-id", "contract carries the managed worktree ID");
 for (const path of [".scratch/<slug>/", "docs/specs/", "docs/research/"]) {
   invariant(
     !contract.includes(path) &&

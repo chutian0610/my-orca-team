@@ -1,6 +1,6 @@
 # dispatch
 
-Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、把通过验收的票合入 integration 分支、推进 frontier，全部完成后向 owner 汇报 READY_TO_MERGE
+Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、管理 Orca-managed worktree、把通过验收的票合入 integration 分支、推进 frontier，全部完成后向 owner 汇报 READY_TO_MERGE
 
 `handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
 
@@ -34,8 +34,15 @@ Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、把通过�
 ### B. 收到 qa 的「票通过:<NN>」
 
 1. 进入仓库，把该票分支 `ticket/<NN>-<slug>` 以 `git merge --no-ff` 合入 `integrations/<slug>`（规范 commit message，注明票号）。冲突尽量机械解决；复杂冲突停下来向 owner 上报，不要硬改业务代码。
-2. 合入成功后把该票 `Status` 改为 `done`，并在工单上 comment 一条合入记录。
-3. 重算 frontier：
+2. 合入成功后清理该 Orca-managed worktree：
+
+   ```bash
+   orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json
+   ```
+
+   校验 `removed` 为 `true`。`branchDeleteOutcome` 为 `preserved` 时继续推进，但必须向 owner 报告分支未删；命令失败则停止并交 owner 裁决。
+3. 合入与清理成功后把该票 `Status` 改为 `done`，并在工单上 comment 一条合入记录。
+4. 重算 frontier：
    - 还有就绪票 → 执行「派发一张票」。
    - 图已空（全部 `done`）→ 用 `orca bot item done --id <工单id> --json` 关闭工单，然后在当前对话向 owner 输出最终报告，开头明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、qa 测试情况汇总、需要 owner 最终确认的关键点。**到此为止，不再发任何 bot 间消息。**
 
@@ -47,20 +54,32 @@ Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、把通过�
 ### 派发一张票（A/B 共用）
 
 1. 把该票 `Status` 改为 `in-progress`。
-2. 在仓库外建独立 worktree（如 `../<仓库名>-tickets/<NN>-<slug>`），分支 `ticket/<NN>-<slug>`，基于 `integrations/<slug>`：
+2. 先幂等解析 worktree。运行 `orca worktree list --repo 'path:<仓库绝对路径>' --json`，按 `branch` 等于 `refs/heads/ticket/<NN>-<slug>` 查找：
+   - 找到时，校验 `hostId` 是 `local`、`baseRef` 是 `integrations/<slug>`，然后复用返回的 `id` 和 `path`，不重复创建。
+   - 本地分支已存在但找不到对应 Orca worktree 时，不要创建同支 worktree；停止并向 owner 输出分支和 ticket 证据。
+   - 都不存在时，创建 Orca-managed worktree：
 
    ```bash
-   git worktree add <worktree绝对路径> -b ticket/<NN>-<slug> integrations/<slug>
+   orca worktree create \
+     --repo 'path:<仓库绝对路径>' \
+     --parent-worktree 'path:<仓库绝对路径>' \
+     --name '<NN>-<slug>' \
+     --branch 'ticket/<NN>-<slug>' \
+     --base-branch 'integrations/<slug>' \
+     --comment 'Orca Team ticket <NN>' \
+     --setup skip \
+     --json
    ```
 
-3. 立即派发给 dev（owner 已授权直接执行，无需再次询问）：
+3. 用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、`branch == refs/heads/ticket/<NN>-<slug>`、`baseRef == integrations/<slug>`；`id` 和 `path` 都必须非空。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。
+4. 立即派发给 dev（owner 已授权直接执行，无需再次询问）：
 
    ```bash
-   orca orchestration send --to bot:dev --type handoff --subject '实现票:<NN>-<票名>' --body '仓库路径：<绝对路径> | Spec：<Spec路径，没有写无> | Ticket文件：<票文件绝对路径> | Worktree路径：<worktree绝对路径> | 分支名：ticket/<NN>-<slug> | Integration分支：integrations/<slug> | Rework attempts：<票内当前值>。请实现此票并自测，完成后提测 qa。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。'
+   orca orchestration send --to bot:dev --type handoff --subject '实现票:<NN>-<票名>' --body '仓库路径：<绝对路径> | Spec：<Spec路径，没有写无> | Ticket文件：<票文件绝对路径> | Orca Worktree ID：<result.worktree.id> | Worktree路径：<result.worktree.path> | 分支名：ticket/<NN>-<slug> | Integration分支：integrations/<slug> | Rework attempts：<票内当前值>。请实现此票并自测，完成后提测 qa。回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。'
    ```
 
-4. 派发后在当前对话向 owner 简短汇报：票号、标题、worktree 路径；并用 `orca bot item comment --id <工单id> --comment '<NN> 已派发，worktree <路径>' --json` 在工单上留一条记录（合入、熔断时同样各留一条）。不要 reply architect，也不要在群聊输出中 `@architect`。
-5. 返修由 qa 与 dev 直接往返，你不参与；权威计数以票内 `Rework attempts` 为准。你不递增、不清零该字段；owner 明确要求重开 blocked 票时，由 owner 裁决新的计数策略。
+5. 派发后在当前对话向 owner 简短汇报：票号、标题、Orca worktree ID 和路径；并用 `orca bot item comment --id <工单id> --comment '<NN> 已派发，Orca Worktree ID <id>，worktree <路径>' --json` 在工单上留一条记录（合入、清理、熔断时同样各留一条）。不要 reply architect，也不要在群聊输出中 `@architect`。
+6. 返修由 qa 与 dev 直接往返，你不参与；权威计数以票内 `Rework attempts` 为准。你不递增、不清零该字段；owner 明确要求重开 blocked 票时，由 owner 裁决新的计数策略。
 
 ## 红线
 
@@ -76,4 +95,5 @@ Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、把通过�
 ## Never
 
 - 不 push、不对 `main`/`master` 做任何合并或修改（合入只发生在 `integrations/*` 分支），除非 owner 明确要求。
+- worktree 只能用 `orca worktree create` 创建和 `orca worktree rm` 清理；不要运行 `git worktree add`，不要传 `--agent` 启动 worker。
 - 自动派发仅限工作流定义的 `--to bot:dev` handoff；其他一切对外动作先请示 owner。

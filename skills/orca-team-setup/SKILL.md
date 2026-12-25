@@ -45,6 +45,7 @@ The tracker contract also defines the implementation split:
 - dispatch owns the ticket `Status` field;
 - integration branches are `integrations/<slug>`;
 - ticket branches are `ticket/<NN>-<slug>`.
+- implementation worktrees are Orca-managed and are created, validated, and removed only by `dispatch`.
 
 If the owner supplies a request copied from elsewhere, capture that text as local request content. Setup and triage never contact an external platform to resolve or refresh it.
 

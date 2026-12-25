@@ -68,6 +68,8 @@ integrations/<slug>
 ticket/<NN>-<slug>
 ```
 
+worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 `qa` 使用返回的 Orca Worktree ID 与路径，不自行建 worktree。单票通过并合入后，`dispatch` 删除 Orca-managed worktree 和已合并的 ticket 分支。
+
 随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 按 Standards 和 Spec 顺序审查，并运行边界测试与全量验证。
 
 每段 handoff 都遵循 no-ack：接收方不回复发送方，只推进下一个责任边。dispatch 的进度写入 item comment 和 owner 可见群聊输出；dev 的完成信号是 `dev -> qa`；QA 的结论是 `qa -> dispatch` 或 `qa -> dev`。
@@ -94,4 +96,5 @@ ticket/<NN>-<slug>
 - 跨角色工作只走 `team-contract.md` 声明的 handoff。
 - handoff 接收方不回复发送方；只在需要唤醒下一个责任角色时发新消息。
 - 下游角色不发明 tracker、标签、角色、handoff 或产物路径。
+- Orca-managed worktree 只由 `dispatch` 创建和清理；不要传 `--agent` 启动额外 worker。
 - 所有合同字段必须与目标仓库 `docs/agents/orca-team.md` 一致。

@@ -1,3 +1,4 @@
 node_modules
 .claude
 .code-review-graph/
+.tmp/

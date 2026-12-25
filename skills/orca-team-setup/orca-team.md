@@ -7,7 +7,7 @@ This repository uses Orca's fixed six-bot team. When this file exists, the team 
 - **guide**: runs the setup gate and routes requests. It does not implement, design, dispatch, review, or merge.
 - **research**: turns uncertainty into an evidence-backed report or throwaway prototype. It does not write the final spec or production code.
 - **architect**: grills the request, sharpens domain language, writes the spec and approved ticket graph. It does not implement production code.
-- **dispatch**: owns ticket status, the frontier, integration branches, and merges. It does not implement or review.
+- **dispatch**: owns ticket status, the frontier, integration branches, Orca-managed worktrees, and merges. It does not implement or review.
 - **dev**: implements one assigned ticket in the assigned worktree with TDD. It does not select tickets, create branches/worktrees, or merge.
 - **qa**: reviews one ticket, adds boundary tests, and runs the suite. It does not fix production bugs, change ticket status, or merge.
 
@@ -55,6 +55,7 @@ The recipient does not acknowledge the sender, does not send a `Re:` reply, and 
 - Ticket status: `ready-for-agent`, `in-progress`, `done`, `blocked`
 - Integration branch: `integrations/<slug>`
 - Ticket branch: `ticket/<NN>-<slug>`
+- Ticket worktree: one Orca-managed worktree per active ticket; only `dispatch` creates, validates, and removes it.
 - Research return ledger: `.orca/<slug>/returns.md`; only `architect` increments `Return attempts`.
 - Rework attempts: persisted as `Rework attempts` in each ticket; only `qa` increments it.
 
