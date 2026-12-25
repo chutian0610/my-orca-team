@@ -77,7 +77,7 @@ const authorizedEdges = new Map([
   ["guide", new Set(["architect", "research"])],
   ["research", new Set(["guide"])],
   ["architect", new Set(["dispatch", "guide"])],
-  ["dispatch", new Set(["dev"])],
+  ["dispatch", new Set(["dev", "qa"])],
   ["dev", new Set(["qa"])],
   ["qa", new Set(["dispatch", "dev"])],
 ]);
@@ -93,7 +93,7 @@ for (const role of roles) {
 
 const requiredEdges = [
   "guide>architect", "guide>research", "research>guide", "architect>dispatch",
-  "architect>guide", "dispatch>dev", "dev>qa", "qa>dispatch", "qa>dev",
+  "architect>guide", "dispatch>dev", "dispatch>qa", "dev>qa", "qa>dispatch", "qa>dev",
 ];
 for (const edge of requiredEdges) {
   const [source, target] = edge.split(">");
@@ -404,6 +404,100 @@ invariant(architect.includes("/orca-team-design") && architect.includes("/orca-t
 invariant(research.includes("/orca-team-research") && research.includes("/orca-team-prototype"), "research-skills", "research instruction");
 invariant(dev.includes("/orca-team-implement"), "dev-skill", "dev instruction");
 invariant(qa.includes("/orca-team-review"), "qa-skill", "qa instruction");
+
+const reviewSkill = skills.get("review");
+invariant(
+  reviewSkill.includes("`Review模式: ticket` uses the `Integration分支` carried by the dev -> qa handoff") &&
+    reviewSkill.includes("`Review模式: final-spec` uses the `Default分支` carried by the dispatch -> qa handoff"),
+  "review-runtime-fixed-point",
+  "review must derive the Orca fixed point from the handoff",
+);
+invariant(
+  reviewSkill.includes("Finish and save the Standards report before starting the Spec pass") &&
+    reviewSkill.includes("Do not collapse the axes"),
+  "review-sequential-axes",
+  "review must run two sequential, non-merged passes",
+);
+invariant(
+  reviewSkill.includes("under `## Standards` and `## Spec` headings") &&
+    reviewSkill.includes("A review is invalid without both headings and both counts"),
+  "review-report-contract",
+  "review must require separate heading and count output",
+);
+invariant(
+  qa.includes("**必须先调用 `/orca-team-review`**") &&
+    qa.includes("不得先做合并式审查") &&
+    qa.includes("不得先执行合并式 diff 走查") &&
+    qa.includes("不得在 skill 前逐条核对 Acceptance criteria") &&
+    qa.includes("不要用普通 code review、验收走查或浏览器实测手写替代流程") &&
+    qa.includes("`Integration分支` 作为 fixed point"),
+  "qa-review-first",
+  "qa must invoke dual-axis review before manual acceptance",
+);
+invariant(
+  qa.includes("`## Standards` 和 `## Spec`") &&
+    qa.includes("各自给出 finding count"),
+  "qa-review-report-contract",
+  "qa must preserve separate dual-axis report headings and counts",
+);
+invariant(
+  seedContract.includes("must invoke `/orca-team-review` before any manual acceptance work") &&
+    seedContract.includes("separate `## Standards` and `## Spec` headings"),
+  "seed-dual-axis-review",
+  "runtime seed must define the dual-axis review gate",
+);
+invariant(
+  qa.includes("Standards结论：<findings 或 无 blocking>") &&
+    qa.includes("Spec结论：<findings 或 无 blocking>"),
+  "qa-review-handoff-summary",
+  "qa pass handoff must carry both axis conclusions",
+);
+invariant(
+  reviewSkill.includes("Review模式: final-spec") &&
+    reviewSkill.includes("whole integrated feature") &&
+    reviewSkill.includes("cross-ticket seams"),
+  "final-spec-review-mode",
+  "review must support a distinct whole-spec mode",
+);
+invariant(
+  dispatch.includes("### D. Spec 终审（图已空后必做）") &&
+    dispatch.includes("Review模式：final-spec") &&
+    dispatch.includes("Default分支：<main/master>") &&
+    dispatch.includes("收到 `Spec终审通过:<slug>` 后，才用 `orca bot item done") &&
+    dispatch.includes("收到 `Spec终审不通过:<slug>` 时，不关闭工单"),
+  "dispatch-final-review-gate",
+  "dispatch must route final review before closing the feature item",
+);
+invariant(
+  dispatch.includes("**`Retro候选`**") &&
+    dispatch.includes("最多 3 条") &&
+    dispatch.includes("automated-check") &&
+    dispatch.includes("只提案，不自动建 issue"),
+  "dispatch-retro-proposals-only",
+  "dispatch may propose but must not create retro issues",
+);
+invariant(
+  qa.includes("Spec 终审（仅接受 dispatch 的 `Spec终审:<slug>`）") &&
+    qa.includes("Review模式：final-spec") &&
+    qa.includes("Spec终审通过:<slug>") &&
+    qa.includes("Spec终审不通过:<slug>") &&
+    qa.includes("不创建 retro issue"),
+  "qa-final-review-boundary",
+  "qa must own final review without creating follow-up issues",
+);
+invariant(
+  guide.includes("owner 批准的 `Retro候选`") &&
+    guide.includes("每条候选单独建 intake"),
+  "guide-retro-intake-authority",
+  "approved retro candidates must enter the tracker through guide",
+);
+invariant(
+  seedContract.includes("dispatch -> qa -> dispatch") &&
+    seedContract.includes("final-spec review before `READY_TO_MERGE`") &&
+    seedContract.includes("approved candidates return through `guide` as new intake issues"),
+  "seed-final-review-loop",
+  "runtime seed must define final review and retro intake routing",
+);
 
 const forbiddenRuntimePatterns = [
   "~/.agents/skills",

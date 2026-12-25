@@ -11,9 +11,9 @@
 | `guide` | setup gate、需求分诊、intake issue/labels、只读工作台 | 实现、设计、派实现票、合入 |
 | `research` | 调研与一次性原型 | 写最终 spec、写业务代码 |
 | `architect` | 澄清、领域文档、spec、票图发布/采纳 | 实现、发布后改票状态、未经 owner 确认就派发 |
-| `dispatch` | 票状态、frontier、integration 分支、Orca-managed worktree、合入 | 接新需求、实现、审查 |
+| `dispatch` | 票状态、frontier、integration 分支、Orca-managed worktree、合入、spec 终审路由 | 接新需求、实现、审查 |
 | `dev` | 实现派发的单张票 | 选票、建分支/worktree、改 ticket 元数据、合入 |
-| `qa` | 单票审查、补边界测试、全量验证、返修计数 | 修业务 Bug、改票状态、改其他 ticket 元数据、合入 |
+| `qa` | 单票审查、spec 终审、补边界测试、全量验证、返修计数 | 修业务 Bug、改票状态、改其他 ticket 元数据、建 retro issue、合入 |
 
 ## Setup gate
 
@@ -46,6 +46,7 @@ guide -> research -> guide
 guide -> architect
 architect -> dispatch
 dispatch -> dev
+dispatch -> qa
 dev -> qa
 qa -> dispatch | dev
 dispatch -> owner
@@ -63,11 +64,11 @@ dispatch -> owner
 
 ## 不做隐藏委托
 
-Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`/orca-team-review` 的 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行；实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。
+Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；`READY_TO_MERGE` 只能在终审通过后输出。
 
 ## Worktree 协议
 
-实现沙箱只能是 Orca-managed worktree。`dispatch` 用 `orca worktree create` 创建、用 JSON 返回值校验并持久化 `Orca Worktree ID` 与 `Worktree路径`；`dev` 和 `qa` 只进入 handoff 指定的工作区。不要给该命令传 `--agent`，避免 Orca 另起泛用 worker。当前合同只接受 `hostId` 为 `local` 的 worktree；remote host 需要先扩展跨主机合同。
+实现沙箱只能是 Orca-managed worktree。`dispatch` 用 `orca worktree create` 创建、用 JSON 返回值校验并持久化 `Orca Worktree ID` 与 `Worktree路径`；`dev` 和单票 `qa` 只进入 handoff 指定的工作区。`final-spec` 终审是例外：`qa` 在 integration 分支所在仓库路径审查，不创建新 worktree。不要给该命令传 `--agent`，避免 Orca 另起泛用 worker。当前合同只接受 `hostId` 为 `local` 的 worktree；remote host 需要先扩展跨主机合同。
 
 已存在的 ticket 分支必须复用对应的 Orca worktree；分支存在但 Orca worktree 缺失时停止并交 owner 裁决。单票合入后，`dispatch` 用 `orca worktree rm --delete-branch` 清理工作区和已合并分支；返修与熔断时保留 worktree 和证据。
 
@@ -93,6 +94,7 @@ Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读
 - `guide -> research`：仓库路径、tracker 模式/issue 引用、return ledger 路径、ledger 计数镜像。
 - `architect -> dispatch`：仓库路径、spec 路径；local 为票目录，GitHub 为 configured repo 与 Intake Issue。
 - `dispatch -> dev`：仓库路径、tracker 模式/位置、spec 路径、票引用、Orca Worktree ID、worktree 路径、分支、integration 分支、返修计数镜像。
+- `dispatch -> qa`：仓库路径、tracker 模式/位置、`Review模式：final-spec`、spec 路径、票引用集合、integration 分支、default 分支。
 - `dev -> qa`：与派发字段相同，另加自测摘要。
 - `qa -> dispatch`：tracker 模式/票引用、Orca Worktree ID、分支、worktree 路径、返修计数、测试摘要、需 owner 关注项。
 - `qa -> dev`：同一组字段，另加具体缺陷清单。

@@ -63,7 +63,7 @@ guide -> research -> guide -> architect
 
 worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 `qa` 使用返回的 Orca Worktree ID 与路径，不自行建 worktree。单票通过并合入后，`dispatch` 删除 Orca-managed worktree 和已合并的 ticket 分支。
 
-随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 按 Standards 和 Spec 顺序审查，并运行边界测试与全量验证。
+随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 必须先用 handoff 的 integration 分支跑 `/orca-team-review` 的 Standards 和 Spec 独立 pass，再补边界测试与全量验证。最终报告必须分别包含 `## Standards` 和 `## Spec` 及各自 finding count。
 
 每段 handoff 都遵循 no-ack：接收方不回复发送方，只推进下一个责任边。dispatch 的进度写入 item comment 和 owner 可见群聊输出；dev 的完成信号是 `dev -> qa`；QA 的结论是 `qa -> dispatch` 或 `qa -> dev`。
 
@@ -71,13 +71,21 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 | 结果 | 动作 |
 | --- | --- |
-| 通过 | `qa -> dispatch`；`dispatch` 把票状态改为 `done` |
+| 通过 | 双轴均无 blocking finding 后 `qa -> dispatch`；`dispatch` 把票状态改为 `done` |
 | 不通过且计数 < 3 | `qa` 递增权威计数后 `qa -> dev` |
 | 不通过且计数 >= 3 | 熔断，交 owner 裁决 |
 
 票状态的唯一写者是 `dispatch`（local `Status` 字段或 GitHub `orca/status/*` label）。返修计数的唯一递增者是 `qa`（local `Rework attempts` 字段或 GitHub `orca/rework/*` label）；dev 和 qa 必须核对 handoff 镜像与权威记录一致。
 
-## 6. 合入
+## 6. Spec 终审与复盘
+
+票图全部 `done` 后，`dispatch` 不立即输出 `READY_TO_MERGE`，而是先发 `dispatch -> qa` 的 `Spec终审:<slug>`。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，以 default 分支为 fixed point、integration 分支为被审分支，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
+
+终审通过后，`dispatch` 才关闭工单并输出 `READY_TO_MERGE`。最终报告附最多 3 条 `Retro候选`；每条必须引用本 slug 的具体执行证据，并归类为 automated check、navigation、coding standard、tool economy 或 information access。这些候选只提案，不自动建 issue；owner 批准后由 `guide` 按当前 tracker 逐条创建 intake，再走正常分诊。
+
+终审不通过时，`dispatch` 保留 item open 并交 owner 裁决；既有票修复需 owner 明确批准重开，新范围或新优化回 `guide`。
+
+## 7. 合入
 
 单票通过后，`dispatch` 管理票分支向 `integrations/<slug>` 的合入。跨票冲突、frontier 更新和最终合入决策都由 `dispatch` 执行；`guide`、`dev` 和 `qa` 不得合入。
 

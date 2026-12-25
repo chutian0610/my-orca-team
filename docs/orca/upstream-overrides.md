@@ -12,5 +12,6 @@
 | 单代理可以调用其他 skill 或生成泛用子代理 | 固定六角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
+| `retro` 作为独立 skill 复盘 session | 不导入；spec 终审通过后由 dispatch 基于本 slug 证据提出最多 3 条候选，owner 批准后由 guide 建 intake | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-review/SKILL.md` |
 
 同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

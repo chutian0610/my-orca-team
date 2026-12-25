@@ -1,9 +1,9 @@
 ---
 name: "orca-team-review"
-description: "Review the changes for one Orca ticket along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the ticket/spec?). Runs both passes sequentially in the qa context. Use when qa receives a ticket for review."
+description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the ticket/spec?). Runs both passes sequentially in the qa context. Use when qa receives a ticket or final-spec review."
 ---
 
-Two-axis review of the changes since a fixed point the user supplies:
+Two-axis review of the changes since an explicit fixed point:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
@@ -12,13 +12,19 @@ Run the two axes as separate passes, but keep them in the current `qa` context. 
 
 Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
 
-`docs/agents/orca-team.md` is authoritative: `qa` owns this review for a single ticket and never changes ticket status or merges.
+`docs/agents/orca-team.md` is authoritative: `qa` owns ticket review and final-spec review, but never changes ticket status or merges. In `final-spec` mode, the subject is the whole integrated feature, not one ticket.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Resolve the fixed point in this order:
+
+1. an explicit argument supplied to this skill;
+2. in Orca Team runtime, `Review模式: ticket` uses the `Integration分支` carried by the dev -> qa handoff, while `Review模式: final-spec` uses the `Default分支` carried by the dispatch -> qa handoff;
+3. a user-supplied commit SHA, branch name, tag, `main`, `HEAD~5`, etc.
+
+In Orca Team runtime, do not pause to ask the owner for a fixed point; the handoff is authoritative. Only ask when this skill is invoked interactively and no fixed point is available.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
@@ -28,10 +34,11 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. The tracker-mode ticket reference supplied by dispatch (local ticket file or configured GitHub issue), resolved using `docs/agents/issue-tracker.md`.
-2. A path the user passed as an argument.
-3. A spec file under `.orca/<slug>/spec/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, skip the Spec pass and report "no spec available".
+1. `Review模式: ticket`: the tracker-mode ticket reference supplied by dispatch (local ticket file or configured GitHub issue), resolved using `docs/agents/issue-tracker.md`.
+2. `Review模式: final-spec`: the feature spec supplied by dispatch.
+3. A path the user passed as an argument.
+4. A spec file under `.orca/<slug>/spec/` matching the branch name or feature.
+5. If nothing is found, ask the user where the spec is. If they say there isn't one, skip the Spec pass and report "no spec available".
 
 ### 3. Identify the standards sources
 
@@ -59,7 +66,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Run both review passes
 
-Perform the reviews as sequential passes in the current context. Keep their findings separate and do not let one pass influence the other's conclusions.
+Perform the reviews as sequential passes in the current context. Finish and save the Standards report before starting the Spec pass. Keep their findings separate and do not let one pass influence the other's conclusions. Do not collapse the axes into a single acceptance, browser, implementation-quality, or test summary.
 
 **Standards pass** should include:
 
@@ -71,13 +78,14 @@ Perform the reviews as sequential passes in the current context. Keep their find
 
 - Both diff commands and the commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
+- In ticket mode: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
+- In final-spec mode, additionally compare every acceptance criterion in the whole feature spec, then check cross-ticket seams: shared data contracts, state transitions, navigation, persistence, feature interactions, accumulated regressions, and behavior that passes one ticket but breaks another.
 
 If the spec is missing, skip the Spec pass and note this in the final report.
 
 ### 5. Aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Each heading must state its finding count, even when that count is `0`. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_). A review is invalid without both headings and both counts.
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
