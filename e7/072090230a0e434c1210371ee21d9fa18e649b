@@ -1,0 +1,38 @@
+README.md
+  s_c227ae851c23a2::t_f70233cc8e0a70 1,3-4,6,8-11,13,15,17,19,21-24,26,28,30,32-34,36-53,55-86,88-99,106-129
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_f70233cc8e0a70 1-94
+.github/workflows/check.yml
+  s_c227ae851c23a2::t_f70233cc8e0a70 1,7-8,11,14-15,18-22,24-27
+  s_28e225a839d561::t_ef81c39714eca9 2-6,9-10,12-13,16-17,23
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_f70233cc8e0a70 5-6
+docs/README.md
+  s_c227ae851c23a2::t_f70233cc8e0a70 1-11
+package.json
+  s_c227ae851c23a2::t_f70233cc8e0a70 5,8,10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e7072090230a0e434c1210371ee21d9fa18e649b",
+  "prompts": {},
+  "sessions": {
+    "s_28e225a839d561": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a824-cf00-72a1-b988-98f0aac49661",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
