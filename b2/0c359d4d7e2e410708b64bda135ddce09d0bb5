@@ -1,0 +1,61 @@
+scripts/formal/dispatch.mjs
+  s_c227ae851c23a2::t_5816cdfde3a64b 285
+  s_c227ae851c23a2::t_d78c5ae6c56f9f 119-134
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_59b236a0e40e33 328-343
+  s_c227ae851c23a2::t_7552a17e935057 752,816-829
+  s_c227ae851c23a2::t_308ec0cab34896 231-237,400-414
+  s_c227ae851c23a2::t_82f0aff3dab673 692-698,745-751
+  s_c227ae851c23a2::t_e6af652ba98271 856
+skills/orca-team-tickets/SKILL.md
+  s_c227ae851c23a2::t_48db9799767aec 35-36,57,64,117
+  s_c227ae851c23a2::t_f8225a1b60ea65 118
+scripts/check-formal.test.mjs
+  s_c227ae851c23a2::t_e6af652ba98271 38-40,71-78
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_48db9799767aec 58-71,112
+  s_c227ae851c23a2::t_5739e00f73b0f7 113
+skills/orca-team-setup/SKILL.md
+  s_c227ae851c23a2::t_48db9799767aec 180
+skills/orca-team-spec/SKILL.md
+  s_c227ae851c23a2::t_48db9799767aec 73-76
+skills/orca-team-review/SKILL.md
+  s_c227ae851c23a2::t_48db9799767aec 78,89
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_48db9799767aec 34-35,78
+  s_c227ae851c23a2::t_21ad4c02587c1e 79
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_48db9799767aec 28-29,84-85
+bots/architect/SOUL.md
+  s_c227ae851c23a2::t_48db9799767aec 55,59
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_48db9799767aec 20-21,62-63,68
+  s_c227ae851c23a2::t_448477726d23f4 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "b20c359d4d7e2e410708b64bda135ddce09d0bb5",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_308ec0cab34896": 56,
+    "t_48db9799767aec": 56,
+    "t_5816cdfde3a64b": 56,
+    "t_59b236a0e40e33": 56,
+    "t_7552a17e935057": 56,
+    "t_82f0aff3dab673": 56,
+    "t_95bed3a6b1fdc5": 56,
+    "t_d78c5ae6c56f9f": 56,
+    "t_e6af652ba98271": 56
+  }
+}
