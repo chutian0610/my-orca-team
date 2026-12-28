@@ -1,4 +1,6 @@
-# Owner Review 与新范围阻塞计划
+# Owner Review 与新范围阻塞：设计与落地记录
+
+> 状态：已落地。本文保留状态机、决策分类和验收记录，不是待执行清单。当前规则以 [`team-contract.md`](./team-contract.md)、[`workflow.md`](./workflow.md) 以及 `bots/<role>/SOUL.md` 为准。
 
 ## 1. 背景与问题
 
@@ -88,7 +90,7 @@ GitHub tracker 模式下，guide 把新 intake 添加到旧 intake 的原生 blo
 
 新 item 完成并终审后，dispatch 只把结果报告给 owner；是否解除旧 item 阻塞仍由 owner 决定。解除后，受合并结果影响的集成状态必须重新执行 `final-spec`，再次进入 `READY_FOR_OWNER_REVIEW`。
 
-## 4. 实施任务
+## 4. 原实施任务（已完成）
 
 ### P0：固化当前基线
 

@@ -49,10 +49,11 @@ flowchart LR
     V --> Q[qa]
     Q --> D
     Q --> V
-    D --> O
-    O -->|批准| DM[dispatch 合入 main]
+    D -->|final-spec 通过| OR[READY_FOR_OWNER_REVIEW]
+    OR -->|批准| DM[dispatch 合入 main]
     DM --> T[READY_TO_MERGE]
-    T -. 可选 .-> RT[retro]
+    T -. 复盘 .-> RT[retro]
+    T -. 跳过复盘 .-> C[关闭 item]
     RT --> O
 ```
 
@@ -97,8 +98,8 @@ flowchart LR
 | Ticket | local：`.orca/<slug>/issues/NN-<slug>.md`；github：`orca/ticket` labeled sub-issue |
 | Research report | `.orca/<slug>/research/YYYY-MM-DD-<topic>.md` |
 | Prototype | `.orca/<slug>/prototype/` |
-| Research return ledger | `.orca/<slug>/returns.md` |
-| Retro report | `.orca/<slug>/retro/YYYY-MM-DD-retro.md` |
+| Research return ledger | 按需：发生调研退回时为 `.orca/<slug>/returns.md` |
+| Retro report | 按需：owner 要求复盘时为 `.orca/<slug>/retro/YYYY-MM-DD-retro.md` |
 | Integration branch | `integrations/<slug>` |
 | Ticket branch | local：`ticket/<NN>-<slug>`；github：`ticket/<issue-number>-<slug>` |
 | Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
