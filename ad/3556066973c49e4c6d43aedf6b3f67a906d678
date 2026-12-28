@@ -1,0 +1,70 @@
+docs/orca/upstream-overrides.md
+  s_c227ae851c23a2::t_5f27bf63b26315 18
+scripts/check-formal.mjs
+  s_c227ae851c23a2::t_5f27bf63b26315 510
+  s_c227ae851c23a2::t_223c553b9d665e 479-481,483,504-509,511-513
+  s_c227ae851c23a2::t_771765a1dfe8a3 468,530
+  s_c227ae851c23a2::t_cb88946f1ef4eb 789
+  s_c227ae851c23a2::t_e6838a02e9b823 514
+README.md
+  s_c227ae851c23a2::t_cb88946f1ef4eb 123,126
+scripts/formal/dispatch.mjs
+  s_c227ae851c23a2::t_1ac686785884a4 229,231,233,235,237
+  s_c227ae851c23a2::t_7b0d1cf5adf5ba 245
+  s_c227ae851c23a2::t_16433abf9f032a 225-228,230,232,234,236,238-244,246-247,268
+bots/qa/SOUL.md
+  s_c227ae851c23a2::t_04d1fc2d270c58 140,150
+  s_c227ae851c23a2::t_093597acdecdae 26,37,49,112-113,120,130
+bots/dispatch/SOUL.md
+  s_c227ae851c23a2::t_1833f53c47c40e 114
+  s_c227ae851c23a2::t_4f10600ff4f148 128
+  s_c227ae851c23a2::t_139b9e77659cc3 93-94,98-113,115-117,123-127,129,162
+  s_c227ae851c23a2::t_1ac686785884a4 118-122
+docs/orca/workflow.md
+  s_c227ae851c23a2::t_3a93910cbb2c7b 66,70,78-79,86
+scripts/formal/handoffs.mjs
+  s_c227ae851c23a2::t_223c553b9d665e 8,19
+scripts/check-formal.test.mjs
+  s_c227ae851c23a2::t_cb88946f1ef4eb 66-67
+  s_c227ae851c23a2::t_618af609368e1a 64-65
+skills/orca-team-review/SKILL.md
+  s_c227ae851c23a2::t_1045d5e25dde4c 86,88-94
+skills/orca-team-setup/orca-team.md
+  s_c227ae851c23a2::t_f4b94281e035fe 83,94
+docs/orca/team-contract.md
+  s_c227ae851c23a2::t_3a93910cbb2c7b 74-77,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "ad3556066973c49e4c6d43aedf6b3f67a906d678",
+  "prompts": {},
+  "sessions": {
+    "s_c227ae851c23a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a857-7914-7560-8b6a-79ebfd45da9a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_04d1fc2d270c58": 53,
+    "t_093597acdecdae": 53,
+    "t_1045d5e25dde4c": 53,
+    "t_139b9e77659cc3": 53,
+    "t_16433abf9f032a": 53,
+    "t_1833f53c47c40e": 53,
+    "t_1ac686785884a4": 53,
+    "t_223c553b9d665e": 53,
+    "t_3a93910cbb2c7b": 53,
+    "t_4f10600ff4f148": 53,
+    "t_5f27bf63b26315": 53,
+    "t_618af609368e1a": 53,
+    "t_771765a1dfe8a3": 53,
+    "t_7b0d1cf5adf5ba": 53,
+    "t_cb88946f1ef4eb": 53,
+    "t_f4b94281e035fe": 53
+  }
+}
