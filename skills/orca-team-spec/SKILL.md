@@ -70,6 +70,10 @@ A list of testing decisions that were made. Include:
 
 A description of the things that are out of scope for this spec.
 
+## External wiring ownership
+
+Inventory every external trigger or activation point: cron/scheduler, webhook, OAuth/provider callback, message queue, DNS/domain, deployment/runtime trigger, and third-party API activation. Each row must name the owning ticket and the verifiable acceptance evidence. Write `None` only when the feature truly has no external wiring. Do not leave wiring deferred, ambiguous, or assigned to "deployment" without a ticket.
+
 ## Further Notes
 
 Any further notes about the feature.

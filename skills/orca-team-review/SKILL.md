@@ -75,7 +75,7 @@ Perform the reviews as sequential passes in the current context. Finish and save
 - The reviewed commit pair, diff command and commit list.
 - The path or fetched contents of the spec.
 - In ticket mode: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
-- In final-spec mode, additionally compare every acceptance criterion in the whole feature spec, then check cross-ticket seams: shared data contracts, state transitions, navigation, persistence, feature interactions, accumulated regressions, and behavior that passes one ticket but breaks another.
+- In final-spec mode, additionally compare every acceptance criterion in the whole feature spec, then check cross-ticket seams: shared data contracts, state transitions, navigation, persistence, feature interactions, accumulated regressions, external wiring ownership, and behavior that passes one ticket but breaks another.
 
 If the spec is missing, skip the Spec pass and note this in the final report.
 
@@ -86,7 +86,7 @@ Present the two reports under `## Standards` and `## Spec` headings, verbatim or
 Classify every finding as one of `blocking`, `decision-required`, or `non-blocking`:
 
 - `blocking` violates the reviewed ticket/spec/standard and prevents acceptance of the reviewed Head.
-- `decision-required` does not invalidate the reviewed Head, but a cross-ticket scope, contract, deployment-ownership, or ticket-graph ambiguity cannot safely be resolved during implementation. Name the exact owner question and every affected ticket.
+- `decision-required` does not invalidate the reviewed Head, but a cross-ticket scope, contract, deployment-ownership, external-system wiring owner, or ticket-graph ambiguity cannot safely be resolved during implementation. Name the exact owner question and every affected ticket.
 - `non-blocking` is an observation that requires no owner decision before later dispatches.
 
 End with a one-line summary per axis using `blocking=N；decision-required=N；non-blocking=N`, including zeroes. In Orca handoffs, QA maps any `decision-required` findings to `Owner决策需求` with the question and blocked ticket set. Don't pick a single winner across axes: that's the reranking the separation exists to prevent.

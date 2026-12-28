@@ -32,6 +32,8 @@ Look for opportunities to prefactor the code to make the implementation easier. 
 
 Break the work into **tracer bullet** tickets.
 
+Build an external wiring ownership map before drafting dependencies. Inventory every external trigger or activation point: cron/scheduler, webhook, OAuth/provider callback, message queue, DNS/domain, deployment/runtime trigger, and third-party API activation. Assign each row to exactly one owning ticket with verifiable acceptance evidence; write `None` only when the feature has no external wiring. A wiring row cannot point to "deployment", "later", or an issue outside the approved ticket graph.
+
 <vertical-slice-rules>
 
 - Each slice cuts a narrow but COMPLETE path through every layer (schema, API, UI, tests): vertical, NOT a horizontal slice of one layer
@@ -52,12 +54,14 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Existing GitHub issue to adopt, if any**
 - **Blocked by**: which other tickets/issues (if any) must complete first
+- **External wiring owned**: which wiring rows this ticket owns; `None` when it owns none
 - **What it delivers**: the end-to-end behaviour this ticket makes work
 
 Ask the user:
 
 - Does the granularity feel right? (too coarse / too fine)
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
+- Does `## External wiring ownership` assign every external trigger to an owning ticket and acceptance check?
 - Should any tickets be merged or split further?
 - For existing GitHub issues, should `architect` adopt exactly those issue numbers?
 
@@ -109,6 +113,8 @@ gh issue create \
 ```
 
 Omit `--blocked-by` only when the ticket has no blockers. Verify every returned issue has `orca/ticket`, exactly one `orca/status/*` label, `orca/rework/0`, the intended parent, and the intended native blockers.
+
+After publication, reread the tracker and verify every row in the spec's `## External wiring ownership` points to a published or adopted ticket in this graph. Stop before the architect -> dispatch handoff if a wiring row is missing, ambiguous, deferred, or orphaned.
 
 The ticket body must use:
 

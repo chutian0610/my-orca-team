@@ -116,6 +116,22 @@ function verifyDispatch(soul) {
   }
 }
 
+function verifyFrontierGates(soul) {
+  const rows = readTable(soul, ["Setup contract at HEAD", "工作树合同干净", "外部接线归属完整", "Frontier 动作"]);
+  function expected(committed, clean, wiring) {
+    if (committed === "否") return "停止并请 owner 提交 setup 合同";
+    if (clean === "否") return "停止并请 owner 提交合同漂移";
+    if (wiring === "否") return "停止并请 owner 修复票图";
+    return "进入 frontier";
+  }
+  for (const committed of yesNo) for (const clean of yesNo) {
+    for (const wiring of yesNo) {
+      const inputs = [committed, clean, wiring];
+      expect(lookup(rows, inputs), expected(...inputs), inputs.join("/"));
+    }
+  }
+}
+
 function verifyApproval(soul) {
   const rows = readTable(soul, ["当前 refs 可读取", "与终审提交对相同", "批准绑定本轮提交对", "item 等待本轮审批", "动作"]);
   function expected(readable, reviewed, bound, awaiting) {
@@ -266,6 +282,7 @@ export function verifyDispatchContract(soul, check) {
     ["dispatch-restart-model", verifyDispatch],
     ["owner-release-table", verifyApproval],
     ["decision-gate-table", verifyDecisionGate],
+    ["frontier-gate-table", verifyFrontierGates],
     ["merge-decision-table", verifyMergeTable],
     ["github-recovery-model", verifyGithub],
     ["artifact-reference-table", verifyArtifactReferences],

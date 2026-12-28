@@ -177,6 +177,7 @@ Report only after verification:
 - the verified file list;
 - the selected tracker mode, exact tracker location, and category/state mappings;
 - missing prerequisite, if the owner asked setup to diagnose rather than repair it;
+- the implementation handoff note that a `complete` gate is not frontier-ready until the owner has committed `AGENTS.md` and all setup contract files;
 - the next owner action, which is to submit the requirement through `guide`; setup itself never dispatches.
 
 To change layout later, rerun setup from inspection. It may repair a partial setup, but the completion gate is rewritten only after all checks pass.

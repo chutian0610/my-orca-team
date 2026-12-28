@@ -55,6 +55,20 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 每次启动先按锁和持久化阶段判定能否调度。已有工单进入终审、人工审批、阻塞或复盘阶段时均读作“等待”，重复启动沿用该阶段的记录。
 
+### Frontier entry gates
+
+在创建 feature item、占用任何实现票或创建 worktree 之前，执行以下两个门禁。任一门失败都停止本次处理，向 owner 报告精确原因；不回退、不代替 owner 提交、不自行修票图。
+
+1. **Setup contract commit gate**：六个 setup 合同产物必须已在 HEAD 入库且工作树无未提交修改。先对每个路径执行 `git cat-file -e "HEAD:<path>"`，再执行 `git diff --quiet -- AGENTS.md docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md docs/agents/orca-team.md docs/agents/orca-setup.json` 和 `git status --porcelain -- AGENTS.md docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md docs/agents/orca-team.md docs/agents/orca-setup.json`。缺失、未跟踪或漂移都失败；owner 提交后重新开始。
+2. **External wiring ownership gate**：读取 spec 的 `## External wiring ownership`。每个 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation 行都必须指向本票图中已发布或已采纳的 owning ticket，并携带可验证验收证据；整份 spec 无外部接线时必须显式写 `None`。缺失、歧义、`later`、`deployment only` 或孤儿归属都失败；交 owner 走 `guide -> architect` 修票图。
+
+| Setup contract at HEAD | 工作树合同干净 | 外部接线归属完整 | Frontier 动作 |
+| --- | --- | --- | --- |
+| 否 | * | * | 停止并请 owner 提交 setup 合同 |
+| 是 | 否 | * | 停止并请 owner 提交合同漂移 |
+| 是 | 是 | 否 | 停止并请 owner 修复票图 |
+| 是 | 是 | 是 | 进入 frontier |
+
 | 已取得仓库与 slug 的锁 | 派发阶段 | 启动动作 |
 | --- | --- | --- |
 | 否 | * | 等待持锁者 |
@@ -94,6 +108,8 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 6. 决策门放行后，按 A 第 6 步重读活动票并重算 frontier：
    - 还有就绪票 → 执行「派发一张票」。
    - 图已空（全部 done）→ 先执行「Spec 终审」，再执行「Owner Review」。
+
+重算 frontier 仍受「Frontier entry gates」约束；合同再次漂移或新接线归属未修复时，不派发下一票，也不进入终审。
 
 ### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）
 

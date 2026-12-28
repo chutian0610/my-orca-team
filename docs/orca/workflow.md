@@ -17,6 +17,8 @@
 
 gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`。某个 harness 看不到 `/orca-team-triage` 是安装失败，不是跳过标签配置的理由。
 
+`complete` 是配置门，不是实现门。dispatch 计算 frontier 前还要求上述 setup 合同产物和 `AGENTS.md` 已在 HEAD 入库、无未提交修改；否则不创建 item、不占票、不建 worktree，先交 owner 提交。
+
 ## 2. 需求接入
 
 Setup 已选择唯一 tracker 模式。
@@ -57,9 +59,13 @@ guide -> research -> guide -> architect
 
 `architect` 只在 owner 确认后执行 `architect -> dispatch` handoff。
 
+spec 必须包含 `## External wiring ownership`，为每个外部触发点（cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation）声明 owning ticket 和验证证据；没有外部接线时也要显式写 `None`。owner 批准票图时同时批准归属表；缺失或歧义不能通过“部署时再处理”绕过。
+
 ## 5. 实现与审查循环
 
 `dispatch` 根据票图选择 frontier 票，建立或确认 `integrations/<slug>`；local 票分支是 `ticket/<NN>-<slug>`，GitHub 票分支是 `ticket/<issue-number>-<slug>`。
+
+选择第一张 frontier 票前，dispatch 执行两个门禁：setup 合同入库门和外部接线归属门。任一门失败都不创建工单、不占用票、不建 worktree；票图或新范围修复必须回到 `guide -> architect`。
 
 worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 `qa` 使用返回的 Orca Worktree ID 与路径，不自行建 worktree。单票通过并合入后，`dispatch` 删除 Orca-managed worktree 和已合并的 ticket 分支。
 

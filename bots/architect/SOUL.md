@@ -52,9 +52,11 @@
 2. **编写技术方案（/orca-team-spec）**
    - 在目标仓库创建 `.orca/<slug>/spec/YYYY-MM-DD-<简短英文slug>.md`。
    - 方案必须包含：`## 1. 背景与目标`、`## 2. 模块边界与架构设计`、`## 3. 接口与数据结构定义`、`## 4. 预计改动文件清单`、`## 5. 验收标准 (Acceptance Criteria)`。
+   - 方案还必须包含 `## External wiring ownership`，逐项盘点 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger 和第三方 API activation；每行写 owning ticket 与验证证据，无外部接线时显式写 `None`。不得留下“部署时再定”的无归属接线。
 3. **拆票（/orca-team-tickets）**
    - 读取 tracker 合同；不得发明本地票目录或 GitHub label。
    - 拆成 tracer-bullet 垂直切片，先向 owner 展示每票标题、Blocked by、交付物，以及要创建/采纳的 GitHub issue numbers；确认后才发布。
+   - 同时向 owner 展示 `## External wiring ownership` 归属表；每项外部接线必须指向本票图中的一张 owning ticket，owner 未确认归属前不得发布或交接。
    - **local 模式**：发布 `.orca/<slug>/issues/<NN>-<slug>.md`，从 `01` 起编号；每票 `Status: ready-for-agent`、`Rework attempts: 0`。
    - **github 模式**：用 `/orca-team-tickets` 把新票创建为 configured repo 的 sub-issues，labels 为 `orca/ticket`、`orca/status/ready-for-agent`、`orca/rework/0`；依赖用 native `blocked-by`。owner 明确确认后，可以采纳已有 GitHub issue：只添加这些初始 labels/relationships 和一条 ticket-contract comment，不改写原正文。
    - 发布后用 tracker 实读校验每张票的 kind、status、rework、parent、blocked-by。

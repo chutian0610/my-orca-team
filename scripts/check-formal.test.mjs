@@ -35,6 +35,9 @@ const cases = [
   [dispatch, "| 未知 | 核实投递 |", "| 未知 | 派当前票 |", "dispatch-restart-model"],
   [dispatch, "| 已送达待记账 | 保存回执 |", "| 已送达待记账 | 派当前票 |", "dispatch-restart-model"],
   [dispatch, "| 已记账 | 等待当前票完成 |", "| 已记账 | 计算 frontier |", "dispatch-restart-model"],
+  [dispatch, "| 是 | 是 | 是 | 进入 frontier |", "| 是 | 是 | 是 | 派当前票 |", "frontier-gate-table"],
+  [dispatch, "### Frontier entry gates", "### Frontier gates", "dispatch-setup-contract-frontier-gate"],
+  [dispatch, "## External wiring ownership", "## 外部接线", "dispatch-external-wiring-frontier-gate"],
   [dispatch, "| 是 | 否 | * | 是 | 重新终审 |", "| 是 | 否 | * | 是 | 等待有效批准 |", "owner-release-table"],
   [dispatch, "批准关联字段：item、request、base、head", "批准关联字段：item、base、head", "owner-release-table"],
   [dispatch, "| * | * | * | 否 | 保持原阶段 |", "| * | * | * | 否 | READY_TO_MERGE |", "owner-release-table"],
@@ -65,6 +68,14 @@ const cases = [
   ["bots/qa/SOUL.md", /blocking=N；decision-required=N；non-blocking=N/g, "blocking=N；decision=N；non-blocking=N", "qa-review-report-contract"],
   [dispatch, "### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）", "### 决策门（可选）", "decision-required-gate"],
   [dispatch, "| 含糊或无关 | * | * | 保持 decision pending |", "| 含糊或无关 | * | * | 消费决策并重算 frontier |", "decision-gate-table"],
+  ["skills/orca-team-setup/orca-team.md", "Setup contract commit gate", "Setup contract display gate", "seed-setup-contract-commit-gate"],
+  ["skills/orca-team-setup/orca-team.md", "External system wiring ownership is part of the approved ticket graph", "External system wiring is advisory", "seed-external-wiring-gate"],
+  ["skills/orca-team-spec/SKILL.md", "## External wiring ownership", "## Wiring notes", "spec-external-wiring-template"],
+  ["skills/orca-team-tickets/SKILL.md", "Build an external wiring ownership map before drafting dependencies", "Consider external wiring later", "ticket-external-wiring-map"],
+  ["bots/architect/SOUL.md", "owner 未确认归属前不得发布或交接", "owner 未确认归属前也可交接", "external-wiring-review-gate"],
+  ["skills/orca-team-review/SKILL.md", "external-system wiring owner", "deployment-ownership", "external-wiring-review-gate"],
+  ["docs/orca/team-contract.md", "setup gate `complete` 只表示配置可读", "setup gate `complete` 表示可以直接实现", "contract-setup-contract-commit-gate"],
+  ["docs/orca/team-contract.md", "外部系统接线必须在票图中归属", "外部系统接线可以延后决定", "contract-external-wiring-gate"],
 ];
 
 for (const [index, [path, before, afterText, property]] of cases.entries()) {

@@ -228,6 +228,13 @@ invariant(
   "seed-orca-worktree",
   "runtime contract seed must define dispatch-owned Orca-managed worktrees",
 );
+invariant(
+  seedContract.includes("Before dispatch computes or enters the implementation frontier") &&
+    seedContract.includes("tracked at `HEAD` and clean in the working tree") &&
+    seedContract.includes("Setup contract commit gate"),
+  "seed-setup-contract-commit-gate",
+  "runtime contract seed must require committed setup artifacts before frontier",
+);
 
 const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
 invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tracker-seed-local-only", "tracker seed");
@@ -318,6 +325,22 @@ invariant(
 );
 
 const dispatch = souls.get("dispatch");
+invariant(
+  dispatch.includes("### Frontier entry gates") &&
+    dispatch.includes("git cat-file -e \"HEAD:<path>\"") &&
+    dispatch.includes("git diff --quiet -- AGENTS.md docs/agents/issue-tracker.md") &&
+    dispatch.includes("git status --porcelain -- AGENTS.md docs/agents/issue-tracker.md") &&
+    dispatch.includes("在创建 feature item、占用任何实现票或创建 worktree 之前"),
+  "dispatch-setup-contract-frontier-gate",
+  "dispatch must verify committed setup artifacts before creating or claiming work",
+);
+invariant(
+  dispatch.includes("## External wiring ownership") &&
+    dispatch.includes("每个 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation 行都必须指向") &&
+    dispatch.includes("交 owner 走 `guide -> architect` 修票图"),
+  "dispatch-external-wiring-frontier-gate",
+  "dispatch must block orphan or ambiguous external wiring before frontier",
+);
 for (const role of ["architect", "dev", "qa"]) {
   invariant(
     /不改状态|不要修改 ticket 文件的 `Status`|严禁修改实现票状态|只有你能改|dispatch 专管|只有 `dispatch` 可改|只属于 dispatch/.test(
@@ -374,6 +397,21 @@ for (const role of ["dev", "qa"]) {
   );
 }
 invariant(ticketSkill.includes("**Rework attempts:** 0"), "ticket-rework-initializer", "tickets seed field");
+invariant(
+  ticketSkill.includes("Build an external wiring ownership map before drafting dependencies") &&
+    ticketSkill.includes("A wiring row cannot point to \"deployment\", \"later\", or an issue outside the approved ticket graph") &&
+    ticketSkill.includes("verify every row in the spec's `## External wiring ownership`"),
+  "ticket-external-wiring-map",
+  "ticket graph must own every external wiring row before handoff",
+);
+const specSkill = skills.get("spec");
+invariant(
+  specSkill.includes("## External wiring ownership") &&
+    specSkill.includes("Each row must name the owning ticket and the verifiable acceptance evidence") &&
+    specSkill.includes("Do not leave wiring deferred, ambiguous, or assigned to \"deployment\" without a ticket"),
+  "spec-external-wiring-template",
+  "spec template must persist external wiring ownership",
+);
 invariant(
   /only `qa` increments rework attempts|Only `qa` increments rework attempts/.test(ticketSkill) &&
     ticketSkill.includes("orca/rework/0"),
@@ -651,6 +689,13 @@ invariant(
   "seed-final-review-loop",
   "runtime seed must define final review, owner review, rejection routing, and retro intake",
 );
+invariant(
+  seedContract.includes("External system wiring ownership is part of the approved ticket graph") &&
+    seedContract.includes("Missing, ambiguous, deferred-to-deployment, or orphan wiring is `decision-required`") &&
+    seedContract.includes("dispatch does not dispatch affected tickets or enter final-spec review until guide/architect repairs the graph"),
+  "seed-external-wiring-gate",
+  "runtime seed must block orphan external wiring through the decision gate",
+);
 
 invariant(
   dispatch.includes("已有工单时复用 item ID，跳过创建") &&
@@ -696,6 +741,14 @@ invariant(
     retro.includes("`.orca/<slug>/reports/`"),
   "qa-report-artifact",
   "qa persists the final-spec report and retro reads it",
+);
+invariant(
+  reviewSkill.includes("external wiring ownership") &&
+    reviewSkill.includes("external-system wiring owner") &&
+    architect.includes("## External wiring ownership") &&
+    architect.includes("owner 未确认归属前不得发布或交接"),
+  "external-wiring-review-gate",
+  "architect and QA must require owner-approved external wiring ownership",
 );
 invariant(
   dispatch.includes("与 QA 报告和批准记录逐一比对") &&
@@ -760,6 +813,20 @@ invariant(
   "maintainer contract defines owner review and rejection routing",
 );
 invariant(contract.includes("## Worktree 协议"), "contract-worktree-section", "maintainer contract defines worktree protocol");
+invariant(
+  contract.includes("setup gate `complete` 只表示配置可读") &&
+    contract.includes("必须已在目标仓库 HEAD 入库") &&
+    contract.includes("未通过时不得创建工单、占用票或建 worktree"),
+  "contract-setup-contract-commit-gate",
+  "maintainer contract requires committed setup artifacts before frontier",
+);
+invariant(
+  contract.includes("外部系统接线必须在票图中归属") &&
+    contract.includes("`## External wiring ownership`") &&
+    contract.includes("不得写“部署时再定”“后续接线”这类无归属状态"),
+  "contract-external-wiring-gate",
+  "maintainer contract requires every external wiring row to have a ticket owner",
+);
 invariant(contract.includes("实现沙箱只能是 Orca-managed worktree"), "contract-managed-worktree-only", "worktrees must be Orca-managed");
 invariant(contract.includes("当前合同只接受 `hostId` 为 `local`"), "contract-worktree-local-host", "contract constrains worktrees to local host");
 invariant(contract.includes("不要给该命令传 `--agent`"), "contract-worktree-no-agent", "contract forbids agent-backed worktree creation");
@@ -786,5 +853,5 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );

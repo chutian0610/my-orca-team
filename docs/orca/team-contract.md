@@ -31,6 +31,8 @@
 
 任何缺失都应退回 `guide` 执行 `/orca-team-setup`。下游 bot 不得发明 tracker、标签、角色、handoff 或产物路径。
 
+setup gate `complete` 只表示配置可读。进入实现 frontier 前，`AGENTS.md` 和五个 setup 合同产物还必须已在目标仓库 HEAD 入库，且这些路径的工作树没有未提交修改；`dispatch` 在创建 feature item 或占用任何实现票前验证。未通过时不得创建工单、占用票或建 worktree，必须交 owner 提交后重试。
+
 ## Issue 来源
 
 Setup 必须显式选择且只选择一个权威 tracker 模式：
@@ -72,6 +74,8 @@ retro -> owner
 Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭；只有复盘完成或明确跳过后才关闭 item。
 
 ## QA 决策门
+
+外部系统接线必须在票图中归属。spec 必须包含 `## External wiring ownership`，逐项列出 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署或 runtime trigger、第三方 API activation 等外部触发点；每行都必须指向 owning ticket 和可验证验收证据，不得写“部署时再定”“后续接线”这类无归属状态。owner 确认票图时同时确认这张归属表。QA 发现缺失、歧义或跨票孤儿接线时，按 `decision-required` 处理；dispatch 在受影响票图修复前不得派发，也不得进入 Spec 终审。
 
 QA 的 finding 必须分类为 `blocking`、`decision-required` 或 `non-blocking`，双轴各自给出三类计数。`decision-required` 不否定当前已审 Head，但表示跨票契约、范围、部署归属或票图归属不能在实现中自行解释；QA 必须写明 owner 问题、建议和受影响票集合，并通过 `Owner决策需求` 回传 dispatch。dispatch 把决策持久到 item，输出 `DECISION_REQUIRED:<slug>` 并等待 owner 裁决；含糊或未绑定本轮决策的答复不能放行。owner 可先咨询 architect，但只有 owner 答复 dispatch 才能消费决策；票图变更和新范围由 guide 进入正常流程。受影响票未解除决策门前不得派发；final-spec 的 `decision-required` 也必须先过决策门，才能进入 Owner Review。
 

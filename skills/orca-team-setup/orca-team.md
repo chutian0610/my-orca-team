@@ -25,6 +25,8 @@ Before a design or implementation workflow starts, require:
 
 If anything is missing, stop and return to `guide`.
 
+A `complete` gate is configuration-ready, not implementation-ready. Before dispatch computes or enters the implementation frontier, `AGENTS.md` and every setup contract file must be tracked at `HEAD` and clean in the working tree. `dispatch` verifies `git cat-file -e "HEAD:<path>"`, `git diff --quiet -- <contract paths>`, and an empty `git status --porcelain -- <contract paths>` before creating the feature item, claiming a ticket, or creating a worktree. On failure it reports the exact paths and waits for the owner to commit.
+
 ## Handoffs
 
 ```text
@@ -79,6 +81,8 @@ The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agen
 - Integration branch: `integrations/<slug>`
 - Ticket worktree: one Orca-managed worktree per active ticket; only `dispatch` creates, validates, and removes it.
 - Serialize dispatch mutations per repository and slug. Reuse the unique item, its phase and active ticket on retry. Reconcile unknown delivery before sending again. Persist the existing receipt when the message was delivered but its ID was not recorded. Dispatch from the frontier only when no ticket is active.
+- External system wiring ownership is part of the approved ticket graph. The spec contains `## External wiring ownership` and inventories every cron/scheduler, webhook, OAuth/provider callback, message queue, DNS/domain, deployment/runtime trigger, and third-party API activation. Each row names an owning ticket and verifiable acceptance evidence; `None` is valid only for no external wiring. Missing, ambiguous, deferred-to-deployment, or orphan wiring is `decision-required`; dispatch does not dispatch affected tickets or enter final-spec review until guide/architect repairs the graph.
+- Setup contract commit gate: before implementation, the six setup artifacts are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
 - Ticket QA, final-spec QA and owner approval bind to full Base SHA and Head SHA. Review and test a clean checkout of the committed head. A test-only QA commit requires a new ticket review at its new head. Check both tips before merging a ticket or emitting READY_TO_MERGE. Invalidate stale evidence and repeat the affected review and approval. Bind each decision to item ID, request ID, base and head. Consume the decision once and persist its retro or close action.
 - QA classifies findings as `blocking`, `decision-required`, or `non-blocking`. A `decision-required` finding does not invalidate the reviewed Head, but QA must name the owner question and affected tickets. Dispatch persists it as `decision pending`, asks the owner, and does not dispatch affected tickets or enter owner review until the owner explicitly consumes that decision. Ticket-graph changes and new scope return through `guide`.
 - For an owner-approved defect, reopen a closed GitHub ticket first and verify OPEN plus exactly one in-progress status before dispatching QA. At count three QA sends the same `票熔断:<ticket-key>` event for owner-review and ticket-review. Dispatch records blocked in the authoritative tracker.
