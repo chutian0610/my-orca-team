@@ -90,9 +90,42 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
    - local：`Status: done`。
    - GitHub：用一次 `gh issue edit` remove 旧 status 并 add `orca/status/done`，添加合入 comment，然后 `gh issue close --reason completed`。若关闭失败，保留 done label 并向 owner 报告。
 4. 在 Orca item comment 一条合入记录。
-5. 按 A 第 6 步重读活动票并重算 frontier：
+5. 读取 QA handoff 的 `Owner决策需求` 并执行「决策门」；未解除前不得继续本节第 6 步。
+6. 决策门放行后，按 A 第 6 步重读活动票并重算 frontier：
    - 还有就绪票 → 执行「派发一张票」。
    - 图已空（全部 done）→ 先执行「Spec 终审」，再执行「Owner Review」。
+
+### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）
+
+`decision-required` 不否定当前已审 Head，也不重开当前票；但它不是普通备注。当前票合入并置 done 后，`dispatch` 必须先把决策、依据、受影响票和当前 frontier 写入 item，再请求 owner 裁决。没有明确关联本轮决策的答复不得派发任何阻塞票，也不得进入 Spec 终审。
+
+```bash
+orca bot item set <工单id> --status needs-you \
+  --note 'decision pending: <决策问题>' \
+  --comment-file "$decision_file" \
+  --ask '请确认 QA 决策需求；未确认前不派发阻塞票?' \
+  --option '确认按 QA 建议 | 消费决策，重算 frontier' \
+  --option '票图变更 | 交 guide/architect，保持 waiting' \
+  --option '新范围 | 交 guide，保持 waiting' \
+  --recommended 1 \
+  --json
+```
+
+在当前对话输出 **`DECISION_REQUIRED:<slug>`**，附 QA 来源、决策问题、受影响票和当前 frontier。owner 可自行答复，也可先让 architect 说明后再答复 dispatch；architect 不直接改票面或派发。选项标签是规范答复词，裸「同意」映射到 recommended 项，dispatch 先复述映射再执行。
+
+| 答复类别 | owner 答复绑定本轮决策 | 受影响票仍就绪 | 动作 |
+| --- | --- | --- | --- |
+| 含糊或无关 | * | * | 保持 decision pending |
+| 确认按 QA 建议 | 否 | 是 | 保持 decision pending |
+| 确认按 QA 建议 | 否 | 否 | 保持 decision pending |
+| 票图变更 | 否 | * | 保持 decision pending |
+| 新范围 | 否 | * | 保持 decision pending |
+| 确认按 QA 建议 | 是 | 是 | 消费决策并重算 frontier |
+| 确认按 QA 建议 | 是 | 否 | 记录决策并重算 frontier |
+| 票图变更 | 是 | * | 置 waiting，交 guide/architect |
+| 新范围 | 是 | * | 置 waiting，交 guide |
+
+放行时持久化决策原文、item、request、问题、阻塞票集合和后续动作；每个决策只消费一次。单票实现阶段放行后重算 frontier；final-spec 阶段放行后直接进入 Owner Review，不重复终审。恢复时依据 item comment 与未完成动作继续，重复答复不得重复派发。`票图变更` 或 `新范围` 必须由 owner 让 guide 建新流程；dispatch 保持 waiting，直到 owner 明确解除并关联本决策。
 
 ### D. Spec 终审（图已空后必做）
 
@@ -126,6 +159,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
    ```
 
 3. 收到 `Spec终审通过:<slug>` 后，核对来源 qa、item、slug、回传的提交对与本次终审记录完全一致，并确认 QA报告路径存在且报告中的提交对与回传一致，再执行「Owner Review」。过期报告不得推进。不要关闭工单，也不要先输出 `READY_TO_MERGE`。
+   - 先读取 `Owner决策需求`。值为 `无` 才能进入 Owner Review；有决策需求时执行「决策门」，解除前不得进入 Owner Review。
 4. 你不生成 `Retro候选`，也不使用 retro skill。流程复盘只在 owner 批准后交给 `retro`；retro 的候选最多 3 条，只提案，不自动建 issue。
 5. 收到 `Spec终审不通过:<slug>` 时，不关闭工单、不输出 `READY_TO_MERGE`、不进入 Owner Review；立即向 owner 报告完整双轴缺陷并等待裁决。只有 owner 明确批准后才能重开受影响的既有票继续修复；新范围或新优化必须回 guide 建新 intake。
 

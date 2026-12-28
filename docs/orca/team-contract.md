@@ -71,6 +71,10 @@ retro -> owner
 
 Orca 模式不使用泛用子代理替代固定角色。当前角色能直接读文件或执行命令时，必须自己做。跨角色工作走上面的 handoff。`qa` 必须先调用 `/orca-team-review`；其 Standards 和 Spec 两次检查在 `qa` 上下文顺序执行，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现不打包成一个大任务，由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审；终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭；只有复盘完成或明确跳过后才关闭 item。
 
+## QA 决策门
+
+QA 的 finding 必须分类为 `blocking`、`decision-required` 或 `non-blocking`，双轴各自给出三类计数。`decision-required` 不否定当前已审 Head，但表示跨票契约、范围、部署归属或票图归属不能在实现中自行解释；QA 必须写明 owner 问题、建议和受影响票集合，并通过 `Owner决策需求` 回传 dispatch。dispatch 把决策持久到 item，输出 `DECISION_REQUIRED:<slug>` 并等待 owner 裁决；含糊或未绑定本轮决策的答复不能放行。owner 可先咨询 architect，但只有 owner 答复 dispatch 才能消费决策；票图变更和新范围由 guide 进入正常流程。受影响票未解除决策门前不得派发；final-spec 的 `decision-required` 也必须先过决策门，才能进入 Owner Review。
+
 ## Owner review 与新范围
 
 单票审查、终审和批准记录携带完整 Base SHA 和 Head SHA，在干净工作树上验证提交。派发恢复以同一仓库、slug 的唯一 item 和活动票为准。任一提交漂移须重新审查，旧批准作废。
@@ -122,7 +126,7 @@ owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘
 - `dispatch -> dev`：仓库路径、tracker 模式/位置、spec 路径、票引用、Orca Worktree ID、worktree 路径、分支、integration 分支、返修计数镜像。
 - `dispatch -> qa`：仓库路径、tracker 模式/位置、`Review模式：final-spec`、spec 路径、票引用集合、integration 分支、default 分支、item ID 和完整提交对。
 - `dev -> qa`：与派发字段相同，另加自测摘要和完整提交对。
-- `qa -> dispatch`：tracker 模式/票引用、Orca Worktree ID、分支、worktree 路径、返修计数、测试摘要、需 owner 关注项。通过时带实际审查的提交对，熔断时注明来源；spec 终审通过/不通过另带 QA报告路径、完整提交对和双轴结论。
+- `qa -> dispatch`：tracker 模式/票引用、Orca Worktree ID、分支、worktree 路径、返修计数、三类 finding 计数、测试摘要和 `Owner决策需求`。通过时带实际审查的提交对，熔断时注明来源；spec 终审通过/不通过另带 QA报告路径、完整提交对、双轴结论和 `Owner决策需求`。
 - `qa -> dev`：同一组字段，另加具体缺陷清单。
 - `dispatch -> qa`（Owner 返修）：owner 批准原文镜像、既有范围缺陷清单、tracker 票引用、Orca Worktree ID、worktree 路径、分支、integration 分支和当前返修计数镜像。
 - `dispatch -> retro`：仓库路径、tracker 记录、integration 分支、spec、final-spec 结论、QA报告路径、owner 批准证据、返修/熔断/调研退回记录和 Orca item ID。声明为已存在的路径必须先校验，不存在时写 `无（<类别>未发生）`。

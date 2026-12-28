@@ -222,6 +222,29 @@ export function verifyDispatchContract(soul, check) {
     expect(soul.includes("裸批准指「同意」「批准」「可以」「OK」"), true, "bare approval vocabulary");
   }
 
+  function verifyDecisionGate(soul) {
+    const rows = readTable(soul, ["答复类别", "owner 答复绑定本轮决策", "受影响票仍就绪", "动作"]);
+    const cases = [
+      ["含糊或无关", "否", "是", "保持 decision pending"],
+      ["含糊或无关", "否", "否", "保持 decision pending"],
+      ["含糊或无关", "是", "是", "保持 decision pending"],
+      ["含糊或无关", "是", "否", "保持 decision pending"],
+      ["确认按 QA 建议", "否", "是", "保持 decision pending"],
+      ["确认按 QA 建议", "否", "否", "保持 decision pending"],
+      ["票图变更", "否", "是", "保持 decision pending"],
+      ["票图变更", "否", "否", "保持 decision pending"],
+      ["新范围", "否", "是", "保持 decision pending"],
+      ["新范围", "否", "否", "保持 decision pending"],
+      ["确认按 QA 建议", "是", "是", "消费决策并重算 frontier"],
+      ["确认按 QA 建议", "是", "否", "记录决策并重算 frontier"],
+      ["票图变更", "是", "是", "置 waiting，交 guide/architect"],
+      ["票图变更", "是", "否", "置 waiting，交 guide/architect"],
+      ["新范围", "是", "是", "置 waiting，交 guide"],
+      ["新范围", "是", "否", "置 waiting，交 guide"],
+    ];
+    for (const inputs of cases) expect(lookup(rows, inputs.slice(0, 3)), inputs[3], inputs.join("/"));
+  }
+
   function verifyMergeTable(soul) {
     const rows = readTable(soul, ["refs 等于终审提交对", "工作树干净", "合并冲突", "动作"]);
     function expected(refsMatch, clean, conflict) {
@@ -242,6 +265,7 @@ export function verifyDispatchContract(soul, check) {
   for (const [name, verify] of [
     ["dispatch-restart-model", verifyDispatch],
     ["owner-release-table", verifyApproval],
+    ["decision-gate-table", verifyDecisionGate],
     ["merge-decision-table", verifyMergeTable],
     ["github-recovery-model", verifyGithub],
     ["artifact-reference-table", verifyArtifactReferences],

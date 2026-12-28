@@ -465,7 +465,7 @@ invariant(
 );
 invariant(
   qa.includes("`## Standards` 和 `## Spec`") &&
-    qa.includes("各自给出 finding count"),
+    qa.includes("各自按 `blocking=N；decision-required=N；non-blocking=N` 给出三类计数"),
   "qa-review-report-contract",
   "qa must preserve separate dual-axis report headings and counts",
 );
@@ -476,10 +476,11 @@ invariant(
   "runtime seed must define the dual-axis review gate",
 );
 invariant(
-  qa.includes("Standards结论：<findings 或 无 blocking>") &&
-    qa.includes("Spec结论：<findings 或 无 blocking>"),
+  qa.includes("Standards结论：<blocking=N；decision-required=N；non-blocking=N>") &&
+    qa.includes("Spec结论：<blocking=N；decision-required=N；non-blocking=N>") &&
+    qa.includes("Owner决策需求：<无 或 决策问题；阻塞票：<票号集合>>"),
   "qa-review-handoff-summary",
-  "qa pass handoff must carry both axis conclusions",
+  "qa handoffs must carry three-class conclusions and a decision gate field",
 );
 invariant(
   reviewSkill.includes("Review模式: final-spec") &&
@@ -501,6 +502,17 @@ invariant(
   "dispatch must route final review before closing the feature item",
 );
 invariant(
+  dispatch.includes("### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）") &&
+    dispatch.includes("`decision-required` 不否定当前已审 Head") &&
+    dispatch.includes("--note 'decision pending: <决策问题>'") &&
+    dispatch.includes("**`DECISION_REQUIRED:<slug>`**") &&
+    dispatch.includes("值为 `无` 才能进入 Owner Review") &&
+    dispatch.includes("final-spec 阶段放行后直接进入 Owner Review，不重复终审") &&
+    dispatch.includes("没有明确关联本轮决策的答复不得派发任何阻塞票"),
+  "decision-required-gate",
+  "dispatch must persist QA decisions and block affected dispatches until owner release",
+);
+invariant(
   dispatch.includes("### E. Owner Review（Spec 终审通过后必做）") &&
     dispatch.includes("--status needs-you") &&
     dispatch.includes("拒绝：流程问题") &&
@@ -515,7 +527,7 @@ invariant(
 {
   const ownerReviewOrder = [
     dispatch.indexOf("### E. Owner Review（Spec 终审通过后必做）"),
-    dispatch.indexOf("--status needs-you"),
+    dispatch.indexOf("--status needs-you", dispatch.indexOf("### E. Owner Review（Spec 终审通过后必做）")),
     dispatch.indexOf("**`READY_FOR_OWNER_REVIEW`**"),
     dispatch.indexOf("收到 owner 明确「批准合并并复盘」后"),
     dispatch.indexOf("**`READY_TO_MERGE`**", dispatch.indexOf("收到 owner 明确「批准合并并复盘」后")),
@@ -774,5 +786,5 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );

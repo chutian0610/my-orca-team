@@ -61,6 +61,10 @@ const cases = [
   ["bots/qa/SOUL.md", "`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`", "`.orca/<slug>/reports/`", "qa-report-artifact"],
   [dispatch, "QA报告：<报告路径>", "备注：<报告路径>", "handoff-field"],
   ["docs/orca/team-contract.md", ".orca/<slug>/reports/YYYY-MM-DD-final-spec.md", "", "unified-workspace-path"],
+  ["bots/qa/SOUL.md", /Owner决策需求：<无 或 决策问题；阻塞票：<票号集合>>/g, "需 owner 关注的点：<备注>", "qa-review-handoff-summary"],
+  ["bots/qa/SOUL.md", /blocking=N；decision-required=N；non-blocking=N/g, "blocking=N；decision=N；non-blocking=N", "qa-review-report-contract"],
+  [dispatch, "### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）", "### 决策门（可选）", "decision-required-gate"],
+  [dispatch, "| 含糊或无关 | * | * | 保持 decision pending |", "| 含糊或无关 | * | * | 消费决策并重算 frontier |", "decision-gate-table"],
 ];
 
 for (const [index, [path, before, afterText, property]] of cases.entries()) {

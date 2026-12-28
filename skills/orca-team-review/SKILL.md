@@ -83,9 +83,15 @@ If the spec is missing, skip the Spec pass and note this in the final report.
 
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Each heading must state its finding count, even when that count is `0`. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_). A review is invalid without both headings and both counts.
 
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+Classify every finding as one of `blocking`, `decision-required`, or `non-blocking`:
 
-In Orca `final-spec` mode, `qa` also persists this report to `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`, including the reviewed Base/Head SHA, non-blocking leftovers, acceptance evidence and command results, and returns the path in its handoff. A passing and a failing review both persist it.
+- `blocking` violates the reviewed ticket/spec/standard and prevents acceptance of the reviewed Head.
+- `decision-required` does not invalidate the reviewed Head, but a cross-ticket scope, contract, deployment-ownership, or ticket-graph ambiguity cannot safely be resolved during implementation. Name the exact owner question and every affected ticket.
+- `non-blocking` is an observation that requires no owner decision before later dispatches.
+
+End with a one-line summary per axis using `blocking=N；decision-required=N；non-blocking=N`, including zeroes. In Orca handoffs, QA maps any `decision-required` findings to `Owner决策需求` with the question and blocked ticket set. Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+In Orca `final-spec` mode, `qa` also persists this report to `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`, including the reviewed Base/Head SHA, all severity classes, decision-required questions and affected tickets, non-blocking leftovers, acceptance evidence and command results, and returns the path in its handoff. A passing and a failing review both persist it.
 
 ## Why two axes
 

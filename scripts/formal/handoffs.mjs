@@ -5,7 +5,7 @@ const tree = ["Orca Worktree ID", "Worktree路径", "分支名"];
 const implementation = [...tree, "Integration分支", "Spec", "Rework attempts"];
 const commits = ["Base SHA", "Head SHA"];
 const review = ["Standards结论", "Spec结论", "测试摘要"];
-const finalResult = [...commits, ...review, "Item ID", "Spec", "QA报告", "跨票检查"];
+const finalResult = [...commits, ...review, "Owner决策需求", "Item ID", "Spec", "QA报告", "跨票检查"];
 
 const events = [
   ["guide", "architect", "出方案", "intake", ledger, ["需求原文"]],
@@ -16,7 +16,7 @@ const events = [
   ["dispatch", "dev", "实现票", "ticket", implementation],
   ["dev", "qa", "提测", "ticket", [...implementation, ...commits, "Review模式", "自测摘要"]],
   ["qa", "dev", "QA打回", "ticket", [...implementation, "缺陷清单"]],
-  ["qa", "dispatch", "票通过", "ticket", [...tree, ...commits, ...review, "Rework attempts", "需 owner 关注的点"]],
+  ["qa", "dispatch", "票通过", "ticket", [...tree, ...commits, ...review, "Owner决策需求", "Rework attempts"]],
   ["qa", "dispatch", "票熔断", "ticket", ["来源", "分支名", "BLOCKED_MAX_RETRIES", "问题清单"]],
   ["dispatch", "qa", "Spec终审", "graph", [...commits, "Review模式", "Spec", "Integration分支", "Default分支", "Item ID"]],
   ["qa", "dispatch", "Spec终审通过", "graph", finalResult],

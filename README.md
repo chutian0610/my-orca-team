@@ -120,9 +120,10 @@ npm run check-formal
 - 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。
 - GitHub 重开成功但标签修改失败时从标签步骤恢复。跨 spec 阻塞只有在原生依赖方向正确、新 spec 完成且 owner 解除后才能重新终审。
 - 合并权在批准后归 dispatch：审批问题必须写明批准后由 dispatch 执行 `main` 合并；SOUL 必须包含 `git merge --no-ff <Head SHA>` 和 12 种输入组合的合并决策表，且不得出现 `git push`。
+- QA finding 按 `blocking`、`decision-required` 和 `non-blocking` 三类计数；`decision-required` 进入 18 种输入组合的持久决策门，未绑定 owner 答复不得派发阻塞票或进入 Owner Review。
 - 声明为已存在的 artifact 路径按 4 种存在性组合归一，缺失路径改写为 `无（<类别>未发生）`；owner 答复按 3 种映射归一，裸批准落到推荐项。
 
-负向回归测试在临时副本中修改合同并核对错误类型，共 42 项。真实群聊投递和 GitHub 写入另做端到端验收。
+负向回归测试在临时副本中修改合同并核对错误类型，共 46 项。真实群聊投递和 GitHub 写入另做端到端验收。
 
 修改 skill、bot 或合同后必须完整运行这三项检查。同步上游前，先读 [`docs/orca/upstream-overrides.md`](./docs/orca/upstream-overrides.md)；不要把上游冒号命名、远端 tracker、泛用子代理或深层 skill 目录带回本仓库。
 
