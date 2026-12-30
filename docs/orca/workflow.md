@@ -72,7 +72,7 @@ spec 必须包含 `## External wiring ownership`，为每个外部触发点（cr
 
 worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 `qa` 使用返回的 Orca Worktree ID 与路径，不自行建 worktree。单票通过并合入后，`dispatch` 删除 Orca-managed worktree 和已合并的 ticket 分支。
 
-随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票。`qa` 先用 handoff 的完整提交对调用 `/orca-team-review`，在目标合同授权时分别委托只读原生子代理执行 Standards 和 Spec。由 `qa` 复核证据、补边界测试并做全量验证。最终报告必须分别包含 `## Standards` 和 `## Spec` 及各自 `blocking`、`decision-required`、`non-blocking` 计数。
+随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票。`qa` 先用 handoff 的完整提交对调用 `/orca-team-review`，在当前会话分别直接执行 Standards 和 Spec。由 `qa` 复核证据、补边界测试并做全量验证。最终报告必须分别包含 `## Standards` 和 `## Spec` 及各自 `blocking`、`decision-required`、`non-blocking` 计数。
 
 每段 handoff 先通过 workflow-event 校验类型和 JSON 字段，再由 workflow-dispatch 按配置选出阶段和收件人，并使用明确的收件会话发送。重复启动复用原 item、活动票、工作流修订和待投递事件的 ID。接收方遵循 no-ack，在自己的权限内推进阶段，进度记在 item comment 或向 owner 汇报。默认流程下 dev 提测给 qa，qa 审查后交 dispatch 或 dev。
 
@@ -117,7 +117,7 @@ owner 拒绝时必须先分类：
 
 ## 执行不变量
 
-- 角色内原生子代理的范围由[团队合同](./team-contract.md#角色内原生子代理)和对应 skill 规定。固定角色负责复核证据、产出结论并推进流程。
+- 角色内核查由[团队合同](./team-contract.md#角色内核查)和对应 skill 规定，固定角色在主会话直接取证。固定角色负责复核证据、产出结论并推进流程。
 - 跨角色工作走目标仓库工作流配置声明的 handoff，角色权限遵循团队合同。
 - handoff 接收方不回复发送方；只在需要唤醒下一个责任角色时发新消息。
 - 下游角色不发明 tracker、标签、角色、handoff 或产物路径。

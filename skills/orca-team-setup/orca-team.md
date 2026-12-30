@@ -1,6 +1,6 @@
 # Orca Team Contract
 
-This repository uses Orca's fixed seven-bot team. This contract governs role authority, handoffs and native subagent use.
+This repository uses Orca's fixed seven-bot team. This contract governs role authority, handoffs and in-role verification.
 
 ## Roles and boundaries
 
@@ -95,15 +95,15 @@ The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agen
 - Owner replies: option labels are the canonical reply words. A bare approval maps to the recommended option; `dispatch` restates the mapping before acting and asks when no mapping is unique.
 - If the owner requests a retro after approval, `dispatch -> retro` starts a process-only retrospective. Retro writes `.orca/<slug>/retro/YYYY-MM-DD-retro.md`, reports candidates to the owner, and returns control to the owner. Approved retro candidates enter through `guide`; the feature item closes only after retro completion or explicit skip.
 
-## In-role native subagents
+## In-role verification
 
-Only four skills delegate work inside the current role's existing harness session.
+The four evidence-heavy skills run entirely in the owning role's existing harness session. No child agents, background agents, workers, or bots are launched for their evidence gathering.
 
-- `orca-team-review`: `qa` delegates Standards and Spec to separate read-only subagents on the same verified commit pair.
-- `orca-team-improve-architecture`: `architect` delegates bounded code exploration and, when needed, independent interface sketches.
-- `orca-team-research`: `research` delegates independent primary-source evidence checks.
-- `orca-team-clarify`: `architect` delegates bounded fact checks that require substantial exploration.
+- `orca-team-review`: `qa` performs separate Standards and Spec passes in the current session on the same verified commit pair.
+- `orca-team-improve-architecture`: `architect` directly inspects bounded code paths and, when needed, compares interface options in separate working notes.
+- `orca-team-research`: `research` directly checks independent primary-source claims.
+- `orca-team-clarify`: `architect` directly verifies bounded facts that require substantial exploration.
 
-Use the harness's native subagent tool, such as OpenCode `subagent` or Codex `spawn_agent`. A subagent's scope is read-only inspection and a reply to its parent. Use a read-only agent type when the harness provides one. The owning bot verifies the evidence and owns decisions, tests, writes and handoffs. All cross-role work uses the configured handoff. Keep the work in the assigned repository and worktree. If the native tool is unavailable or a result is missing or unusable, the owning bot completes the affected work directly. In every other skill, the owning bot carries out the work directly.
+The owning role reads files and runs read-only inspection commands directly in its current session. It verifies the evidence and owns decisions, tests, writes and handoffs. All cross-role work uses the configured handoff. Keep the work in the assigned repository and worktree. In every other skill, the owning bot carries out the work directly.
 
 `qa` must invoke `/orca-team-review` before any manual acceptance work. Its final report must contain separate `## Standards` and `## Spec` headings with a finding count for each axis. Use `dispatch -> dev -> qa` for every implementation ticket. After the ticket graph is done, `dispatch -> qa -> dispatch` runs final-spec review and then the feature item enters owner review as `needs-you` / `READY_FOR_OWNER_REVIEW`. Only explicit owner approval may produce `READY_TO_MERGE`. If the owner requests a retro, `dispatch -> retro` reviews process only; approved candidates return through `guide` as new intake issues.

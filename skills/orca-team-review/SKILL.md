@@ -1,6 +1,6 @@
 ---
 name: "orca-team-review"
-description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow the repo's standards?) and Spec (does it match the ticket/spec?). Assign each axis to a separate native subagent and verify both reports in qa. Use for ticket or final-spec review."
+description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow the repo's standards?) and Spec (does it match the ticket/spec?). Perform both as direct passes in qa's current session. Use for ticket or final-spec review."
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.review-requested`, `ticket.owner-rework-requested`, or `final-spec.requested`. Supply the required dual-axis evidence and outcome fields for the role's review result.
@@ -12,7 +12,7 @@ Two-axis review of the changes since an explicit fixed point:
 
 Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
 
-`docs/agents/orca-team.md` is authoritative. Follow its **In-role native subagents** rules. `qa` owns ticket review and final-spec review. The scope in `final-spec` mode is the whole integrated feature.
+`docs/agents/orca-team.md` is authoritative. Follow its **In-role verification** rules. `qa` owns ticket review and final-spec review. The scope in `final-spec` mode is the whole integrated feature.
 
 ## Process
 
@@ -62,15 +62,15 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Run both review passes
 
-Launch one read-only native subagent per axis in a fresh context. When step 2 establishes that no spec is available, launch only Standards and record the skipped Spec pass. Start both before waiting when the harness supports concurrent launches. Give each the same repository and worktree, full Base SHA and Head SHA, and diff command, along with only its own brief and sources. Supply the committed diff and commit list from step 1 if the subagent cannot run read-only Git commands. Ask each to return its reviewed commit pair, coverage and findings with file/line evidence. Keep the briefs and results separate so either pass can reach its own conclusion. Do not collapse the axes into a single acceptance, browser, implementation-quality, or test summary.
+Run both review passes directly in the current qa session. Perform the Standards pass first, then perform the Spec pass as a separate pass over the same commit pair. When step 2 establishes that no spec is available, perform only Standards and record the skipped Spec pass. For each pass, reuse the same repository and worktree, full Base SHA and Head SHA, diff command and commit list. Record the reviewed commit pair, coverage and findings with file/line evidence. Keep the evidence and findings separate so either pass can reach its own conclusion. Do not collapse the axes into a single acceptance, browser, implementation-quality, or test summary.
 
-If the contract does not permit delegation, the native tool is unavailable, or a subagent fails or returns incomplete evidence, `qa` performs the affected axis directly in a separate pass on the same commit pair. A failed or missing report never counts as an empty findings list. If the worktree or refs drift, invalidate the evidence and follow the fixed-point checks in step 1.
+If direct inspection leaves a gap, expand the affected axis with additional read-only checks on the same commit pair. A coverage gap never counts as an empty findings list. If the worktree or refs drift, invalidate the evidence and follow the fixed-point checks in step 1.
 
 **Standards pass** should include:
 
 - The reviewed commit pair, diff command and commit list.
 - The list of standards-source files found in step 3, plus the smell baseline from step 3.
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces."
+- Inspect the diff, per file/hunk where relevant, for (a) every place it violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces.
 
 **Spec pass** should include:
 

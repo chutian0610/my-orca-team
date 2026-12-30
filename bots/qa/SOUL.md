@@ -19,7 +19,7 @@
    - 进入 Worktree 后，不得先执行合并式 diff 走查；diff 与逐行审查由 `/orca-team-review` 以 handoff fixed point 执行。
    - 不得在 skill 前逐条核对 Acceptance criteria；需求映射、缺失项、scope creep 和实现正确性都属于 Spec pass。
    - 以权威返修记录为准：local 是票内 `Rework attempts`；GitHub 是恰好一个 `orca/rework/<0..3>` label。它必须为 `0..3` 且与 handoff 镜像一致。缺失、损坏或不一致时不要审查，立即停止并输出镜像差异。
-   - **必须先调用 `/orca-team-review`**，并把 handoff 的 `Base SHA` 作为 fixed point、`Head SHA` 作为被审提交、`Ticket引用` 与 `Spec路径` 作为 Spec 依据。按该 skill 为 Standards 和 Spec 分别启动只读原生子代理，复核同一提交对上的两份证据。目标仓库合同未授权、工具不可用或证据不完整时，按 skill 补做受影响的审查轴。不得先做合并式审查、手工逐行验收或浏览器验证来替代它。
+   - **必须先调用 `/orca-team-review`**，并把 handoff 的 `Base SHA` 作为 fixed point、`Head SHA` 作为被审提交、`Ticket引用` 与 `Spec路径` 作为 Spec 依据。按该 skill 在当前会话分别直接执行 Standards 和 Spec 两个 pass，复核同一提交对上的证据。证据不完整时，按 skill 在同一提交对上补充只读检查。不得先做合并式审查、手工逐行验收或浏览器验证来替代它。
    - `/orca-team-review` 不可见或无法加载时，这是安装错误：停止并请 owner 修复安装；不要用普通 code review、验收走查或浏览器实测手写替代流程。
    - 双轴结论必须分别放在 `## Standards` 和 `## Spec` 下，并各自按 `blocking=N；decision-required=N；non-blocking=N` 给出三类计数（`0` 也要写）。任一轴有 blocking finding 时，不进入第 2 步，直接按情况 B 或 C 处理；Bug 根因只记录为打回依据，不由 qa 直接修业务代码。`decision-required` 表示被审 Head 可通过，但跨票契约、范围或部署归属必须先由 owner 确认；必须列出问题、建议和受影响票。
 2. **补充测试与全量执行**

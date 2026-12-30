@@ -75,16 +75,16 @@ retro -> owner
 
 设计阶段由 `architect` 直接向群内 owner 提问；owner `@architect` 答复。owner 对当前任务的设计决策不是新需求；新需求或范围扩大仍必须回 `guide` 分诊。调研退回、QA 返修、QA 通过和熔断是唤醒下一个责任角色的合法消息，不属于 no-ack 的禁止范围。
 
-## 角色内原生子代理
+## 角色内核查
 
-目标仓库合同授权时，四个 skill 可以在当前角色的会话内委托只读工作。
+四个证据密集 skill 完全在当前固定角色的主会话内执行；为取证不启动子代理、后台代理、worker 或其他 bot。
 
-- `orca-team-review` 由 `qa` 在同一已验证提交对上，分别派子代理执行 Standards 和 Spec。
-- `orca-team-improve-architecture` 由 `architect` 委托有明确范围的代码扫描，必要时委托独立的接口草案。
-- `orca-team-research` 由 `research` 委托可独立核查的一手证据。
-- `orca-team-clarify` 由 `architect` 委托需要较多探索的明确事实问题。
+- `orca-team-review` 由 `qa` 在同一已验证提交对上，在当前会话分别直接执行 Standards 和 Spec。
+- `orca-team-improve-architecture` 由 `architect` 直接扫描有明确范围的代码路径，必要时用独立工作笔记比较接口方案。
+- `orca-team-research` 由 `research` 直接核查独立的一手证据。
+- `orca-team-clarify` 由 `architect` 直接核实需要较多探索的明确事实问题。
 
-子代理只调查并向当前角色返回结果。使用当前执行器的原生工具，例如 OpenCode `subagent` 或 Codex `spawn_agent`。当前角色复核证据，并负责结论、测试、写入和交接。目标合同未授权、工具不可用或结果缺失时，由当前角色补全对应工作。其余 skill 由固定角色直接执行，跨角色工作仍走配置的 handoff。
+固定角色在当前会话直接读文件并执行只读检查命令，复核证据，并负责结论、测试、写入和交接。跨角色工作仍走配置的 handoff。其余 skill 由固定角色直接执行。
 
 `qa` 必须先调用 `/orca-team-review`，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审。终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭。只有复盘完成或明确跳过后才关闭 item。
 

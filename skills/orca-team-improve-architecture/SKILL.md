@@ -36,9 +36,9 @@ Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `docs/adr/`, r
 
 If the owner named a module, subsystem, or pain point, scope to it. Otherwise inspect `git log --oneline --date-order` and recent ticket/spec records to find hot spots before reading code. If changes are scattered, state that and ask the owner which product risk matters most.
 
-Apply the **In-role native subagents** rules in `docs/agents/orca-team.md`. After scoping, launch a read-only native subagent to trace the affected call paths. If the scope has independent modules or call paths, assign each a distinct slice and run those scans concurrently when available. Give each subagent the relevant glossary terms, ADRs and pain point. Ask for file/line evidence, concrete callers, the friction they encounter and the test surface. Keep the scan within the approved scope.
+Apply the **In-role verification** rules in `docs/agents/orca-team.md`. After scoping, inspect the affected call paths directly in the current session. If the scope has independent modules or call paths, cover each slice in a separate focused pass. Use the relevant glossary terms, ADRs and pain point for each pass. Record file/line evidence, concrete callers, the friction encountered and the test surface. Keep the scan within the approved scope.
 
-`architect` verifies the evidence, evaluates candidates across module boundaries and writes the report. If the contract or harness does not allow delegation, or a scan fails or leaves gaps, `architect` inspects the affected paths directly.
+`architect` verifies the evidence, evaluates candidates across module boundaries and writes the report. If a scan leaves gaps, `architect` expands the affected direct inspection before drawing a candidate.
 
 Look especially for:
 
@@ -73,7 +73,7 @@ Do not include interfaces, file edits, or implementation plans yet. End with one
 After the owner selects one candidate:
 
 1. Call `/orca-team-clarify` to stress-test constraints, callers, failure modes, migration risk, and the desired deepened interface.
-2. If distinct interface approaches need comparison, ask read-only native subagents to sketch different options against the same confirmed constraints. Compare the sketches for depth, locality and seam placement in the owner discussion. `architect` develops the options directly if delegation is unavailable.
+2. If distinct interface approaches need comparison, develop each option directly in separate working notes against the same confirmed constraints. Compare the notes for depth, locality and seam placement in the owner discussion.
 3. Call `/orca-team-domain` as terms crystallize: update `GLOSSARY.md` lazily and offer an ADR only for a hard-to-reverse, surprising, real trade-off. If the owner rejects the candidate for a load-bearing reason, offer to record that reason as an ADR so future scans do not re-propose it.
 4. Call `/orca-team-spec` only after the owner confirms the deepening direction.
 5. Call `/orca-team-tickets` and follow the normal ticket publication and `architect -> dispatch` approval flow.

@@ -27,8 +27,8 @@ Word each question so "yes" accepts your recommended answer.
 
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 
-Resolve facts needed for the current frontier before asking for decisions. Use direct lookup for small checks. For a bounded question that requires substantial repo or tool exploration, launch a read-only native subagent with a fresh context to verify that fact. Give it the concrete question and relevant scope, and ask for file/line or primary-source evidence. If delegation is unavailable or the evidence is incomplete, check the fact directly.
+Resolve facts needed for the current frontier before asking for decisions. Check every fact directly in the current session, including bounded questions that require substantial repo or tool exploration. Split substantial checks into focused reads or read-only commands, and ask for file/line or primary-source evidence. If the evidence is incomplete, expand the direct check rather than treating the gap as settled.
 
-In Orca mode, `architect` applies the **In-role native subagents** rules in `docs/agents/orca-team.md` and checks facts directly when the target contract does not allow delegation. `architect` verifies the evidence, asks the owner the design questions and keeps the design tree. A cross-role investigation still goes through the configured handoff to `research`.
+In Orca mode, `architect` applies the **In-role verification** rules in `docs/agents/orca-team.md`. `architect` verifies the evidence, asks the owner the design questions and keeps the design tree. A cross-role investigation still goes through the configured handoff to `research`.
 
 The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

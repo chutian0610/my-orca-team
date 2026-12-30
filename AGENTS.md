@@ -8,7 +8,7 @@
 - 目标仓库的 setup gate 是 `docs/agents/orca-setup.json`。gate 缺失、损坏、不是 `complete` 或缺少当前 `handoffProtocolVersion` 时，`guide` 运行 `/orca-team-setup`；其他 bot 必须退回 `guide`。
 - setup 必须让 owner 显式选择唯一 tracker：`local` 用 `.orca/` Markdown，`github` 只用配置仓库的 GitHub Issues 和 native relationships。不得混用 ticket 权威，也不接入其他 hosted tracker。
 - triage 标签必配。不能因为当前 harness 看不到 `orca-team-triage` 就跳过配置。
-- 跨角色工作只走合同 handoff。原生子代理只用于 `review`、`improve-architecture`、`research`、`clarify` 规定的角色内只读取证；结论、写入和交接仍由固定角色完成。
+- 跨角色工作只走合同 handoff。`review`、`improve-architecture`、`research`、`clarify` 的只读取证由固定角色在主会话直接完成；结论、写入和交接仍由固定角色完成。
 
 ## 维护规则
 

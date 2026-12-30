@@ -487,12 +487,13 @@ invariant(
   "review must derive the Orca fixed point from the handoff",
 );
 invariant(
-  reviewSkill.includes("Launch one read-only native subagent per axis in a fresh context") &&
+  reviewSkill.includes("Run both review passes directly in the current qa session") &&
+    reviewSkill.includes("Perform the Standards pass first, then perform the Spec pass") &&
     reviewSkill.includes("the same repository and worktree, full Base SHA and Head SHA") &&
-    reviewSkill.includes("A failed or missing report never counts as an empty findings list") &&
+    reviewSkill.includes("A coverage gap never counts as an empty findings list") &&
     reviewSkill.includes("Do not collapse the axes"),
   "review-independent-axes",
-  "review must delegate independent axes on the same commit pair and complete both passes",
+  "review must directly perform independent axes on the same commit pair and complete both passes",
 );
 invariant(
   reviewSkill.includes("under `## Standards` and `## Spec` headings") &&
@@ -522,15 +523,15 @@ invariant(
   "seed-dual-axis-review",
   "runtime seed must define the dual-axis review gate",
 );
-const nativeSubagentRules = seedContract.split("## In-role native subagents\n")[1] ?? "";
+const directVerificationRules = seedContract.split("## In-role verification\n")[1] ?? "";
 invariant(
-  JSON.stringify([...nativeSubagentRules.matchAll(/^- `orca-team-([a-z-]+)`:/gm)].map((match) => match[1])) ===
+  JSON.stringify([...directVerificationRules.matchAll(/^- `orca-team-([a-z-]+)`:/gm)].map((match) => match[1])) ===
     JSON.stringify(["review", "improve-architecture", "research", "clarify"]) &&
-    nativeSubagentRules.includes("A subagent's scope is read-only inspection and a reply to its parent") &&
-    nativeSubagentRules.includes("The owning bot verifies the evidence and owns decisions, tests, writes and handoffs") &&
-    nativeSubagentRules.includes("the owning bot completes the affected work directly"),
-  "seed-native-subagent-boundary",
-  "runtime seed must scope native delegation to the four read-only skill uses and keep authority with the parent",
+    directVerificationRules.includes("No child agents, background agents, workers, or bots are launched for their evidence gathering.") &&
+    directVerificationRules.includes("The owning role reads files and runs read-only inspection commands directly in its current session.") &&
+    directVerificationRules.includes("The owning role reads files and runs read-only inspection commands directly in its current session. It verifies the evidence and owns decisions, tests, writes and handoffs."),
+  "seed-direct-verification-boundary",
+  "runtime seed must keep the four evidence-heavy skills in the owning role's current session",
 );
 invariant(
   reviewSkill.includes("Review模式: final-spec") &&
@@ -669,7 +670,7 @@ const improveArchitectureSkill = skills.get("improve-architecture");
 invariant(
   improveArchitectureSkill.includes("docs/agents/orca-setup.json") &&
     improveArchitectureSkill.includes("deepening opportunities") &&
-    improveArchitectureSkill.includes("launch a read-only native subagent to trace the affected call paths") &&
+    improveArchitectureSkill.includes("inspect the affected call paths directly in the current session") &&
     improveArchitectureSkill.includes("`/orca-team-spec`") &&
     improveArchitectureSkill.includes("`/orca-team-tickets`") &&
     improveArchitectureSkill.includes("never implements, dispatches, merges, or opens tickets without owner approval") &&

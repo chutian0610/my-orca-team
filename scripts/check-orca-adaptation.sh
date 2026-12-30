@@ -139,10 +139,14 @@ done
 
 for skill in review improve-architecture research clarify; do
   file="skills/orca-team-$skill/SKILL.md"
-  rg -q 'In-role native subagents' "$file" && rg -q 'read-only native subagent' "$file" || {
-    echo "missing contract-bound native subagent instructions in $file" >&2
+  rg -q 'In-role verification' "$file" && rg -q 'current session' "$file" || {
+    echo "missing direct in-role verification instructions in $file" >&2
     exit 1
   }
+  if rg -qi 'native subagent|read-only native|spawn_agent|OpenCode `subagent`' "$file"; then
+    echo "subagent delegation returned in $file" >&2
+    exit 1
+  fi
 done
 
 node scripts/check-skill-seal.mjs
