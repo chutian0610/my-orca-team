@@ -1,14 +1,14 @@
 {
   "required": [
-    "docs/agents/issue-tracker.md",
-    "docs/agents/triage-labels.md",
-    "docs/agents/domain.md",
-    "docs/agents/orca-team.md",
-    "docs/agents/orca-workflow.json",
-    "docs/agents/orca-setup.json"
+    ".orca/docs/issue-tracker.md",
+    ".orca/docs/triage-labels.md",
+    ".orca/docs/domain.md",
+    ".orca/docs/orca-team.md",
+    ".orca/docs/orca-workflow.json",
+    ".orca/docs/orca-setup.json"
   ],
   "gateStatus": "complete",
-  "handoffProtocolVersion": 3,
+  "handoffProtocolVersion": 4,
   "issueTracker": "local",
   "supportedIssueTrackers": ["local", "github"],
   "requiredSkills": [

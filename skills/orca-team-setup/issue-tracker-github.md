@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-This repository uses GitHub Issues as its only issue tracker for both intake requests and implementation tickets. All tracker operations use the `gh` CLI with the exact repository configured in `docs/agents/orca-setup.json`. Do not infer a different repository from a fork, upstream, or current directory.
+This repository uses GitHub Issues as its only issue tracker for both intake requests and implementation tickets. All tracker operations use the `gh` CLI with the exact repository configured in `.orca/docs/orca-setup.json`. Do not infer a different repository from a fork, upstream, or current directory.
 
 ## Configured tracker
 

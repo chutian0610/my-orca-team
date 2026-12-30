@@ -4,6 +4,7 @@
 
 | 来源行为 | Orca Team 覆盖 | 维护时检查 |
 | --- | --- | --- |
+| 运行时合同放在公开的 `docs/agents/` | setup 将六个 Orca 合同文件安装在目标仓库 `.orca/docs/`；旧 `docs/agents/` 布局只允许作为一次性迁移来源，不得双权威并存 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-workflow-gate/scripts/gate.mjs`、`skills/orca-team-workflow-dispatch/scripts/workflow.mjs` |
 | setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
 | setup 完成后可继续受理需求 | guide 在分诊和交接前核对 setup 文件是否已提交。待提交时列出路径，请 owner 提交后恢复原需求 | `bots/guide/SOUL.md`、`skills/orca-team-setup/SKILL.md` |

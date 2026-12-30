@@ -13,7 +13,7 @@ function need(condition, message) {
 }
 
 function verifyTarget(message, protocolVersion) {
-  const path = join(message.repo, "docs/agents/orca-setup.json");
+  const path = join(message.repo, ".orca/docs/orca-setup.json");
   const gate = JSON.parse(readFileSync(path, "utf8"));
   need(gate.status === "complete" && gate.handoffProtocolVersion === protocolVersion,
     "target setup gate is incomplete or requires the structured handoff upgrade");

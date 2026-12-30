@@ -29,6 +29,6 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Resolve facts needed for the current frontier before asking for decisions. Check every fact directly in the current session, including bounded questions that require substantial repo or tool exploration. Split substantial checks into focused reads or read-only commands, and ask for file/line or primary-source evidence. If the evidence is incomplete, expand the direct check rather than treating the gap as settled.
 
-In Orca mode, `architect` applies the **In-role verification** rules in `docs/agents/orca-team.md`. `architect` verifies the evidence, asks the owner the design questions and keeps the design tree. A cross-role investigation still goes through the configured handoff to `research`.
+In Orca mode, `architect` applies the **In-role verification** rules in `.orca/docs/orca-team.md`. `architect` verifies the evidence, asks the owner the design questions and keeps the design tree. A cross-role investigation still goes through the configured handoff to `research`.
 
 The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

@@ -12,7 +12,7 @@ Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role
 
 Run this only after the owner has approved the delivered spec and requested a retro. The subject is the workflow that produced the result, not the code itself.
 
-Orca mode: read `docs/agents/orca-setup.json` first. If the gate is missing or not `complete`, stop and report the missing setup to the owner; `guide` owns repair. Follow `docs/agents/orca-team.md` and do not dispatch generic subagents.
+Orca mode: read `.orca/docs/orca-setup.json` first. If the gate is missing or not `complete`, stop and report the missing setup to the owner; `guide` owns repair. Follow `.orca/docs/orca-team.md` and do not dispatch generic subagents.
 
 ## Scope
 

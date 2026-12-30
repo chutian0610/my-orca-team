@@ -42,13 +42,13 @@ npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -
 
 ## 启动
 
-在 Orca 会话里向 `guide` 提出需求。目标仓库没有 `docs/agents/orca-setup.json`、gate 损坏或协议版本过期时，`guide` 运行 `/orca-team-setup`；其他角色遇到未完成 gate 必须退回 `guide`。
+在 Orca 会话里向 `guide` 提出需求。目标仓库没有 `.orca/docs/orca-setup.json`、gate 损坏或协议版本过期时，`guide` 运行 `/orca-team-setup`；其他角色遇到未完成 gate 必须退回 `guide`。
 
-setup 会写入 `docs/agents/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。owner 提交 setup 文件后，`guide` 核对提交和工作树，再继续分诊或交接。
+setup 会写入 `.orca/docs/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。owner 提交 setup 文件后，`guide` 核对提交和工作树，再继续分诊或交接。已经使用 `docs/agents/` 的仓库会被 setup 识别为旧布局并迁移到 `.orca/docs/`。
 
 ## 默认流程
 
-目标仓库的 `docs/agents/orca-workflow.json` 配置阶段、触发事件、条件分支和下一角色，由 `orca-team-workflow-dispatch` 执行。审批和 tracker 写权限由角色合同约束。
+目标仓库的 `.orca/docs/orca-workflow.json` 配置阶段、触发事件、条件分支和下一角色，由 `orca-team-workflow-dispatch` 执行。审批和 tracker 写权限由角色合同约束。
 
 ```mermaid
 flowchart LR

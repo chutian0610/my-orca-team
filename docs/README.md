@@ -1,6 +1,6 @@
 # 文档索引
 
-本目录只服务仓库维护者。Orca skill 运行时不能读取这里的文件；目标仓库的运行时合同由 `/orca-team-setup` 写入目标仓库的 `docs/agents/`。
+本目录只服务仓库维护者。Orca skill 运行时不能读取这里的文件；目标仓库的运行时合同由 `/orca-team-setup` 写入目标仓库的 `.orca/docs/`。
 
 阅读顺序建议：先看 `usage.md` 了解安装和默认流程，再看 `team-contract.md` 了解权责和不变量，最后看 `workflow.md` 了解执行顺序。两份 `*-plan.md` 是已经落地的设计/实施记录，不是当前待办；运行时规则以 `bots/<role>/SOUL.md` 和 setup skill 的 seed contract 为准。
 

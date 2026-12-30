@@ -30,8 +30,8 @@ test("dispatch CLI gives installation guidance when the event skill is missing",
 });
 function newRepo(key, mode, version = protocolVersion) {
   const repo = join(dbRoot, key);
-  mkdirSync(join(repo, "docs/agents"), { recursive: true });
-  writeFileSync(join(repo, "docs/agents/orca-setup.json"), JSON.stringify({
+  mkdirSync(join(repo, ".orca/docs"), { recursive: true });
+  writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify({
     status: "complete", handoffProtocolVersion: version, workflowConfig: workflowPath, issueTracker: mode,
     issueTrackerConfig: mode === "github" ? { repository: "example/project" } : {},
   }));

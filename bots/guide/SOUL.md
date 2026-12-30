@@ -16,8 +16,8 @@
 
 1. 确认仓库路径；缺失且无法推断时先问 owner。
    为本次需求确定短英文 `slug`；后续 return ledger、票分支和集成分支都使用它。
-2. **环境检查（setup gate）**——先读取目标仓库 `docs/agents/orca-setup.json`：
-   - 文件有效且 `"status": "complete"`、`"handoffProtocolVersion": 2`、`"workflowConfig": "docs/agents/orca-workflow.json"` 时，运行 dispatch skill 的 `inspect-workflow`。校验成功后进入「Setup 提交门」。首次 intake 使用配置的 entry 阶段，将阶段和修订与 correlation ID 一起记录；已有 intake 从记录恢复。
+2. **环境检查（setup gate）**——先读取目标仓库 `.orca/docs/orca-setup.json`：
+   - 文件有效且 `"status": "complete"`、`"handoffProtocolVersion": 4`、`"workflowConfig": ".orca/docs/orca-workflow.json"` 时，运行 dispatch skill 的 `inspect-workflow`。校验成功后进入「Setup 提交门」。首次 intake 使用配置的 entry 阶段，将阶段和修订与 correlation ID 一起记录；已有 intake 从记录恢复。
    - gate 或工作流配置缺失、损坏、未完成或版本不匹配 → 运行 `/orca-team-setup`。setup 核对 tracker、配置 labels 并写入合同和 gate。setup 结束后重新验证 gate，再检查「Setup 提交门」；本轮有待提交文件时，直接向 owner 交代提交路径并结束。
    - `/orca-team-setup` 不可见时，这是安装错误：向 owner 汇报缺失 skill，不要手写替代配置、不要跳过标签。
 3. **建立或采纳 intake issue**：运行 `/orca-team-triage`。

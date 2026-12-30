@@ -22,7 +22,7 @@ Every result is JSON. `ok: true` means only that the requested read-only gate pa
 
 ### `setup-contract`
 
-Read `docs/agents/orca-setup.json` first. Verify the setup contract is complete, uses protocol version 3, binds `docs/agents/orca-workflow.json`, and has `AGENTS.md`, `CLAUDE.md` when present, and the six files under `docs/agents/` tracked at HEAD with no path-scoped working-tree drift. Add initial `.orca/` intake artifacts with repeatable `--path`. `guide` runs this before triage or an outgoing design/research handoff. `dispatch` repeats it before creating an item, claiming a ticket, or creating a worktree. `setup` also uses it after writing target-repo artifacts.
+Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, uses protocol version 3, binds `.orca/docs/orca-workflow.json`, and has `AGENTS.md`, `CLAUDE.md` when present, and the six files under `.orca/docs/` tracked at HEAD with no path-scoped working-tree drift. Add initial `.orca/` intake artifacts with repeatable `--path`. `guide` runs this before triage or an outgoing design/research handoff. `dispatch` repeats it before creating an item, claiming a ticket, or creating a worktree. `setup` also uses it after writing target-repo artifacts.
 
 ### `implementation-workbench`
 

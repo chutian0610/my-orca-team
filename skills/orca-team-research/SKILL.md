@@ -5,7 +5,7 @@ description: Investigate a question against high-trust primary sources and captu
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `research.requested`. Supply report evidence and any owner decision requirement for `research.completed`.
 
-In Orca mode, wait for the `guide -> research` handoff and apply the **In-role verification** rules in `docs/agents/orca-team.md`.
+In Orca mode, wait for the `guide -> research` handoff and apply the **In-role verification** rules in `.orca/docs/orca-team.md`.
 
 1. Identify the claims to verify and the relevant versions. For independent evidence tracks, inspect each track directly in the current session in a separate focused pass. For example, check official compatibility documents in one pass and trace the corresponding implementation in another. Give each pass a narrow question and require primary-source links or source locations, version bounds, what the evidence establishes and any gaps.
 2. If a source check is incomplete, verify the affected claims with additional direct reads or read-only commands. Follow claims back to **primary sources** (official docs, source code, specs, first-party APIs). The researcher resolves conflicting evidence, runs any required prototype and owns the recommendation.

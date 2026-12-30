@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const workflowPath = "docs/agents/orca-workflow.json";
+export const workflowPath = ".orca/docs/orca-workflow.json";
 export const defaultWorkflow = new URL("../assets/orca-workflow.json", import.meta.url);
 
 // Role capabilities describe the actions already implemented in SOUL. The repository

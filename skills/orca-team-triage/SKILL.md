@@ -12,7 +12,7 @@ Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role
 
 Move intake issues through a small triage state machine in the tracker selected by setup. In local mode the only tracker is local Markdown under `.orca/intake/`; in GitHub mode it is the configured repository's GitHub Issues. Never mix modes.
 
-Read `docs/agents/orca-setup.json`, `docs/agents/issue-tracker.md`, and `docs/agents/triage-labels.md` first. If the gate is missing, malformed, or not `"status": "complete"`, or a contract is missing, stop and tell the user to run `/orca-team-setup`.
+Read `.orca/docs/orca-setup.json`, `.orca/docs/issue-tracker.md`, and `.orca/docs/triage-labels.md` first. If the gate is missing, malformed, or not `"status": "complete"`, or a contract is missing, stop and tell the user to run `/orca-team-setup`.
 
 ## Reference docs
 
@@ -34,7 +34,7 @@ Five canonical triage states:
 - `ready-for-human`: needs human implementation
 - `wontfix`: will not be actioned
 
-Use the exact tracker label names configured in `docs/agents/triage-labels.md`. In local mode, an issue file must have exactly one `Category:` and one `State:` value. In GitHub mode, an intake issue must have `orca/intake`, exactly one `orca/{bug,enhancement}` label, and exactly one `orca/triage/*` label. If none or more than one is present, surface the conflict and ask the maintainer before writing.
+Use the exact tracker label names configured in `.orca/docs/triage-labels.md`. In local mode, an issue file must have exactly one `Category:` and one `State:` value. In GitHub mode, an intake issue must have `orca/intake`, exactly one `orca/{bug,enhancement}` label, and exactly one `orca/triage/*` label. If none or more than one is present, surface the conflict and ask the maintainer before writing.
 
 State transitions: an unclassified issue normally goes to `needs-triage` first; from there it moves to `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix`. `needs-info` returns to `needs-triage` once the reporter replies on the same issue. The maintainer can override at any time; flag unusual transitions and ask before proceeding.
 

@@ -87,12 +87,14 @@ const cases = [
   ["skills/orca-team-review/SKILL.md", "A coverage gap never counts as an empty findings list", "Treat a coverage gap as an empty findings list", "review-independent-axes"],
   ["skills/orca-team-setup/orca-team.md", "No child agents, background agents, workers, or bots are launched for their evidence gathering.", "Launch child agents for evidence gathering", "seed-direct-verification-boundary"],
   ["skills/orca-team-improve-architecture/SKILL.md", "inspect the affected call paths directly in the current session", "delegate the affected call paths to a child agent", "architecture-improvement-boundary"],
+  ["skills/orca-team-setup/SKILL.md", "Never keep both layouts as authoritative.", "Keep docs/agents alongside .orca/docs", "contract-layout-migration"],
+  ["skills/orca-team-workflow-dispatch/scripts/workflow.mjs", 'export const workflowPath = ".orca/docs/orca-workflow.json";', 'export const workflowPath = "docs/agents/orca-workflow.json";', "contract-layout-runtime"],
   ["docs/orca/team-contract.md", "setup gate `complete` 只表示配置可读", "setup gate `complete` 表示可以直接实现", "contract-setup-contract-commit-gate"],
   ["docs/orca/team-contract.md", "外部系统接线必须在票图中归属", "外部系统接线可以延后决定", "contract-external-wiring-gate"],
   [guide, /$/, "\norca orchestration send --type handoff\n", "handoff-safe-transport"],
   [qa, "先执行 dispatch skill 的 `accept`", "直接消费正文", "handoff-entrypoint"],
   [event("design.requested"), '"request": "text"', '"briefPath": "artifact"', "handoff-field"],
-  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 3', '"handoffProtocolVersion": 2', "handoff-setup-version"],
+  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 4', '"handoffProtocolVersion": 3', "handoff-setup-version"],
   ["skills/orca-team-implement/SKILL.md", "use `/orca-team-workflow-event`", "skip the event schema", "workflow-event-dependency"],
 ];
 

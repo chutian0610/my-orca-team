@@ -12,7 +12,7 @@ Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and `docs/agents/orca-team.md`. Do not mix local and GitHub ticket authorities.
+Read `.orca/docs/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `.orca/docs/issue-tracker.md`, `.orca/docs/triage-labels.md`, and `.orca/docs/orca-team.md`. Do not mix local and GitHub ticket authorities.
 
 ## Process
 
@@ -150,6 +150,6 @@ The frontier is any ticket whose native blockers are closed and whose status is 
 
 ## Orca boundary
 
-When `docs/agents/orca-team.md` exists, use exactly these ticket states: `ready-for-agent`, `in-progress`, `done`, `blocked`. Only `dispatch` changes ticket state after publication. Only `qa` increments rework attempts after a failed review; `3` is the durable circuit-breaker threshold. Implementation is owned by `dispatch -> dev -> qa`; do not create a generic subagent fan-out.
+When `.orca/docs/orca-team.md` exists, use exactly these ticket states: `ready-for-agent`, `in-progress`, `done`, `blocked`. Only `dispatch` changes ticket state after publication. Only `qa` increments rework attempts after a failed review; `3` is the durable circuit-breaker threshold. Implementation is owned by `dispatch -> dev -> qa`; do not create a generic subagent fan-out.
 
 Avoid specific file paths or code snippets: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.

@@ -12,7 +12,7 @@ Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role
 
 Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability. This skill proposes and designs; it never implements, dispatches, merges, or opens tickets without owner approval.
 
-Orca mode: read `docs/agents/orca-setup.json`, `docs/agents/orca-team.md`, and `docs/agents/issue-tracker.md` first. A missing or incomplete gate is an installation/setup error; stop and route repair through `guide`. Work only in the repository path supplied by the guide handoff.
+Orca mode: read `.orca/docs/orca-setup.json`, `.orca/docs/orca-team.md`, and `.orca/docs/issue-tracker.md` first. A missing or incomplete gate is an installation/setup error; stop and route repair through `guide`. Work only in the repository path supplied by the guide handoff.
 
 ## Design vocabulary
 
@@ -36,7 +36,7 @@ Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `docs/adr/`, r
 
 If the owner named a module, subsystem, or pain point, scope to it. Otherwise inspect `git log --oneline --date-order` and recent ticket/spec records to find hot spots before reading code. If changes are scattered, state that and ask the owner which product risk matters most.
 
-Apply the **In-role verification** rules in `docs/agents/orca-team.md`. After scoping, inspect the affected call paths directly in the current session. If the scope has independent modules or call paths, cover each slice in a separate focused pass. Use the relevant glossary terms, ADRs and pain point for each pass. Record file/line evidence, concrete callers, the friction encountered and the test surface. Keep the scan within the approved scope.
+Apply the **In-role verification** rules in `.orca/docs/orca-team.md`. After scoping, inspect the affected call paths directly in the current session. If the scope has independent modules or call paths, cover each slice in a separate focused pass. Use the relevant glossary terms, ADRs and pain point for each pass. Record file/line evidence, concrete callers, the friction encountered and the test surface. Keep the scan within the approved scope.
 
 `architect` verifies the evidence, evaluates candidates across module boundaries and writes the report. If a scan leaves gaps, `architect` expands the affected direct inspection before drawing a candidate.
 

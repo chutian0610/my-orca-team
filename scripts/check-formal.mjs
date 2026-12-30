@@ -124,19 +124,19 @@ const workflowGateSkills = [
 ];
 for (const action of workflowGateSkills) {
   invariant(
-    skills.get(action).includes("docs/agents/orca-setup.json"),
+    skills.get(action).includes(".orca/docs/orca-setup.json"),
     "workflow-setup-gate",
     `/orca-team-${action} must read the target-repo gate`,
   );
 }
 
 const requiredGateArtifacts = [
-  "docs/agents/issue-tracker.md",
-  "docs/agents/triage-labels.md",
-  "docs/agents/domain.md",
-  "docs/agents/orca-team.md",
-  "docs/agents/orca-workflow.json",
-  "docs/agents/orca-setup.json",
+  ".orca/docs/issue-tracker.md",
+  ".orca/docs/triage-labels.md",
+  ".orca/docs/domain.md",
+  ".orca/docs/orca-team.md",
+  ".orca/docs/orca-workflow.json",
+  ".orca/docs/orca-setup.json",
 ];
 const setup = skills.get("setup");
 const seedContract = read("skills/orca-team-setup/orca-team.md");
@@ -146,14 +146,29 @@ for (const artifact of requiredGateArtifacts) {
 }
 invariant(setup.includes('"status": "complete"'), "setup-gate-value", "complete gate JSON");
 const setupManifest = JSON.parse(read("skills/orca-team-setup/setup-manifest.json"));
+const workflowGateRunner = read("skills/orca-team-workflow-gate/scripts/gate.mjs");
 invariant(
   setupManifest.handoffProtocolVersion === protocolVersion &&
     requiredGateArtifacts.every((artifact) => setupManifest.required.includes(artifact)) &&
-    setup.includes('"workflowConfig": "docs/agents/orca-workflow.json"') &&
+    setup.includes('"workflowConfig": ".orca/docs/orca-workflow.json"') &&
     setup.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
     seedContract.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
     ["orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"].every((skill) => setupManifest.requiredSkills.includes(skill)),
   "handoff-setup-version", "setup and seed contract must opt into the current event protocol",
+);
+invariant(
+  setup.includes("If `docs/agents/orca-setup.json` exists and `.orca/docs/orca-setup.json` does not, this is a legacy-layout migration.") &&
+    setup.includes("Never keep both layouts as authoritative.") &&
+    setup.includes("`.orca/docs/` must be tracked in Git"),
+  "contract-layout-migration",
+  "setup must migrate the v3 docs/agents layout into .orca/docs",
+);
+invariant(
+  !workflowGateRunner.includes("docs/agents/") &&
+    !read("skills/orca-team-workflow-dispatch/scripts/workflow.mjs").includes("docs/agents/") &&
+    !read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs").includes("docs/agents/"),
+  "contract-layout-runtime",
+  "gate and dispatch runtimes must read only .orca/docs",
 );
 for (const action of skillActions.filter((name) => !["setup", "workflow-event", "workflow-dispatch", "workflow-gate"].includes(name))) {
   invariant(skills.get(action).includes("use `/orca-team-workflow-event`"),
@@ -184,7 +199,6 @@ invariant(
 );
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
 const workflowGateSkill = skills.get("workflow-gate");
-const workflowGateRunner = read("skills/orca-team-workflow-gate/scripts/gate.mjs");
 invariant(
   setup.includes("the commit status of the shared `setup-contract` gate") &&
     setup.includes("ask the owner to commit before continuing") &&
@@ -668,7 +682,7 @@ invariant(
 );
 const improveArchitectureSkill = skills.get("improve-architecture");
 invariant(
-  improveArchitectureSkill.includes("docs/agents/orca-setup.json") &&
+  improveArchitectureSkill.includes(".orca/docs/orca-setup.json") &&
     improveArchitectureSkill.includes("deepening opportunities") &&
     improveArchitectureSkill.includes("inspect the affected call paths directly in the current session") &&
     improveArchitectureSkill.includes("`/orca-team-spec`") &&

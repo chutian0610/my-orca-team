@@ -5,7 +5,7 @@ import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const protocolVersion = 3;
+const protocolVersion = 4;
 const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const refPattern = /^refs\/(?:heads|remotes)\/[A-Za-z0-9][A-Za-z0-9/._-]*$/;
 
@@ -115,7 +115,7 @@ function checkFailure(id, message, evidence) {
 }
 
 function readSetupGate(repo) {
-  const path = "docs/agents/orca-setup.json";
+  const path = ".orca/docs/orca-setup.json";
   const absolutePath = repositoryPath(repo, path);
   if (!absolutePath || !existsSync(absolutePath)) return { path, exists: false };
   try {
@@ -208,16 +208,16 @@ function setupContract(args) {
   const failures = [];
   const paths = [
     "AGENTS.md",
-    "docs/agents/issue-tracker.md",
-    "docs/agents/triage-labels.md",
-    "docs/agents/domain.md",
-    "docs/agents/orca-team.md",
-    "docs/agents/orca-workflow.json",
-    "docs/agents/orca-setup.json",
+    ".orca/docs/issue-tracker.md",
+    ".orca/docs/triage-labels.md",
+    ".orca/docs/domain.md",
+    ".orca/docs/orca-team.md",
+    ".orca/docs/orca-workflow.json",
+    ".orca/docs/orca-setup.json",
   ];
 
   if (!gate.exists) {
-    failures.push(checkFailure("setup-gate", "docs/agents/orca-setup.json is missing", { path: gate.path }));
+    failures.push(checkFailure("setup-gate", ".orca/docs/orca-setup.json is missing", { path: gate.path }));
   } else if (gate.error) {
     failures.push(checkFailure("setup-gate", `setup gate is malformed: ${gate.error}`, { path: gate.path }));
   } else {
@@ -229,7 +229,7 @@ function setupContract(args) {
         actual: value?.handoffProtocolVersion,
       }));
     }
-    if (value?.workflowConfig !== "docs/agents/orca-workflow.json") {
+    if (value?.workflowConfig !== ".orca/docs/orca-workflow.json") {
       failures.push(checkFailure("setup-gate", "setup gate does not bind the canonical workflow configuration", {
         path: gate.path,
         actual: value?.workflowConfig,

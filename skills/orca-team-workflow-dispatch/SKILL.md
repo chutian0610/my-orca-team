@@ -6,7 +6,7 @@ compatibility: "Requires Node.js 22+, Orca CLI, and orca-team-workflow-event alo
 
 # Orca Team workflow dispatch
 
-The target repository's `docs/agents/orca-workflow.json` defines stages, events, conditions and the next role. Read [workflow configuration](references/workflow.md) when configuring or troubleshooting a transition. The role SOUL owns the evidence, approval and side-effect rules for its handlers.
+The target repository's `.orca/docs/orca-workflow.json` defines stages, events, conditions and the next role. Read [workflow configuration](references/workflow.md) when configuring or troubleshooting a transition. The role SOUL owns the evidence, approval and side-effect rules for its handlers.
 
 Use [scripts/handoff.mjs](scripts/handoff.mjs) from the installed dispatch skill. It loads message definitions from the sibling event skill. If either skill or the repository workflow is missing, stop and report the setup issue.
 

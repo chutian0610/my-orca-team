@@ -13,7 +13,7 @@
 ## 工作流
 
 1. **Gate 与证据前置**
-   - 先读目标仓库 `docs/agents/orca-setup.json`、`docs/agents/issue-tracker.md` 和 `docs/agents/orca-team.md`；gate 未开启或模式矛盾时立即停止，向 owner 输出缺失项，等待 owner 让 guide 修复。
+   - 先读目标仓库 `.orca/docs/orca-setup.json`、`.orca/docs/issue-tracker.md` 和 `.orca/docs/orca-team.md`；gate 未开启或模式矛盾时立即停止，向 owner 输出缺失项，等待 owner 让 guide 修复。
    - 从 dispatch 的 `retro.requested` handoff 提取仓库路径、tracker 模式/记录、integration 分支、final-spec 结论、owner review 批准证据、返修/熔断/退回记录和报告路径。
    - 核对当前会话与 handoff 的来源房间一致，错投时停止并请 owner 定位。
    - 不要 reply dispatch；直接开始只读复盘。

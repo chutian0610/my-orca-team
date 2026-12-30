@@ -10,9 +10,9 @@ Two-axis review of the changes since an explicit fixed point:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
+Read `.orca/docs/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
 
-`docs/agents/orca-team.md` is authoritative. Follow its **In-role verification** rules. `qa` owns ticket review and final-spec review. The scope in `final-spec` mode is the whole integrated feature.
+`.orca/docs/orca-team.md` is authoritative. Follow its **In-role verification** rules. `qa` owns ticket review and final-spec review. The scope in `final-spec` mode is the whole integrated feature.
 
 ## Process
 
@@ -30,7 +30,7 @@ For a standalone interactive review, resolve the requested fixed point and HEAD 
 
 Look for the originating spec, in this order:
 
-1. `Review模式: ticket`: infer ticket scope from `ticket.review-requested` or `ticket.owner-rework-requested`. Resolve the ticket reference using `docs/agents/issue-tracker.md`.
+1. `Review模式: ticket`: infer ticket scope from `ticket.review-requested` or `ticket.owner-rework-requested`. Resolve the ticket reference using `.orca/docs/issue-tracker.md`.
 2. `Review模式: final-spec`: infer final-spec scope from `final-spec.requested` and use the feature spec supplied by dispatch.
 3. A path the user passed as an argument.
 4. A spec file under `.orca/<slug>/spec/` matching the branch name or feature.

@@ -10,8 +10,8 @@ after(() => rmSync(root, { recursive: true, force: true }));
 const runner = new URL("../skills/orca-team-workflow-gate/scripts/gate.mjs", import.meta.url).pathname;
 const setupGate = {
   status: "complete",
-  handoffProtocolVersion: 3,
-  workflowConfig: "docs/agents/orca-workflow.json",
+  handoffProtocolVersion: 4,
+  workflowConfig: ".orca/docs/orca-workflow.json",
   issueTracker: "local",
   issueTrackerConfig: {},
   requiredSkills: ["orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"],
@@ -28,21 +28,21 @@ function commitAll(repo, message) {
 
 function newRepo(key) {
   const repo = join(root, key);
-  mkdirSync(join(repo, "docs/agents"), { recursive: true });
+  mkdirSync(join(repo, ".orca/docs"), { recursive: true });
   git(repo, ["init", "--initial-branch", "main"]);
   git(repo, ["config", "user.name", "Gate Test"]);
   git(repo, ["config", "user.email", "gate@example.test"]);
   for (const path of [
     "AGENTS.md",
-    "docs/agents/issue-tracker.md",
-    "docs/agents/triage-labels.md",
-    "docs/agents/domain.md",
-    "docs/agents/orca-team.md",
-    "docs/agents/orca-workflow.json",
+    ".orca/docs/issue-tracker.md",
+    ".orca/docs/triage-labels.md",
+    ".orca/docs/domain.md",
+    ".orca/docs/orca-team.md",
+    ".orca/docs/orca-workflow.json",
   ]) {
     writeFileSync(join(repo, path), `${key}: ${path}\n`);
   }
-  writeFileSync(join(repo, "docs/agents/orca-setup.json"), `${JSON.stringify(setupGate, null, 2)}\n`);
+  writeFileSync(join(repo, ".orca/docs/orca-setup.json"), `${JSON.stringify(setupGate, null, 2)}\n`);
   return repo;
 }
 

@@ -12,7 +12,7 @@ This repository uses local Markdown as its only issue tracker. Orca does not int
 - `## Comments` is the append-only local discussion and triage record.
 - `## Agent Brief` appears only after triage marks the issue `ready-for-agent`.
 
-Read `docs/agents/triage-labels.md` before changing `Category` or `State`; the configured strings win over canonical examples.
+Read `.orca/docs/triage-labels.md` before changing `Category` or `State`; the configured strings win over canonical examples.
 
 ## Operations
 

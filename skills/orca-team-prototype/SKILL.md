@@ -29,4 +29,4 @@ The two branches produce very different artifacts, so getting this wrong wastes 
 
 ## Orca mode
 
-If `docs/agents/orca-team.md` exists, place the prototype at `.orca/<slug>/prototype/`. Do not commit, branch, merge, or modify production code; report the question, result, command output, and file path back to `guide`.
+If `.orca/docs/orca-team.md` exists, place the prototype at `.orca/<slug>/prototype/`. Do not commit, branch, merge, or modify production code; report the question, result, command output, and file path back to `guide`.

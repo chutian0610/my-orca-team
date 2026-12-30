@@ -10,9 +10,9 @@ Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
-Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, and `docs/agents/orca-team.md`.
+Read `.orca/docs/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `.orca/docs/issue-tracker.md`, `.orca/docs/triage-labels.md`, `.orca/docs/domain.md`, and `.orca/docs/orca-team.md`.
 
-If `docs/agents/orca-team.md` exists, do not send the completed spec to dispatch yourself. That is the architect's role boundary; it publishes the ticket graph, gets owner approval, and then hands off.
+If `.orca/docs/orca-team.md` exists, do not send the completed spec to dispatch yourself. That is the architect's role boundary; it publishes the ticket graph, gets owner approval, and then hands off.
 
 ## Process
 

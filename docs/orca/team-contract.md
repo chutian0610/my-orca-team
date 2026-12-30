@@ -1,6 +1,6 @@
 # Orca Team 维护者合同
 
-这是维护者视角的合同；运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。目标仓库中的运行时合同由 `/orca-team-setup` 写入 `docs/agents/orca-team.md`。
+这是维护者视角的合同；运行时源是 `bots/<role>/SOUL.md` 与 `bots/manifest.json`。目标仓库中的运行时合同由 `/orca-team-setup` 写入 `.orca/docs/orca-team.md`。
 
 执行顺序、循环和熔断规则的叙事版见 [`workflow.md`](./workflow.md)。
 
@@ -20,12 +20,12 @@
 
 `architect`、`dispatch`、`dev`、`qa`、`retro` 开始工作前，目标仓库必须具备：
 
-1. `docs/agents/issue-tracker.md`
-2. `docs/agents/triage-labels.md`
-3. `docs/agents/domain.md`
-4. `docs/agents/orca-team.md`
-5. `docs/agents/orca-setup.json` 且 `"status": "complete"`、`"handoffProtocolVersion": 3`
-6. `docs/agents/orca-workflow.json` 通过 `workflow-dispatch` 校验，并由 gate 的 `workflowConfig` 绑定
+1. `.orca/docs/issue-tracker.md`
+2. `.orca/docs/triage-labels.md`
+3. `.orca/docs/domain.md`
+4. `.orca/docs/orca-team.md`
+5. `.orca/docs/orca-setup.json` 且 `"status": "complete"`、`"handoffProtocolVersion": 4`
+6. `.orca/docs/orca-workflow.json` 通过 `workflow-dispatch` 校验，并由 gate 的 `workflowConfig` 绑定
 7. `AGENTS.md` 中的 `## Agent skills` 段
 
 标签文件永远必配；某个 harness 当前看不到 `/orca-team-triage` 不是跳过配置的理由，而是安装失败。

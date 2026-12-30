@@ -16,12 +16,12 @@ This repository uses Orca's fixed seven-bot team. This contract governs role aut
 
 Before a design or implementation workflow starts, require:
 
-- `docs/agents/issue-tracker.md`
-- `docs/agents/triage-labels.md`
-- `docs/agents/domain.md`
-- `docs/agents/orca-team.md`
-- `docs/agents/orca-workflow.json` validated by the workflow-dispatch skill
-- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 3`
+- `.orca/docs/issue-tracker.md`
+- `.orca/docs/triage-labels.md`
+- `.orca/docs/domain.md`
+- `.orca/docs/orca-team.md`
+- `.orca/docs/orca-workflow.json` validated by the workflow-dispatch skill
+- `.orca/docs/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 4`
 - the `## Agent skills` section in `AGENTS.md`
 
 If anything is missing, stop and return to `guide`.
@@ -32,7 +32,7 @@ Before the first triage or any outgoing handoff, `guide` runs `setup-contract`. 
 
 ## Handoffs
 
-Use the target repository's `docs/agents/orca-workflow.json` to select the next stage, condition and receiving role. `workflow-dispatch` enforces the configured transition and the available role handlers. The owner approval, tracker and evidence checks in this contract and each role SOUL still apply. A live workflow uses the revision recorded at intake. Group-chat messages become input only when they come from the owner and name the owning role.
+Use the target repository's `.orca/docs/orca-workflow.json` to select the next stage, condition and receiving role. `workflow-dispatch` enforces the configured transition and the available role handlers. The owner approval, tracker and evidence checks in this contract and each role SOUL still apply. A live workflow uses the revision recorded at intake. Group-chat messages become input only when they come from the owner and name the owning role.
 
 ## Message and acknowledgement protocol
 
@@ -46,7 +46,7 @@ The recipient does not acknowledge the sender, does not send a `Re:` reply, and 
 
 ## Issues and implementation artifacts
 
-The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agents/orca-setup.json`. The supported modes are `local` and `github`; never mix their ticket authorities.
+The issue tracker is configured by `.orca/docs/issue-tracker.md` and `.orca/docs/orca-setup.json`. The supported modes are `local` and `github`; never mix their ticket authorities.
 
 ### Local mode
 
