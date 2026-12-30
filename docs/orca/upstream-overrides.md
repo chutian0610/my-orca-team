@@ -7,6 +7,7 @@
 | 运行时合同放在公开的 `docs/agents/` | setup 将六个 Orca 合同文件安装在目标仓库 `.orca/docs/`；旧 `docs/agents/` 布局只允许作为一次性迁移来源，不得双权威并存 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-workflow-gate/scripts/gate.mjs`、`skills/orca-team-workflow-dispatch/scripts/workflow.mjs` |
 | setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
+| setup 直接追加或改写 `AGENTS.md` 中的 Agent skills | 重复 `## Agent skills` 标题先阻断；唯一既有标题按 owner 内容对待，必须显式批准替换或停止手工整理；完成验证要求唯一规范段 | `skills/orca-team-setup/SKILL.md` |
 | setup 完成后可继续受理需求 | guide 在分诊和交接前核对 setup 文件是否已提交。待提交时列出路径，请 owner 提交后恢复原需求 | `bots/guide/SOUL.md`、`skills/orca-team-setup/SKILL.md` |
 | 手动 skill 平台策略分散在执行器字段 | 源技能直接带 `disable-model-invocation: true`、`metadata.opencode/autoinvoke: "false"` 和 `agents/openai.yaml`；skills CLI 原样安装，不做安装后改写。skills-ref 校验前临时剥离 Claude 扩展字段 | `skills/*/SKILL.md`、`skills/*/agents/openai.yaml`、`.github/workflows/check.yml` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |

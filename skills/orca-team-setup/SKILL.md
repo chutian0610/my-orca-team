@@ -38,6 +38,8 @@ Read the repository before asking anything:
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
 
+Before any other setup decision, resolve the existing Agent skills ownership in `AGENTS.md`. Count exact `## Agent skills` headings. If more than one exists, stop before any write and ask the owner to consolidate them into exactly one canonical section; setup must not choose among them. If exactly one exists, show its current body and the proposed Orca Team section, then ask whether replacement is approved. Treat that existing body as owner-authored content. Do not write any target-repo file until the owner explicitly approves replacement or chooses to stop for manual consolidation.
+
 When refreshing an existing complete gate, show the owner the contract changes and retain the previously selected tracker unless they explicitly authorize a change. If the handoff protocol version changes, confirm old pending handoffs and approvals have been reconciled before enabling the new protocol. Preserve the domain docs, tracker configuration and issue records. Preserve an existing valid repository workflow unless the owner approves a change.
 
 ## 2. Choose exactly one tracker mode
@@ -93,6 +95,7 @@ Show the owner a compact draft with:
 - ticket branch convention for that mode;
 - single-context domain docs unless inspection found several bounded contexts;
 - `AGENTS.md` as canonical and, when applicable, the proposed `CLAUDE.md` pointer;
+- the Agent skills replacement decision, with the existing and proposed section bodies when `AGENTS.md` already has one;
 - the exact file list that will be written.
 
 For GitHub mode, also show every label setup will create, explicitly state that existing issues will not be bulk-relabeled, and confirm that native sub-issues/dependencies are available.
@@ -178,7 +181,7 @@ Do not add an `issueSources` field. Use `status: incomplete` only while repairin
 Re-read the target repo and check all of:
 
 1. all four `.orca/docs/*.md` contract files exist and are non-empty;
-2. `AGENTS.md` contains an `## Agent skills` section naming all four and the workflow JSON;
+2. `AGENTS.md` contains exactly one `## Agent skills` section naming all four and the workflow JSON, with `.orca/docs/orca-setup.json` as the setup gate;
 3. `CLAUDE.md`, when present, points only to `AGENTS.md`;
 4. `orca-setup.json` has `status: complete`, the manifest's `handoffProtocolVersion`, `workflowConfig: .orca/docs/orca-workflow.json`, and tracker fields matching the written tracker contract;
 5. local mode: `.orca/intake/` exists and local paths work; GitHub mode: configured repository, authentication, required labels, and native sub-issues/dependencies are reachable;

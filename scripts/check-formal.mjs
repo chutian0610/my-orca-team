@@ -164,6 +164,33 @@ invariant(
   "setup must migrate the v3 docs/agents layout into .orca/docs",
 );
 invariant(
+  setup.includes("Count exact `## Agent skills` headings.") &&
+    setup.includes("If more than one exists, stop before any write and ask the owner to consolidate them into exactly one canonical section; setup must not choose among them."),
+  "agent-skills-duplicate-rule",
+  "setup must reject duplicate Agent skills headings without choosing one",
+);
+invariant(
+  setup.includes("If exactly one exists, show its current body and the proposed Orca Team section, then ask whether replacement is approved.") &&
+    setup.includes("Treat that existing body as owner-authored content."),
+  "agent-skills-existing-section-rule",
+  "setup must obtain explicit approval before replacing an existing Agent skills section",
+);
+invariant(
+  setup.includes("Do not write any target-repo file until the owner explicitly approves replacement or chooses to stop for manual consolidation."),
+  "agent-skills-write-gate",
+  "setup must not write before the existing-section decision",
+);
+invariant(
+  setup.includes("the Agent skills replacement decision, with the existing and proposed section bodies when `AGENTS.md` already has one"),
+  "agent-skills-decision-draft",
+  "setup draft must expose the existing-section decision",
+);
+invariant(
+  setup.includes("`AGENTS.md` contains exactly one `## Agent skills` section naming all four and the workflow JSON, with `.orca/docs/orca-setup.json` as the setup gate"),
+  "agent-skills-uniqueness-verification",
+  "setup verification must require exactly one canonical Agent skills section",
+);
+invariant(
   !workflowGateRunner.includes("docs/agents/") &&
     !read("skills/orca-team-workflow-dispatch/scripts/workflow.mjs").includes("docs/agents/") &&
     !read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs").includes("docs/agents/"),
