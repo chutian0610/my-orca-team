@@ -187,7 +187,7 @@ Report only after verification:
 - the verified file list;
 - the selected tracker mode, exact tracker location, and category/state mappings;
 - missing prerequisite, if the owner asked setup to diagnose rather than repair it;
-- the implementation handoff note that a `complete` gate is not frontier-ready until the owner has committed `AGENTS.md` and all setup contract files;
-- the next owner action, which is to submit the requirement through `guide`; setup itself never dispatches.
+- the commit status of `AGENTS.md`, `CLAUDE.md` if present, and the six setup files under `docs/agents/`. Use `git cat-file -e "HEAD:<path>"` and `git status --porcelain -- <paths>` in the target repository. If any setup path needs a commit, list the exact paths, including any intended initial `.orca/` files prepared during setup, and ask the owner to commit them before continuing. Provide a path-scoped `git add -- <listed paths>` and a commit message if helpful. Leave the verified gate at `complete` and stop this turn without starting triage or sending a handoff;
+- when the setup paths are committed and clean, direct the owner back to `guide` to submit or resume the request. A reply claiming the commit is done requires a fresh check of HEAD and the paths before proceeding. Report the result to the owner because setup itself never dispatches.
 
 To change layout later, rerun setup from inspection. It may repair a partial setup, but the completion gate is rewritten only after all checks pass.

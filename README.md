@@ -42,9 +42,11 @@ Claude Code 用户可以用 `--claude` 安装到 `~/.claude/skills`。省略参�
 
 `guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。跨角色交接要求 `docs/agents/orca-setup.json` 具有 `"status": "complete"` 和 `"handoffProtocolVersion": 2`，并绑定 `docs/agents/orca-workflow.json`。
 
+setup 完成后，guide 会列出待提交的 setup 文件并暂停。owner 在目标仓库提交后，由 guide 核对提交和工作树，再分诊或交接。
+
 直接在执行器里显式调用时，Codex 用 `$orca-team-setup`，OpenCode 用 `@orca-team-setup`。 [OpenCode skill 调用方式](https://opencode.ai/docs/skills/#loading)
 
-跨 handoff 协议版本升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在进实现前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
+跨 handoff 协议版本升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在恢复分诊或交接前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
 
 ## 运行流程
 

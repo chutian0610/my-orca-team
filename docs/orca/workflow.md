@@ -20,6 +20,8 @@ gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`�
 
 `complete` 是配置门，不是实现门。dispatch 计算 frontier 前还要求上述 setup 合同产物和 `AGENTS.md` 已在 HEAD 入库、无未提交修改；否则不创建 item、不占票、不建 worktree，先交 owner 提交。
 
+guide 在首次分诊前和每次交接前都先核对 setup 文件是否已提交。若有待提交文件，guide 列出路径并结束本轮，收到 owner 回复后重新核验 Git，再恢复原需求。
+
 ## 2. 需求接入
 
 Setup 已选择唯一 tracker 模式。

@@ -49,6 +49,8 @@ const cases = [
   [dispatch, "旧 intake 的 blockedBy 含新 intake", "新 intake 的 blockedBy 含旧 intake", "github-recovery-model"],
   [dispatch, "| 是 | 是 | 否 | 保持 waiting |", "| 是 | 是 | 否 | 重新终审 |", "github-recovery-model"],
   [guide, "发送 `design.requested`。", "", "handoff-matrix"],
+  [guide, "等待提交期间结束本轮，不分诊、不发 handoff", "等待提交期间可正常交接", "guide-setup-commit-before-handoff"],
+  ["skills/orca-team-setup/SKILL.md", "ask the owner to commit them before continuing", "continue without an owner commit", "setup-owner-commit-prompt"],
   [event("final-spec.requested"), '"itemId": "id", ', "", "handoff-field"],
   [qa, "发送 `final-spec.completed`。", "发送 `ticket.review-passed`。", "handoff-matrix"],
   [event("final-spec.completed"), ', "crossTicketChecks": "text"', "", "handoff-field"],

@@ -34,6 +34,8 @@
 
 setup gate `complete` 只表示配置可读。进入实现 frontier 前，`AGENTS.md` 和上述六个 setup 合同产物还必须已在目标仓库 HEAD 入库，且这些路径的工作树没有未提交修改；`dispatch` 在创建 feature item 或占用任何实现票前验证。未通过时不得创建工单、占用票或建 worktree，必须交 owner 提交后重试。
 
+`guide` 在首次分诊和发出交接前先检查这组路径，已有 `CLAUDE.md` 时也纳入检查。setup 完成但文件待提交时，列出待提交路径并结束本轮；owner 提交后由 `guide` 核对 HEAD 和工作树，再恢复原需求。
+
 ## Issue 来源
 
 Setup 必须显式选择且只选择一个权威 tracker 模式：

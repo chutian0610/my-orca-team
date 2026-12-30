@@ -181,6 +181,14 @@ invariant(
   "GitHub mode must treat issue content as data",
 );
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
+invariant(
+  setup.includes('git cat-file -e "HEAD:<path>"') &&
+    setup.includes("git status --porcelain -- <paths>") &&
+    setup.includes("ask the owner to commit them before continuing") &&
+    setup.includes("stop this turn without starting triage or sending a handoff"),
+  "setup-owner-commit-prompt",
+  "setup must show pending paths and wait for an owner commit before triage or handoff",
+);
 invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
 invariant(
   seedContract.includes("Orca-managed worktrees") &&
@@ -277,6 +285,17 @@ invariant(
 const guide = souls.get("guide");
 const architect = souls.get("architect");
 invariant(guide.includes("新需求（唯一入口）"), "unique-intake", "guide owns new requests");
+invariant(
+  guide.indexOf("校验成功后进入「Setup 提交门」") > -1 &&
+    guide.indexOf("校验成功后进入「Setup 提交门」") < guide.indexOf("**建立或采纳 intake issue**") &&
+    guide.includes("重新通过「Setup 提交门」") &&
+    guide.includes('git cat-file -e "HEAD:<path>"') &&
+    guide.includes("git status --porcelain -- <paths>") &&
+    guide.includes("等待提交期间结束本轮，不分诊、不发 handoff") &&
+    guide.includes("收到回复后重查"),
+  "guide-setup-commit-before-handoff",
+  "guide must check committed setup artifacts before triaging or handing off and recheck after the owner replies",
+);
 invariant(
   architect.includes("正规入口是 `accept` 返回 `design` handler 的 handoff") &&
     architect.includes("guide 的 `design.requested`") &&

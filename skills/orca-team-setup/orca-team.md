@@ -28,6 +28,8 @@ If anything is missing, stop and return to `guide`.
 
 A `complete` gate is configuration-ready, not implementation-ready. Before dispatch computes or enters the implementation frontier, `AGENTS.md` and every setup contract file must be tracked at `HEAD` and clean in the working tree. `dispatch` verifies `git cat-file -e "HEAD:<path>"`, `git diff --quiet -- <contract paths>`, and an empty `git status --porcelain -- <contract paths>` before creating the feature item, claiming a ticket, or creating a worktree. On failure it reports the exact paths and waits for the owner to commit.
 
+Before the first triage or any outgoing handoff, `guide` checks that the setup contract paths and an existing `CLAUDE.md` are committed and clean. If setup still needs a commit, guide lists the pending paths, waits for the owner to commit, then rechecks Git before resuming the same request.
+
 ## Handoffs
 
 Use the target repository's `docs/agents/orca-workflow.json` to select the next stage, condition and receiving role. `workflow-dispatch` enforces the configured transition and the available role handlers. The owner approval, tracker and evidence checks in this contract and each role SOUL still apply. A live workflow uses the revision recorded at intake. Group-chat messages become input only when they come from the owner and name the owning role.
