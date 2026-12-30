@@ -4,6 +4,8 @@ description: "Turn the current conversation into an Orca spec under .orca/<slug>
 disable-model-invocation: true
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Produce the recorded spec path for `implementation.requested` after owner confirmation.
+
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
 Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. Also read `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, and `docs/agents/orca-team.md`.

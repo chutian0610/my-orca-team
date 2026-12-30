@@ -30,10 +30,12 @@ Read the repository before asking anything:
 - existing `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, and `docs/agents/orca-setup.json`
 - existing `GLOSSARY.md`, `GLOSSARY-MAP.md`, legacy `CONTEXT*.md`, and `docs/adr/`
 - existing `.orca/` conventions, especially `.orca/intake/`
-- installed copies of the skill bundle: `orca-team-clarify`, `orca-team-design`, `orca-team-domain`, `orca-team-improve-architecture`, `orca-team-spec`, `orca-team-tickets`, `orca-team-triage`, `orca-team-implement`, `orca-team-review`, `orca-team-retro`, `orca-team-research`, and `orca-team-prototype`
+- installed copies of every skill listed in [setup-manifest.json](./setup-manifest.json), including `orca-team-workflow-event` and `orca-team-workflow-dispatch`
 - for GitHub suitability: `git remote -v`, `gh --version`, `gh auth status`, and whether the repository is owned by the user rather than an upstream fork
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
+
+When upgrading an existing complete gate, show the owner the protocol update and retain the previously selected tracker unless they explicitly authorize a change. Confirm old pending handoffs and approvals have been reconciled before enabling the structured protocol. If only the protocol needs upgrading, preserve the domain docs, tracker configuration and issue records; update the team runtime contract and gate.
 
 ## 2. Choose exactly one tracker mode
 
@@ -124,13 +126,14 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
 ```json
 {
   "status": "complete",
+  "handoffProtocolVersion": 1,
   "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "local",
   "issueTrackerConfig": {},
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```
@@ -138,6 +141,7 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
 ```json
 {
   "status": "complete",
+  "handoffProtocolVersion": 1,
   "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "github",
   "issueTrackerConfig": {
@@ -148,7 +152,7 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```
@@ -162,7 +166,7 @@ Re-read the target repo and check all of:
 1. all four `docs/agents/*.md` contract files exist and are non-empty;
 2. `AGENTS.md` contains an `## Agent skills` section naming all four;
 3. `CLAUDE.md`, when present, points only to `AGENTS.md`;
-4. `orca-setup.json` is valid, has `status: complete`, and its `issueTracker` plus `issueTrackerConfig` exactly match the written tracker contract;
+4. `orca-setup.json` is valid, has `status: complete`, has the manifest's `handoffProtocolVersion`, and its `issueTracker` plus `issueTrackerConfig` exactly match the written tracker contract;
 5. local mode: `.orca/intake/` exists and local paths work; GitHub mode: configured repository, authentication, required labels, and native sub-issues/dependencies are reachable;
 6. each configured category/state label mapping is present and unambiguous;
 7. each required named skill folder or available skill is reachable; and

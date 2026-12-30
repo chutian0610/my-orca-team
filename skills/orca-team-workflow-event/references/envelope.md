@@ -1,0 +1,52 @@
+# Orca Team 公共信封
+
+每条 bot 间交接使用一个 JSON 对象。所有顶层字段必填。后续角色沿用关联 ID、仓库、slug、房间与 tracker，每个新责任边分配新的事件 ID。Owner 的输入和人工审批由 Orca 会话或 item 记录承载。
+
+```json
+{
+  "protocolVersion": 1,
+  "type": "ticket.assigned",
+  "eventId": "b95c4cb7-d2e0-464a-bdd0-55a234c8893b",
+  "correlationId": "feature-042",
+  "repo": "/absolute/path/to/repo",
+  "slug": "example",
+  "originRoom": "team-lab",
+  "ack": "no-ack",
+  "tracker": { "mode": "local", "intake": ".orca/intake/example.md" },
+  "payload": {
+    "ticket": ".orca/example/issues/01.md",
+    "spec": ".orca/example/spec/example.md",
+    "worktree": { "id": "wt-42", "path": "/absolute/path/to/worktree", "branch": "refs/heads/ticket/01-example" },
+    "integrationRef": "refs/heads/integrations/example",
+    "reworkAttempts": 0
+  }
+}
+```
+
+| 字段 | 约定 |
+| --- | --- |
+| `protocolVersion` | 信封和 payload 格式的版本。当前为整数 1。破坏性结构变更需要升级协议版本。 |
+| `type` | 协议唯一标识，使用小写点分命名。同一事件在两种 tracker 下使用同一个 type。 |
+| `eventId` | 每个新事件的唯一标识。核对或补发同一事件时保留该 ID 与原正文。 |
+| `correlationId` | 同一个 intake/交付链的稳定标识。Orca 实际 message ID 区分各次投递；终审另用 `payload.reviewId` 绑定本轮审查。 |
+| `repo`、`slug` | 仓库绝对根路径和需求键。 |
+| `originRoom` | 小队约定的来源房间标识，发送和接收时和 Orca 上下文核对。 |
+| `ack` | 固定为 `no-ack`。 |
+| `tracker` | local 为 `{ mode, intake }`，intake 是仓库内路径。GitHub 为 `{ mode, repository, intake }`，repository 是 setup 指定的 `owner/repo`，intake 为 issue number。 |
+| `payload` | 读取 `references/events/<type>.json` 获取具体定义。 |
+
+每份事件定义的 `from`、`to` 决定授权路由。`required` 是通用必填字段；`localRequired` 只在 local 下允许且必填；`localOrOptional` 在 local 必填、在 GitHub 可选；`optional` 可以省略。校验器拒绝未知字段。Orca 传输类型固定为 `handoff`，主题固定为 `<type>:<eventId>`。发送方、当前会话身份、来源房间及 message ID 取自 Orca 上下文。
+
+| payload 类型 | 约定 |
+| --- | --- |
+| `text` / `texts` / `boolean` | 非空文本、非空文本数组、布尔值 |
+| `artifact` / `artifacts` | 使用 `/` 的仓库相对路径及其数组，可引用文件或目录 |
+| `ticket` / `tickets` | local 的票路径，或 GitHub 的 issue number，以及非空票集合 |
+| `worktree` | `{ id, path, branch }`，由 Orca 返回 ID、绝对路径与完整分支 ref |
+| `ref` / `sha` / `id` | 完整分支 ref、完整提交 SHA、item 或审查轮次标识 |
+| `findings` | `{ blocking, "decision-required", "non-blocking" }`，均为非负整数 |
+| `decisions` | `{ question, tickets }` 数组，每条 decision-required finding 对应一项，tickets 使用当前 tracker 的票引用 |
+| `rework` / `retryRework` / `exhaustedRework` | 返修计数范围分别为 0–3、1–3、3 |
+| `returnCount` / `firstReturn` / `reviewSource` | handoff 调研退回计数 0–1；第一次退回计数 1；返修来源为 `ticket-review` 或 `owner-review` |
+
+校验通过表示消息格式和角色路由合法。是否能推进仍以目标仓库、配置 tracker、真实投递和证据为准。

@@ -1,0 +1,8 @@
+{
+  "type": "research.completed",
+  "from": "research",
+  "to": "guide",
+  "summary": "持久化调研结论后返回，需 owner 裁决时先等待，不启动设计。",
+  "required": {"report": "artifact", "summary": "text", "needsOwnerDecision": "boolean", "returnAttempts": "returnCount"},
+  "optional": {"prototype": "artifact", "returnLedger": "artifact", "decisionReason": "text"}
+}

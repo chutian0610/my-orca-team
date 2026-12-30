@@ -3,6 +3,8 @@ name: "orca-team-prototype"
 description: Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Supply existing prototype evidence to the researcher preparing `research.completed`.
+
 # Prototype
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.

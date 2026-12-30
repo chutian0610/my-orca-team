@@ -3,6 +3,8 @@ name: "orca-team-review"
 description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the ticket/spec?). Runs both passes sequentially in the qa context. Use when qa receives a ticket or final-spec review."
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.review-requested`, `ticket.owner-rework-requested`, or `final-spec.requested`. Supply the required dual-axis evidence and outcome fields for the role's review result.
+
 Two-axis review of the changes since an explicit fixed point:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
@@ -30,8 +32,8 @@ For a standalone interactive review, resolve the requested fixed point and HEAD 
 
 Look for the originating spec, in this order:
 
-1. `Review模式: ticket`: the tracker-mode ticket reference supplied by dispatch (local ticket file or configured GitHub issue), resolved using `docs/agents/issue-tracker.md`.
-2. `Review模式: final-spec`: the feature spec supplied by dispatch.
+1. `Review模式: ticket`: infer ticket scope from `ticket.review-requested` or `ticket.owner-rework-requested`. Resolve the ticket reference using `docs/agents/issue-tracker.md`.
+2. `Review模式: final-spec`: infer final-spec scope from `final-spec.requested` and use the feature spec supplied by dispatch.
 3. A path the user passed as an argument.
 4. A spec file under `.orca/<slug>/spec/` matching the branch name or feature.
 5. If nothing is found, ask the user where the spec is. If they say there isn't one, skip the Spec pass and report "no spec available".

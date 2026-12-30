@@ -20,7 +20,7 @@ Before a design or implementation workflow starts, require:
 - `docs/agents/triage-labels.md`
 - `docs/agents/domain.md`
 - `docs/agents/orca-team.md`
-- `docs/agents/orca-setup.json` with `"status": "complete"`
+- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 1`
 - the `## Agent skills` section in `AGENTS.md`
 
 If anything is missing, stop and return to `guide`.
@@ -32,6 +32,7 @@ A `complete` gate is configuration-ready, not implementation-ready. Before dispa
 ```text
 guide -> research -> guide
 guide -> architect
+architect -> guide (needs research)
 architect -> dispatch
 dispatch -> dev
 dispatch -> qa
@@ -45,9 +46,9 @@ Do not bypass these edges. Group-chat messages are not task sources unless they 
 
 ## Message and acknowledgement protocol
 
-For every hop resolve the receiving bot’s open chat with `orca bot chats --bot <role> --json`. Carry the originating room in the body. For a group, match the sender’s current group to exactly one open group member chat of the recipient and pass its ID with `--chat`. Ask the owner when ambiguous or missing. Use Home only for a Home-originated task. Write untrusted text to a private file with a file API and pass `--body-file`; pass subjects as separate arguments.
+Every bot-to-bot hop uses `/orca-team-workflow-event` for the structured JSON envelope and one per-type reference, then `/orca-team-workflow-dispatch` to validate and deliver or accept it. Keep the same correlation ID for the same work; persist the event ID and the Orca message ID as delivery evidence. Resolve the receiving bot's exact open chat in the originating room. Use Home only for Home-originated tasks. The runner passes the validated JSON via `--body-file` and the subject as a separate argument.
 
-Every work-transfer handoff carries: `回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+Every work-transfer handoff carries `"ack": "no-ack"` in its envelope. The operational rule is: `回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
 
 The recipient does not acknowledge the sender, does not send a `Re:` reply, and does not treat the sender as its progress channel. It starts its own responsibility, persists progress in tickets/items/specs/ADRs, and may produce normal owner-facing room output. During design, `architect` asks the owner directly in the room and the owner replies with `@architect`; an owner answer about the active task is not a new request. New requests and scope expansions still return to `guide`.
 
@@ -85,10 +86,10 @@ The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agen
 - Setup contract commit gate: before implementation, the six setup artifacts are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
 - Ticket QA, final-spec QA and owner approval bind to full Base SHA and Head SHA. Review and test a clean checkout of the committed head. A test-only QA commit requires a new ticket review at its new head. Check both tips before merging a ticket or emitting READY_TO_MERGE. Invalidate stale evidence and repeat the affected review and approval. Bind each decision to item ID, request ID, base and head. Consume the decision once and persist its retro or close action.
 - QA classifies findings as `blocking`, `decision-required`, or `non-blocking`. A `decision-required` finding does not invalidate the reviewed Head, but QA must name the owner question and affected tickets. Dispatch persists it as `decision pending`, asks the owner, and does not dispatch affected tickets or enter owner review until the owner explicitly consumes that decision. Ticket-graph changes and new scope return through `guide`.
-- For an owner-approved defect, reopen a closed GitHub ticket first and verify OPEN plus exactly one in-progress status before dispatching QA. At count three QA sends the same `票熔断:<ticket-key>` event for owner-review and ticket-review. Dispatch records blocked in the authoritative tracker.
+- For an owner-approved defect, reopen a closed GitHub ticket first and verify OPEN plus exactly one in-progress status before dispatching QA. After three reworks, any further failure produces the same `ticket.circuit-broken` event for owner-review and ticket-review. Dispatch records blocked in the authoritative tracker.
 - When the owner makes new scope a blocker, guide adds the new intake to the old intake’s native GitHub blockedBy list and verifies it. Dispatch keeps the item waiting until completion and owner release.
 - Final-spec review runs on the integration branch in the repository path and does not create a new worktree.
-- Research return ledger: `.orca/<slug>/returns.md` exists only when a return occurred; only `architect` increments `Return attempts`. A handoff may name it only when the file exists; otherwise it writes `无（未发生退回）`.
+- Research return ledger: `.orca/<slug>/returns.md` exists only when a return occurred; only `architect` increments `Return attempts`. If the ledger is absent at zero returns, omit the optional JSON field.
 - QA final-spec report: `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`; only `qa` writes it, and both a passing and a failing final-spec review persist it. Every path declared as existing evidence in a handoff must be validated before sending; a missing path is rewritten as `无（<类别>未发生）` and the result is recorded on the item.
 - Retro report: `.orca/<slug>/retro/YYYY-MM-DD-retro.md`; only `retro` writes it.
 - Only `dispatch` changes implementation ticket state after publication, and only `qa` increments rework attempts.

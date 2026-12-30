@@ -1,0 +1,8 @@
+{
+  "type": "ticket.review-requested",
+  "from": "dev",
+  "to": "qa",
+  "summary": "提交单票自测结果和已提交的审查范围。",
+  "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "reworkAttempts": "rework", "baseSha": "sha", "headSha": "sha", "testSummary": "text"},
+  "optional": {"spec": "artifact"}
+}

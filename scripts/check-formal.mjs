@@ -1,5 +1,6 @@
 import { verifyHandoffs } from "./formal/handoffs.mjs";
 import { verifyDispatchContract } from "./formal/dispatch.mjs";
+import { protocolVersion } from "../skills/orca-team-workflow-event/scripts/protocol.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const roles = ["guide", "research", "architect", "dispatch", "dev", "qa", "retro
 const noAckMarker = "回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。";
 const skillActions = [
   "setup", "triage", "design", "clarify", "domain", "spec", "tickets",
-  "implement", "review", "improve-architecture", "retro", "research", "prototype",
+  "implement", "review", "improve-architecture", "retro", "research", "prototype", "workflow-event", "workflow-dispatch",
 ];
 const ticketStates = ["ready-for-agent", "in-progress", "done", "blocked"];
 
@@ -59,71 +60,15 @@ for (const [role, content] of souls) {
   );
 }
 
-const templates = [];
-const outgoing = new Map(roles.map((role) => [role, new Set()]));
-// Each send uses the immediately preceding text fence as its body file.
-const fencedBlock = /^ *```(text|bash) *\r?\n([\s\S]*?)^ *``` *$/gm;
-for (const [role, content] of souls) {
-  let previousBlock;
-  let sends = 0;
-  for (const block of content.matchAll(fencedBlock)) {
-    const [, language, source] = block;
-    if (language === "bash" && source.includes("orca orchestration send")) {
-      sends++;
-      const command = source.trim().match(
-        /^orca orchestration send --to bot:([a-z]+) --type handoff --chat "\$target_chat_id" --subject "\$subject" --body-file "\$body_file"$/,
-      );
-      const location = `bots/${role}/SOUL.md:${content.slice(0, block.index).split("\n").length}`;
-      invariant(Boolean(command), "handoff-safe-transport", location);
-      const adjacent = previousBlock && !content.slice(previousBlock.index + previousBlock[0].length, block.index).trim();
-      const body = adjacent && previousBlock[1] === "text" ? previousBlock[2] : "";
-      invariant(body.includes(noAckMarker), "handoff-no-ack-marker", location);
-      invariant(body.includes("来源房间："), "handoff-room", location);
-      if (body.includes("Review模式：final-spec") || role === "dev" || body.includes("Standards结论：")) {
-        invariant(body.includes("Base SHA：") && body.includes("Head SHA："), "handoff-reviewed-commits", location);
-      }
-      if (command) {
-        outgoing.get(role).add(command[1]);
-        const subject = previousBlock && content.slice(0, previousBlock.index).trimEnd().split("\n").at(-1).trim();
-        const event = /^主题 `([^:`]+):[^`]+`$/.exec(subject)?.[1];
-        templates.push({ sender: role, receiver: command[1], event, body, location });
-      }
-    }
-    previousBlock = block;
-  }
-  invariant(sends === (content.match(/orca orchestration send\b/g) ?? []).length, "handoff-template-coverage", role);
-}
-
-const variantCount = verifyHandoffs(templates, invariant);
-
-const authorizedEdges = new Map([
-  ["guide", new Set(["architect", "research"])],
-  ["research", new Set(["guide"])],
-  ["architect", new Set(["dispatch", "guide"])],
-  ["dispatch", new Set(["dev", "qa", "retro"])],
-  ["dev", new Set(["qa"])],
-  ["qa", new Set(["dispatch", "dev"])],
-  ["retro", new Set()],
-]);
-for (const role of roles) {
-  const actual = outgoing.get(role);
-  const allowed = authorizedEdges.get(role);
-  invariant(
-    actual.size === allowed.size && [...actual].every((target) => allowed.has(target)),
-    "handoff-graph",
-    `${role} may send only to ${[...allowed].join(",")}; got ${[...actual].join(",") || "none"}`,
-  );
-}
-
-const requiredEdges = [
-  "guide>architect", "guide>research", "research>guide", "architect>dispatch",
-  "architect>guide", "dispatch>dev", "dispatch>qa", "dispatch>retro", "dev>qa",
-  "qa>dispatch", "qa>dev",
-];
-for (const edge of requiredEdges) {
-  const [source, target] = edge.split(">");
-  invariant(outgoing.get(source).has(target), "required-handoff", edge);
-}
+const variantCount = verifyHandoffs(souls, invariant);
+const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
+invariant(
+  transport.includes("const { to, subject, body } = prepareMessage(sender, room, message)") &&
+    transport.includes('"--type", "handoff", "--chat", chat, "--subject", subject, "--body-file", "-"') &&
+    transport.includes("input: JSON.stringify(body)"),
+  "handoff-safe-transport",
+  "the shared runner must send validated JSON using a scoped chat and separate arguments",
+);
 
 const skillOwners = new Map([
   ["guide", new Set(["setup", "triage"])],
@@ -143,7 +88,7 @@ for (const [role, content] of souls) {
   const invoked = new Set([...content.matchAll(/\/orca-team-([a-z-]+)/g)].map((match) => match[1]));
   for (const action of invoked) {
     invariant(
-      allowed.has(action) || delegable.has(action),
+      allowed.has(action) || delegable.has(action) || action === "workflow-event" || action === "workflow-dispatch",
       "role-skill-authority",
       `${role} referenced unauthorized /orca-team-${action}`,
     );
@@ -197,6 +142,18 @@ for (const artifact of requiredGateArtifacts) {
   invariant(seedContract.includes(artifact), "seed-artifact", artifact);
 }
 invariant(setup.includes('"status": "complete"'), "setup-gate-value", "complete gate JSON");
+const setupManifest = JSON.parse(read("skills/orca-team-setup/setup-manifest.json"));
+invariant(
+  setupManifest.handoffProtocolVersion === protocolVersion &&
+    setup.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
+    seedContract.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
+    ["orca-team-workflow-event", "orca-team-workflow-dispatch"].every((skill) => setupManifest.requiredSkills.includes(skill)),
+  "handoff-setup-version", "setup and seed contract must opt into the current event protocol",
+);
+for (const action of skillActions.filter((name) => !["setup", "workflow-event", "workflow-dispatch"].includes(name))) {
+  invariant(skills.get(action).includes("use `/orca-team-workflow-event`"),
+    "workflow-event-dependency", `/orca-team-${action}`);
+}
 invariant(
   setup.includes('"issueTracker": "local"') && setup.includes('"issueTracker": "github"'),
   "dual-tracker-gate",
@@ -318,7 +275,7 @@ const guide = souls.get("guide");
 const architect = souls.get("architect");
 invariant(guide.includes("新需求（唯一入口）"), "unique-intake", "guide owns new requests");
 invariant(
-  architect.includes("唯一正规入口：guide 的「出方案」handoff") &&
+  architect.includes("唯一正规入口：guide 的 `design.requested` handoff") &&
     architect.includes("owner 坚持直接做，也不要开工"),
   "architect-no-owner-bypass",
   "architect must route owner requests back through guide",
@@ -380,8 +337,8 @@ invariant(dispatch.includes("--base-branch 'integrations/<slug>'"), "worktree-in
 invariant(dispatch.includes("--setup skip"), "worktree-no-hook-side-effects", "dispatch must skip repository hooks during worktree creation");
 invariant(dispatch.includes("不得传 `--agent`"), "worktree-no-agent-launch", "worktree creation must not launch an agent");
 invariant(dispatch.includes("hostId` 是 `local`"), "worktree-local-host", "managed worktrees must be validated as local");
-invariant(dispatch.includes("Orca Worktree ID：<result.worktree.id>"), "worktree-id-handoff", "dispatch must hand off the Orca worktree ID");
-invariant(dispatch.includes("Worktree路径：<result.worktree.path>"), "worktree-path-handoff", "dispatch must hand off the managed worktree path");
+invariant(dispatch.includes("`payload.worktree.id` 取 `result.worktree.id`"), "worktree-id-handoff", "dispatch must hand off the Orca worktree ID");
+invariant(dispatch.includes("`payload.worktree.path` 取 `result.worktree.path`"), "worktree-path-handoff", "dispatch must hand off the managed worktree path");
 invariant(dispatch.includes("orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json"), "worktree-managed-cleanup", "dispatch must clean up managed worktrees");
 
 const ticketSkill = skills.get("tickets");
@@ -514,13 +471,6 @@ invariant(
   "runtime seed must define the dual-axis review gate",
 );
 invariant(
-  qa.includes("Standards结论：<blocking=N；decision-required=N；non-blocking=N>") &&
-    qa.includes("Spec结论：<blocking=N；decision-required=N；non-blocking=N>") &&
-    qa.includes("Owner决策需求：<无 或 决策问题；阻塞票：<票号集合>>"),
-  "qa-review-handoff-summary",
-  "qa handoffs must carry three-class conclusions and a decision gate field",
-);
-invariant(
   reviewSkill.includes("Review模式: final-spec") &&
     reviewSkill.includes("whole integrated feature") &&
     reviewSkill.includes("cross-ticket seams"),
@@ -529,13 +479,13 @@ invariant(
 );
 invariant(
   dispatch.includes("### D. Spec 终审（图已空后必做）") &&
-    dispatch.includes("Review模式：final-spec") &&
-    dispatch.includes("Default分支：<已解析的完整默认ref>") &&
+    dispatch.includes("发送 `final-spec.requested`") &&
+    dispatch.includes("本次终审 `reviewId`") &&
     dispatch.includes("与本次终审记录完全一致") &&
     dispatch.includes("QA报告路径存在") &&
     dispatch.includes("再执行「Owner Review」") &&
     dispatch.includes("不要关闭工单，也不要先输出 `READY_TO_MERGE`") &&
-    dispatch.includes("收到 `Spec终审不通过:<slug>` 时，不关闭工单"),
+    dispatch.includes("任一轴有 `blocking` 时，不关闭工单、不进入 Owner Review"),
   "dispatch-final-review-gate",
   "dispatch must route final review before closing the feature item",
 );
@@ -544,7 +494,7 @@ invariant(
     dispatch.includes("`decision-required` 不否定当前已审 Head") &&
     dispatch.includes("--note 'decision pending: <决策问题>'") &&
     dispatch.includes("**`DECISION_REQUIRED:<slug>`**") &&
-    dispatch.includes("值为 `无` 才能进入 Owner Review") &&
+    dispatch.includes("空数组才可再执行「Owner Review」") &&
     dispatch.includes("final-spec 阶段放行后直接进入 Owner Review，不重复终审") &&
     dispatch.includes("没有明确关联本轮决策的答复不得派发任何阻塞票"),
   "decision-required-gate",
@@ -589,7 +539,7 @@ invariant(
   "dispatch must classify ambiguous owner rejections before acting",
 );
 invariant(
-  dispatch.includes("先发 `dispatch -> qa` 的 `Owner返修:<ticket-key>`") &&
+  dispatch.includes("先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`") &&
     dispatch.includes("qa 核对并递增计数后 `qa -> dev`"),
   "owner-defect-rework-route",
   "owner-approved existing-scope defects must route through qa before dev",
@@ -612,7 +562,7 @@ invariant(
 invariant(
   dispatch.includes("你不生成 `Retro候选`，也不使用 retro skill") &&
     dispatch.includes("### F. 流程复盘（owner 批准后可选）") &&
-    dispatch.includes("主题 `流程复盘:<slug>`") &&
+    dispatch.includes("发送 `retro.requested`") &&
     dispatch.includes("note 写 `retro pending`") &&
     dispatch.includes("复盘完成:<slug>") &&
     dispatch.includes("跳过复盘收尾:<slug>") &&
@@ -621,23 +571,23 @@ invariant(
   "dispatch must optionally route owner-approved retros and close only after completion or skip",
 );
 invariant(
-  qa.includes("Spec 终审（仅接受 dispatch 的 `Spec终审:<slug>`）") &&
+  qa.includes("Spec 终审（仅接受 dispatch 的 `final-spec.requested`）") &&
     qa.includes("Review模式：final-spec") &&
-    qa.includes("Spec终审通过:<slug>") &&
-    qa.includes("Spec终审不通过:<slug>") &&
+    qa.includes("发送 `final-spec.completed`") &&
+    qa.includes("有 blocking finding 时带 `defects`") &&
     qa.includes("不创建 retro issue"),
   "qa-final-review-boundary",
   "qa must own final review without creating follow-up issues",
 );
 invariant(
-  qa.includes("Spec 终审（仅接受 dispatch 的 `Spec终审:<slug>`）") &&
-  qa.includes("Owner 返修（仅接受 dispatch 的 `Owner返修:<ticket-key>`）") &&
+  qa.includes("Spec 终审（仅接受 dispatch 的 `final-spec.requested`）") &&
+  qa.includes("Owner 返修（仅接受 dispatch 的 `ticket.owner-rework-requested`）") &&
     qa.includes("owner 批准原文镜像") &&
     qa.includes("既有范围缺陷证据") &&
     qa.includes("不得递增计数") &&
-    qa.includes("`QA打回:<ticket-key>`") &&
-    qa.includes("按情况 C 回报 dispatch `票熔断:<ticket-key>`") &&
-    dispatch.includes("收到 qa 的「票熔断:<ticket-key>」"),
+    qa.includes("`ticket.rework-requested`") &&
+    qa.includes("按情况 C 回报 dispatch `ticket.circuit-broken`") &&
+    dispatch.includes("收到 qa 的「ticket.circuit-broken」"),
   "qa-owner-rework-boundary",
   "qa must verify owner-approved defects and own the authoritative rework count",
 );
@@ -853,5 +803,5 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `${requiredEdges.length} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `11 directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );

@@ -3,6 +3,8 @@ name: "orca-team-implement"
 description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.assigned` or `ticket.rework-requested`. Supply committed SHA and self-test evidence for `ticket.review-requested`.
+
 # Test-Driven Development
 
 Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`. In Orca mode, implement only the single ticket supplied by `dispatch`.

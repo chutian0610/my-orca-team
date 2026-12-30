@@ -4,6 +4,8 @@ description: "Triage local Markdown or GitHub intake issues, categorise, verify,
 disable-model-invocation: true
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Feeds `design.requested` and `research.requested`. Supply the validated intake and the local request/question, when applicable.
+
 # Triage
 
 Move intake issues through a small triage state machine in the tracker selected by setup. In local mode the only tracker is local Markdown under `.orca/intake/`; in GitHub mode it is the configured repository's GitHub Issues. Never mix modes.

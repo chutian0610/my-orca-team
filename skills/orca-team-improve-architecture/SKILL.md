@@ -4,6 +4,8 @@ description: "Scan an approved Orca repository for architectural deepening oppor
 disable-model-invocation: true
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Use the `design.requested` context where present, and provide approved work to the regular spec and ticket flow for `implementation.requested`.
+
 # Improve Codebase Architecture
 
 Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability. This skill proposes and designs; it never implements, dispatches, merges, or opens tickets without owner approval.

@@ -1,0 +1,8 @@
+{
+  "type": "final-spec.requested",
+  "from": "dispatch",
+  "to": "qa",
+  "summary": "票图完成后发起 Spec 双轴终审。携带 item、终审轮次和权威记录中的审查提交对。",
+  "required": {"itemId": "id", "reviewId": "id", "baseSha": "sha", "headSha": "sha", "baseRef": "ref", "integrationRef": "ref", "spec": "artifact"},
+  "localRequired": {"ticketsDir": "artifact"}
+}

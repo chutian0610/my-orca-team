@@ -4,7 +4,7 @@
 
 ## 1. 初始化
 
-新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，状态必须是 `"complete"`。
+新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 1`。
 
 必要产物：
 
@@ -71,7 +71,7 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 必须先用 handoff 的 integration 分支跑 `/orca-team-review` 的 Standards 和 Spec 独立 pass，再补边界测试与全量验证。最终报告必须分别包含 `## Standards` 和 `## Spec` 及各自 `blocking`、`decision-required`、`non-blocking` 计数。
 
-每段 handoff 都显式定位收件人在来源房间的会话，用 `--chat` 和 `--body-file` 发送。重复启动复用原 item 和活动票。每段 handoff 都遵循 no-ack：接收方不回复发送方，只推进下一个责任边。dispatch 的进度写入 item comment 和 owner 可见群聊输出；dev 的完成信号是 `dev -> qa`；QA 的结论是 `qa -> dispatch` 或 `qa -> dev`。
+每段 handoff 先通过 workflow-event 校验类型和 JSON 字段，再由 workflow-dispatch 用明确的收件会话发送。重复启动复用原 item、活动票和待投递事件的 ID。handoff 遵循 no-ack：接收方直接推进自己的责任边，进度记在 item comment 或向 owner 汇报。dev 提测给 qa，qa 审查后交 dispatch 或 dev。
 
 审查结果有三类；`decision-required` 是通过当前票后的独立决策门：
 
@@ -89,7 +89,7 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 票图全部 `done` 后，`dispatch` 不立即输出 `READY_TO_MERGE`，而是先发 `dispatch -> qa` 的 `Spec终审:<slug>`。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，记录 default 与 integration 的完整 Base SHA、Head SHA，在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
 
-`qa` 把终审报告写到 `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`，通过和不通过都持久化，报告路径随 handoff 回传。`dispatch` 收到后先核对报告路径存在、报告中的提交对与回传一致；`Owner决策需求` 为 `无` 才进入 owner review，否则先执行 QA 决策门。
+`qa` 把终审报告写到 `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传报告路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
 终审通过后，`dispatch` 把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两者都先按合并决策表把 `integrations/<slug>` 以 `git merge --no-ff <Head SHA>` 合入默认分支并记录 merge commit，再输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败或出现复杂冲突时保持 item open 并交 owner；dispatch 不 push、不改写历史。
 

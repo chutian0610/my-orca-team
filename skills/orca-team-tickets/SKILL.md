@@ -4,6 +4,8 @@ description: "Break an Orca spec into tracer-bullet tickets in the configured lo
 disable-model-invocation: true
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Supply the verified ticket graph and tracker fields for `implementation.requested`.
+
 # To Tickets
 
 Break a plan, spec, or conversation into a set of **tickets**: tracer-bullet vertical slices, each declaring the tickets that **block** it.

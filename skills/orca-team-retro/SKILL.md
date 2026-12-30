@@ -4,6 +4,8 @@ description: "Run the Orca Team post-delivery process retrospective: build an ev
 disable-model-invocation: true
 ---
 
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `retro.requested`. Keep the report and candidates in the current owner's conversation.
+
 # Process Retrospective
 
 Run this only after the owner has approved the delivered spec and requested a retro. The subject is the workflow that produced the result, not the code itself.
@@ -20,7 +22,7 @@ Orca mode: read `docs/agents/orca-setup.json` first. If the gate is missing or n
 ## Process
 
 1. **Validate the handoff**
-   - Require dispatch's `流程复盘:<slug>` handoff with repository path, tracker mode/records, integration branch, final-spec conclusion, owner approval evidence, rework/circuit/return records, and existing report paths.
+   - Require dispatch's `retro.requested` event with repository path, tracker mode/records, integration branch, final-spec conclusion, owner approval evidence, and report paths. Include rework/circuit/return records when they exist.
    - Do not acknowledge dispatch. Start directly.
 2. **Build the timeline**
    - Reconstruct when work entered each responsibility edge, where it waited, where it returned, and what evidence was produced.

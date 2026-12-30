@@ -1,0 +1,8 @@
+{
+  "type": "ticket.assigned",
+  "from": "dispatch",
+  "to": "dev",
+  "summary": "将当前就绪票派到已登记的 Orca worktree。",
+  "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "reworkAttempts": "rework"},
+  "optional": {"spec": "artifact"}
+}

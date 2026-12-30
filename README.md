@@ -23,7 +23,7 @@
 npm run install:orca-bots
 ```
 
-`link-skills.sh` 把 13 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
+`link-skills.sh` 把 15 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
 
 `bots/` 是运行时配置源。Orca 生成的 `bot.json`、`AGENTS.md` 和 `CLAUDE.md` 不进本仓库。
 
@@ -33,7 +33,9 @@ npm run install:orca-bots
 /orca-team-setup
 ```
 
-`guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射和完成 gate。只有 `docs/agents/orca-setup.json` 为 `"status": "complete"` 时，下游角色才能进入设计与实现流程。
+`guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射和完成 gate。跨角色交接要求 `docs/agents/orca-setup.json` 具有 `"status": "complete"` 和 `"handoffProtocolVersion": 1`。
+
+旧安装升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在进实现前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
 
 ## 运行流程
 
@@ -88,6 +90,8 @@ flowchart LR
 | [`orca-team-review`](./skills/orca-team-review/SKILL.md) | 审查 | qa 按 Standards 与 Spec 两轴审查 |
 | [`orca-team-improve-architecture`](./skills/orca-team-improve-architecture/SKILL.md) | 设计 | architect 扫描 deepening 候选并生成临时 HTML 报告 |
 | [`orca-team-retro`](./skills/orca-team-retro/SKILL.md) | 收尾 | owner 批准后的流程复盘与候选提案 |
+| [`orca-team-workflow-event`](./skills/orca-team-workflow-event/SKILL.md) | 跨角色交接 | 共用 JSON 信封、事件 ID 和逐类型字段校验 |
+| [`orca-team-workflow-dispatch`](./skills/orca-team-workflow-dispatch/SKILL.md) | 跨角色交接 | 校验路由和会话，统一通过 Orca 发送与接收 |
 
 ## 运行时产物
 
@@ -114,9 +118,9 @@ npm run check-orca
 npm run check-formal
 ```
 
-`check-formal` 直接读取 bot 的 handoff 模板和 dispatch 决策表，验证以下性质。
+`check-formal` 读取结构化事件定义、SOUL 交接入口和 dispatch 决策表，验证以下性质。
 
-- 15 种事件在 local 和 GitHub 各有一套完整模板，角色、事件名、tracker 和必填字段一致。
+- 14 种事件分别验证 local 和 GitHub 正文，检查角色、事件名、tracker 和必填字段。通过模拟 Orca CLI 验证实际发送入口。
 - 在同一仓库、同一 slug、两张就绪票的模型中，重复启动、发送失败或回执丢失后仍能按投递证据恢复。结果未知时等待核实。
 - 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。
 - GitHub 重开成功但标签修改失败时从标签步骤恢复。跨 spec 阻塞只有在原生依赖方向正确、新 spec 完成且 owner 解除后才能重新终审。
@@ -124,7 +128,7 @@ npm run check-formal
 - QA finding 按 `blocking`、`decision-required` 和 `non-blocking` 三类计数；`decision-required` 进入 18 种输入组合的持久决策门，未绑定 owner 答复不得派发阻塞票或进入 Owner Review。
 - 声明为已存在的 artifact 路径按 4 种存在性组合归一，缺失路径改写为 `无（<类别>未发生）`；owner 答复按 3 种映射归一，裸批准落到推荐项。
 
-负向回归测试在临时副本中修改合同并核对错误类型，共 46 项。真实群聊投递和 GitHub 写入另做端到端验收。
+负向回归测试在临时副本中修改合同并核对错误类型。真实群聊投递和 GitHub 写入另做端到端验收。
 
 修改 skill、bot 或合同后必须完整运行这三项检查。同步上游前，先读 [`docs/orca/upstream-overrides.md`](./docs/orca/upstream-overrides.md)；不要把上游冒号命名、远端 tracker、泛用子代理或深层 skill 目录带回本仓库。
 
@@ -134,7 +138,7 @@ npm run check-formal
 AGENTS.md                         维护者约束与保留范围
 bots/<role>/SOUL.md               七个角色的运行时源
 docs/orca/                        维护者文档，不是 skill 运行时依赖
-skills/orca-team-<action>/        13 个扁平 skill
+skills/orca-team-<action>/        15 个扁平 skill
 scripts/                          安装、链接和静态校验
 .github/workflows/check.yml       GitHub Checks
 ```

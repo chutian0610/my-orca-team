@@ -16,16 +16,18 @@ for (const dir of ["bots", "skills", "docs", "scripts"]) {
 
 const guide = "bots/guide/SOUL.md";
 const dispatch = "bots/dispatch/SOUL.md";
+const qa = "bots/qa/SOUL.md";
+const transport = "skills/orca-team-workflow-dispatch/scripts/handoff.mjs";
+const event = (type) => `skills/orca-team-workflow-event/references/events/${type}.json`;
 const cases = [
-  [guide, ' --chat "$target_chat_id"', "", "handoff-safe-transport"],
+  [transport, '"--chat", chat, ', "", "handoff-safe-transport"],
   [dispatch, "仅在零张活动票时重算 frontier", "直接重算 frontier", "dispatch-resume"],
   [dispatch, "| 等待有效批准 |", "| READY_TO_MERGE |", "owner-release-table"],
   [dispatch, "gh issue reopen", "仅编辑标签", "github-reopen"],
   [guide, "--add-blocked-by <new>", "--add-blocked-by <old>", "guide-retro-intake-authority"],
-  ["bots/qa/SOUL.md", "按情况 C 回报 dispatch `票熔断:", "按情况 C 回报 dispatch `Owner返修熔断:", "qa-owner-rework-boundary"],
-  [guide, '--body-file "$body_file"', '--body "<需求原文>"', "handoff-safe-transport"],
-  // Remove the marker from the second guide -> architect template only.
-  [guide, /(Tracker模式：github[^\n]*)回执协议：no-ack/, "$1回执协议缺失", "handoff-no-ack-marker"],
+  [qa, "按情况 C 回报 dispatch `ticket.circuit-broken`", "按情况 C 回报 dispatch `ticket.other-circuit`", "qa-owner-rework-boundary"],
+  [transport, '"--body-file", "-"', '"--body", JSON.stringify(body)', "handoff-safe-transport"],
+  [guide, "回执协议：no-ack", "回执协议缺失", "soul-no-ack-protocol"],
   ["skills/orca-team-retro/SKILL.md", /$/, "\nLegacy reference: ask-matt\n", "no-upstream-runtime"],
   ["skills/orca-team-improve-architecture/SKILL.md", "inline CSS", "Tailwind CDN", "architecture-offline"],
   [dispatch, "| 否 | * | 等待持锁者 |", "| 否 | * | 核对工单和活动票 |", "dispatch-restart-model"],
@@ -46,11 +48,10 @@ const cases = [
   [dispatch, "| OPEN | 异常 | 暂停核对 |", "| OPEN | 异常 | 交 QA |", "github-recovery-model"],
   [dispatch, "旧 intake 的 blockedBy 含新 intake", "新 intake 的 blockedBy 含旧 intake", "github-recovery-model"],
   [dispatch, "| 是 | 是 | 否 | 保持 waiting |", "| 是 | 是 | 否 | 重新终审 |", "github-recovery-model"],
-  // Remove the entire GitHub variant while preserving the local edge.
-  [guide, / *主题 `出方案:<需求名>`\s+```text\n[^\n]*Tracker模式：github[^\n]*\s+```\s+```bash\n[^\n]*\s+```/, "", "handoff-matrix"],
-  [dispatch, "Tracker模式：github | Tracker仓库：<owner>/<repo> | Item ID", "Tracker模式：github | Item ID", "handoff-field"],
-  ["bots/qa/SOUL.md", "主题 `Spec终审不通过:<slug>`", "主题 `Spec终审通过:<slug>`", "handoff-matrix"],
-  ["bots/qa/SOUL.md", "跨票检查：<证据>", "备注：<证据>", "handoff-field"],
+  [guide, "发送 `design.requested`。", "", "handoff-matrix"],
+  [event("final-spec.requested"), '"itemId": "id", ', "", "handoff-field"],
+  [qa, "发送 `final-spec.completed`。", "发送 `ticket.review-passed`。", "handoff-matrix"],
+  [event("final-spec.completed"), ', "crossTicketChecks": "text"', "", "handoff-field"],
   [dispatch, "批准后由 dispatch 执行 main 合并", "进入合并", "merge-authority"],
   [dispatch, "git merge --no-ff <Head SHA>", "git merge --ff-only <Head SHA>", "merge-authority"],
   [dispatch, "未批准时不得合并", "可按 owner 批准合并 main", "merge-authority"],
@@ -62,9 +63,9 @@ const cases = [
   [dispatch, "| 裸批准 | 当前 recommended 选项 | 先复述映射再执行 |", "| 裸批准 | 无 | 保持原阶段并复述选项 |", "reply-mapping-table"],
   [guide, /无（未发生退回）/g, ".orca/<slug>/returns.md", "ledger-conditional"],
   ["bots/qa/SOUL.md", "`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`", "`.orca/<slug>/reports/`", "qa-report-artifact"],
-  [dispatch, "QA报告：<报告路径>", "备注：<报告路径>", "handoff-field"],
+  [event("final-spec.completed"), '"report": "artifact", ', "", "handoff-field"],
   ["docs/orca/team-contract.md", ".orca/<slug>/reports/YYYY-MM-DD-final-spec.md", "", "unified-workspace-path"],
-  ["bots/qa/SOUL.md", /Owner决策需求：<无 或 决策问题；阻塞票：<票号集合>>/g, "需 owner 关注的点：<备注>", "qa-review-handoff-summary"],
+  [event("ticket.review-passed"), '"decisions": "decisions"', '"decisions": "texts"', "qa-review-handoff-summary"],
   ["bots/qa/SOUL.md", /blocking=N；decision-required=N；non-blocking=N/g, "blocking=N；decision=N；non-blocking=N", "qa-review-report-contract"],
   [dispatch, "### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）", "### 决策门（可选）", "decision-required-gate"],
   [dispatch, "| 含糊或无关 | * | * | 保持 decision pending |", "| 含糊或无关 | * | * | 消费决策并重算 frontier |", "decision-gate-table"],
@@ -76,6 +77,11 @@ const cases = [
   ["skills/orca-team-review/SKILL.md", "external-system wiring owner", "deployment-ownership", "external-wiring-review-gate"],
   ["docs/orca/team-contract.md", "setup gate `complete` 只表示配置可读", "setup gate `complete` 表示可以直接实现", "contract-setup-contract-commit-gate"],
   ["docs/orca/team-contract.md", "外部系统接线必须在票图中归属", "外部系统接线可以延后决定", "contract-external-wiring-gate"],
+  [guide, /$/, "\norca orchestration send --type handoff\n", "handoff-safe-transport"],
+  [qa, "先执行 dispatch skill 的 `accept`", "直接消费正文", "handoff-entrypoint"],
+  [event("design.requested"), '"request": "text"', '"briefPath": "artifact"', "handoff-field"],
+  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 1', '"handoffProtocolVersion": 2', "handoff-setup-version"],
+  ["skills/orca-team-implement/SKILL.md", "use `/orca-team-workflow-event`", "skip the event schema", "workflow-event-dependency"],
 ];
 
 for (const [index, [path, before, afterText, property]] of cases.entries()) {
