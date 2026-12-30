@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -255,7 +255,7 @@ test("delivery refuses drift, missing configuration and overlapping conditions",
   assert.throws(() => prepareMessage("guide", "lab", "intake", revision, message), /Run \/orca-team-setup/);
 });
 
-test("actual send entrypoint passes text as JSON stdin and supplies explicit routing args", () => {
+test("actual send entrypoint passes validated JSON by private file and cleans it up", () => {
   const body = envelope("design.requested");
   body.payload.request = "Quotes ' and \\` and $(echo never-run)\nSecond line";
   const path = join(dbRoot, "request file.json");
@@ -267,14 +267,17 @@ test("actual send entrypoint passes text as JSON stdin and supplies explicit rou
   const { body: bound } = JSON.parse(execFileSync(process.execPath,
     [runner, "prepare", "guide", "lab", workflow.config.entry, workflow.revision, path], { encoding: "utf8" }));
   writeFileSync(path, JSON.stringify(bound));
-  writeFileSync(cli, `#!${process.execPath}\nconst fs = require("node:fs");\nconsole.log(JSON.stringify({ok:true,args:process.argv.slice(2),body:JSON.parse(fs.readFileSync(0,"utf8"))}));\n`, { mode: 0o700 });
+  const marker = join(dbRoot, "body-path");
+  writeFileSync(cli, `#!${process.execPath}\nconst fs = require("node:fs");\nconst index = process.argv.indexOf("--body-file");\nconst bodyPath = process.argv[index + 1];\nconst stat = fs.statSync(bodyPath);\nif ((stat.mode & 0o077) !== 0) process.exit(2);\nfs.writeFileSync(${JSON.stringify(marker)}, bodyPath);\nconsole.log(JSON.stringify({ok:true,args:process.argv.slice(2),body:JSON.parse(fs.readFileSync(bodyPath,"utf8"))}));\n`, { mode: 0o700 });
   const args = ["send", "guide", "lab", "chat-001", path];
   const env = { ...process.env, ORCA_CLI_COMMAND: cli };
   const receipt = JSON.parse(execFileSync(process.execPath, [installedRunner, ...args], { encoding: "utf8", env }));
   assert.deepEqual(receipt.body, bound);
+  const deliveredBodyPath = readFileSync(marker, "utf8");
+  assert.equal(existsSync(deliveredBodyPath), false);
   assert.deepEqual(receipt.args, [
     "orchestration", "send", "--to", "bot:architect", "--type", "handoff", "--chat", "chat-001",
-    "--subject", "design.requested:event-42", "--body-file", "-", "--json",
+    "--subject", "design.requested:event-42", "--body-file", deliveredBodyPath, "--json",
   ]);
   const invalid = spawnSync(process.execPath, [runner, "send", "dev", ...args.slice(2)], { encoding: "utf8", env });
   assert.equal(invalid.status, 1);

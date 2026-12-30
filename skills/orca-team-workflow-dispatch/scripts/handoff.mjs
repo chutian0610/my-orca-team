@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { loadWorkflow, resolveWorkflow, workflowPath } from "./workflow.mjs";
 
@@ -65,12 +66,20 @@ function send(sender, room, chat, message) {
   need(/^[A-Za-z0-9][\w:-]*$/.test(chat ?? "") && chat !== "new", "an existing recipient chat ID is required");
   const { to, subject, body } = routeBoundMessage(sender, room, message);
   const orca = process.env.ORCA_CLI_COMMAND || (process.platform === "linux" ? "orca-ide" : "orca");
-  const stdout = execFileSync(orca, [
-    "orchestration", "send", "--to", to, "--type", "handoff", "--chat", chat, "--subject", subject, "--body-file", "-", "--json",
-  ], { input: JSON.stringify(body), encoding: "utf8", stdio: ["pipe", "pipe", "inherit"], timeout: 30000 });
-  const receipt = JSON.parse(stdout);
-  need(receipt.ok === true, "Orca did not confirm the send; reconcile delivery before retrying");
-  return receipt;
+  const tempDirectory = mkdtempSync(join(tmpdir(), "orca-handoff-"));
+  const bodyPath = join(tempDirectory, "body.json");
+  try {
+    writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o600 });
+    const stdout = execFileSync(orca, [
+      "orchestration", "send", "--to", to, "--type", "handoff", "--chat", chat,
+      "--subject", subject, "--body-file", bodyPath, "--json",
+    ], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 30000 });
+    const receipt = JSON.parse(stdout);
+    need(receipt.ok === true, "Orca did not confirm the send; reconcile delivery before retrying");
+    return receipt;
+  } finally {
+    rmSync(tempDirectory, { recursive: true, force: true });
+  }
 }
 
 function main([command, ...args]) {

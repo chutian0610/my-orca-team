@@ -65,10 +65,18 @@ const variantCount = verifyHandoffs(souls, invariant);
 const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
 invariant(
   transport.includes("const { to, subject, body } = routeBoundMessage(sender, room, message)") &&
-    transport.includes('"--type", "handoff", "--chat", chat, "--subject", subject, "--body-file", "-"') &&
-    transport.includes("input: JSON.stringify(body)"),
+    transport.includes('"--type", "handoff", "--chat", chat,') &&
+    transport.includes('"--subject", subject, "--body-file", bodyPath'),
   "handoff-safe-transport",
   "the shared runner must send validated JSON using a scoped chat and separate arguments",
+);
+invariant(
+  !transport.includes('"--body-file", "-"') &&
+    !transport.includes("input: JSON.stringify(body)") &&
+    transport.includes("writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o600 })") &&
+    transport.includes("rmSync(tempDirectory, { recursive: true, force: true })"),
+  "handoff-file-transport",
+  "the shared runner must deliver validated JSON through a private temporary file and clean it up",
 );
 
 const skillOwners = new Map([

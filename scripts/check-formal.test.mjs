@@ -22,13 +22,15 @@ const gateRunner = "skills/orca-team-workflow-gate/scripts/gate.mjs";
 const gateSkill = "skills/orca-team-workflow-gate/SKILL.md";
 const event = (type) => `skills/orca-team-workflow-event/references/events/${type}.json`;
 const cases = [
-  [transport, '"--chat", chat, ', "", "handoff-safe-transport"],
+  [transport, '"--chat", chat,', '"--chat", "chat-constant",', "handoff-safe-transport"],
   [dispatch, "仅在零张活动票时重算 frontier", "直接重算 frontier", "dispatch-resume"],
   [dispatch, "| 等待有效批准 |", "| READY_TO_MERGE |", "owner-release-table"],
   [dispatch, "gh issue reopen", "仅编辑标签", "github-reopen"],
   [guide, "--add-blocked-by <new>", "--add-blocked-by <old>", "guide-retro-intake-authority"],
   [qa, "按情况 C 回报 dispatch `ticket.circuit-broken`", "按情况 C 回报 dispatch `ticket.other-circuit`", "qa-owner-rework-boundary"],
-  [transport, '"--body-file", "-"', '"--body", JSON.stringify(body)', "handoff-safe-transport"],
+  [transport, '"--body-file", bodyPath', '"--body-file", "-"', "handoff-safe-transport"],
+  [transport, "writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o600 })", "writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o666 })", "handoff-file-transport"],
+  [transport, "rmSync(tempDirectory, { recursive: true, force: true })", "", "handoff-file-transport"],
   [guide, "回执协议：no-ack", "回执协议缺失", "soul-no-ack-protocol"],
   ["skills/orca-team-retro/SKILL.md", /$/, "\nLegacy reference: ask-matt\n", "no-upstream-runtime"],
   ["skills/orca-team-improve-architecture/SKILL.md", "inline CSS", "Tailwind CDN", "architecture-offline"],
