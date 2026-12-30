@@ -12,7 +12,7 @@ npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -
 (cd "$ORCA_TEAM_SRC" && npm run install:orca-bots -- --offer)
 ```
 
-更新时重新浅克隆后，在同一条 skills CLI 命令上加 `--force`，再重跑 bot 同步。skills 安装不会改写调用策略；浅克隆只用于复用同一份源码安装 bot 的 `SOUL.md`。
+更新时重新浅克隆后，重复运行同一条 skills CLI `add` 命令；CLI 会覆盖同名 skill，再重跑 bot 同步。skills 安装不会改写调用策略；浅克隆只用于复用同一份源码安装 bot 的 `SOUL.md`。
 
 `--offer` 会为缺失 bot 提交 `orca bot create --offer` 审批卡。owner 接受后，重跑同目录的 `npm run install:orca-bots`；脚本会备份并更新已存在 bot 的 `SOUL.md`，然后重载 Orca bots。Orca CLI 不能绕过 owner 直接创建 bot，也不能在创建参数中携带完整 `SOUL.md`。
 
