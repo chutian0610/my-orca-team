@@ -1,0 +1,39 @@
+docs/orca/team-contract.md
+  s_dcb8b4a7d59695::t_550a444d332fba 72
+scripts/check-formal.test.mjs
+  s_dcb8b4a7d59695::t_550a444d332fba 31-33
+  s_dcb8b4a7d59695::t_000c43b2979e48 25
+scripts/check-formal.mjs
+  s_dcb8b4a7d59695::t_550a444d332fba 73-79
+  s_dcb8b4a7d59695::t_a5d7c618266007 68-69
+  s_dcb8b4a7d59695::t_0d1f637aee64ba 80
+skills/orca-team-setup/orca-team.md
+  s_dcb8b4a7d59695::t_550a444d332fba 41
+scripts/workflow-protocol.test.mjs
+  s_dcb8b4a7d59695::t_1f6f4cd21620f4 3
+  s_dcb8b4a7d59695::t_550a444d332fba 258,270-271,276-277,280
+skills/orca-team-workflow-dispatch/scripts/handoff.mjs
+  s_dcb8b4a7d59695::t_550a444d332fba 2,4,69-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "26f14a3a98e73cddca57a06bac15769c56c6412d",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_000c43b2979e48": 45,
+    "t_1f6f4cd21620f4": 45,
+    "t_550a444d332fba": 45,
+    "t_a5d7c618266007": 45
+  }
+}
