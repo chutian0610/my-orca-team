@@ -63,6 +63,8 @@ for (const [role, content] of souls) {
 
 const variantCount = verifyHandoffs(souls, invariant);
 const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
+const dispatchSkill = read("skills/orca-team-workflow-dispatch/SKILL.md");
+const ticketStateRunner = read("skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs");
 invariant(
   transport.includes("const { to, subject, body } = routeBoundMessage(sender, room, message)") &&
     transport.includes('"--type", "handoff", "--chat", chat,') &&
@@ -78,7 +80,33 @@ invariant(
   "handoff-file-transport",
   "the shared runner must deliver validated JSON through a private temporary file and clean it up",
 );
-
+invariant(
+  dispatchSkill.includes("## Local ticket status bookkeeping") &&
+    dispatchSkill.includes("scripts/ticket-state.mjs") &&
+    dispatchSkill.includes("Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`.") &&
+    dispatchSkill.includes("For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`"),
+  "dispatch-local-ticket-bookkeeping",
+  "dispatch skill must define the exact local ticket status bookkeeping boundary",
+);
+invariant(
+  ticketStateRunner.includes('const allowedTransitions = new Map([') &&
+    ticketStateRunner.includes('["ready-for-agent", ["in-progress"]],') &&
+    ticketStateRunner.includes('["in-progress", ["done", "blocked"]],') &&
+    ticketStateRunner.includes('["done", ["in-progress"]],') &&
+    ticketStateRunner.includes("integrations/${slug}") &&
+    ticketStateRunner.includes('["commit", "-m", message, "--", path]') &&
+    !ticketStateRunner.includes('"push"'),
+  "ticket-state-script-boundary",
+  "ticket state runner must allow only scoped local status transitions without pushing",
+);
+invariant(
+  souls.get("dispatch").includes("local `Status` 的唯一写入通道是 `ticket-state.mjs`") &&
+    souls.get("dispatch").includes("`ready-for-agent` 提交为 `in-progress`") &&
+    souls.get("dispatch").includes("执行 `in-progress -> done`，传 `--reviewed-head <Head SHA>`") &&
+    souls.get("dispatch").includes("执行 `done -> in-progress`"),
+  "dispatch-ticket-state-soul",
+  "dispatch SOUL must route every local ticket status transition through the scoped runner",
+);
 const skillOwners = new Map([
   ["guide", new Set(["setup", "triage"])],
   ["research", new Set(["research", "prototype"])],
@@ -148,6 +176,11 @@ const requiredGateArtifacts = [
 ];
 const setup = skills.get("setup");
 const seedContract = read("skills/orca-team-setup/orca-team.md");
+invariant(
+  seedContract.includes("Local ticket status bookkeeping: when the tracker is local, `dispatch` changes only the ticket `Status:` line through `/orca-team-workflow-dispatch`'s `ticket-state` script."),
+  "seed-ticket-state-bookkeeping",
+  "runtime contract seed must define local ticket status bookkeeping",
+);
 for (const artifact of requiredGateArtifacts) {
   invariant(setup.includes(artifact), "setup-artifact", artifact);
   invariant(seedContract.includes(artifact), "seed-artifact", artifact);
@@ -484,14 +517,14 @@ invariant(
 for (const state of ticketStates) {
   invariant(dispatch.includes(state), "ticket-state-vocabulary", state);
 }
-invariant(dispatch.includes("Status` 改为 `in-progress`"), "transition-ready-to-progress", "dispatch transition");
+invariant(dispatch.includes("从 `ready-for-agent` 提交为 `in-progress`"), "transition-ready-to-progress", "dispatch transition");
 invariant(
-  dispatch.includes("Status: done") || dispatch.includes("Status` 改为 `done`"),
+  dispatch.includes("执行 `in-progress -> done`"),
   "transition-progress-to-done",
   "dispatch transition",
 );
 invariant(
-  dispatch.includes("Status: blocked") || dispatch.includes("Status` 改为 `blocked`"),
+  dispatch.includes("执行 `in-progress -> blocked`"),
   "transition-progress-to-blocked",
   "dispatch transition",
 );

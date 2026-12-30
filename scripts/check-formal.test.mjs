@@ -18,6 +18,8 @@ const guide = "bots/guide/SOUL.md";
 const dispatch = "bots/dispatch/SOUL.md";
 const qa = "bots/qa/SOUL.md";
 const transport = "skills/orca-team-workflow-dispatch/scripts/handoff.mjs";
+const dispatchSkill = "skills/orca-team-workflow-dispatch/SKILL.md";
+const ticketStateRunner = "skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs";
 const gateRunner = "skills/orca-team-workflow-gate/scripts/gate.mjs";
 const gateSkill = "skills/orca-team-workflow-gate/SKILL.md";
 const event = (type) => `skills/orca-team-workflow-event/references/events/${type}.json`;
@@ -48,6 +50,13 @@ const cases = [
   [dispatch, "`/orca-team-workflow-gate` 的 `implementation-workbench`", "手写 Git 校验", "dispatch-setup-contract-frontier-gate"],
   [gateSkill, "This skill never commits", "This skill may commit", "workflow-gate-runner-boundary"],
   [gateRunner, 'command === "setup-contract"', 'command === "display-contract"', "workflow-gate-runner-commands"],
+  [dispatch, "local `Status` 的唯一写入通道是 `ticket-state.mjs`", "manual edits are allowed", "dispatch-ticket-state-soul"],
+  [dispatch, "--reviewed-head <Head SHA>", "", "dispatch-ticket-state-soul"],
+  [dispatchSkill, "Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`.", "Any status change is allowed.", "dispatch-local-ticket-bookkeeping"],
+  [ticketStateRunner, 'const allowedTransitions = new Map([', 'const allowedStatuses = new Set([', "ticket-state-script-boundary"],
+  [dispatch, "从 `ready-for-agent` 提交为 `in-progress`", "手动改为 in-progress", "transition-ready-to-progress"],
+  [dispatch, "执行 `in-progress -> blocked`", "手动改为 blocked", "transition-progress-to-blocked"],
+  ["skills/orca-team-setup/orca-team.md", "Local ticket status bookkeeping: when the tracker is local, `dispatch` changes only the ticket `Status:` line through `/orca-team-workflow-dispatch`'s `ticket-state` script.", "", "seed-ticket-state-bookkeeping"],
   [dispatch, "## External wiring ownership", "## 外部接线", "dispatch-external-wiring-frontier-gate"],
   [dispatch, "| 是 | 否 | * | 是 | 重新终审 |", "| 是 | 否 | * | 是 | 等待有效批准 |", "owner-release-table"],
   [dispatch, "批准关联字段：item、request、base、head", "批准关联字段：item、base、head", "owner-release-table"],

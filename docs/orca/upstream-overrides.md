@@ -17,6 +17,7 @@
 | 通过自由文本向下游代理交接 | 固定角色使用共用信封和逐事件定义。workflow-event 校验字段，workflow-dispatch 统一校验发送与接收 | `skills/orca-team-workflow-event/`、`skills/orca-team-workflow-dispatch/` |
 | 角色指令内固定跨角色交接路线 | setup 安装目标仓库的 `orca-workflow.json`，workflow-dispatch 执行阶段、事件、条件和目标角色配置。事件定义只描述消息；角色 SOUL 约束授权和写入动作 | `skills/orca-team-workflow-dispatch/`、`skills/orca-team-setup/SKILL.md` |
 | 各角色重复推断 Git 前置条件 | workflow-gate 统一只读校验 setup contract、implementation workbench、review fixed point 和 merge refs；负责角色解释结果并执行唯一授权动作 | `skills/orca-team-workflow-gate/`、`bots/guide/SOUL.md`、`bots/architect/SOUL.md`、`bots/dispatch/SOUL.md`、`bots/qa/SOUL.md` |
+| local 票状态变更留在工作树，由 owner 手动收尾 | `dispatch` 用受限 `ticket-state` 脚本单行提交 `Status`；`done` 绑定已审票头，脚本不修改票面、合同或代码，不 push | `skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dispatch/SOUL.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |

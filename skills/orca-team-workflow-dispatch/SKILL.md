@@ -10,6 +10,21 @@ The target repository's `.orca/docs/orca-workflow.json` defines stages, events, 
 
 Use [scripts/handoff.mjs](scripts/handoff.mjs) from the installed dispatch skill. It loads message definitions from the sibling event skill. If either skill or the repository workflow is missing, stop and report the setup issue.
 
+## Local ticket status bookkeeping
+
+When the owning dispatch SOUL authorizes a local ticket status transition, use [scripts/ticket-state.mjs](scripts/ticket-state.mjs). It is not a general Git helper and never pushes:
+
+```bash
+node <dispatch-skill>/scripts/ticket-state.mjs commit-status \
+  --repo <repository> \
+  --slug <slug> \
+  --ticket <ticket-file-token> \
+  --from ready-for-agent \
+  --to in-progress
+```
+
+The script only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`; the script binds the commit to the reviewed merge and recognizes its own retry after a lost reply. Setup contracts, specs, ticket bodies, dependency edges, intake artifacts, ADRs, and business code still go through their normal owner or role gates.
+
 ## Workflow context
 
 - Run `node <dispatch-skill>/scripts/handoff.mjs inspect-workflow <repository>` to validate the configuration and obtain its entry stage and revision. At new intake, guide records both with the correlation ID. At a first start directly authorized by the owner, resolve the stage in this configuration from the authorized handler and the approved records, then record it with the revision.

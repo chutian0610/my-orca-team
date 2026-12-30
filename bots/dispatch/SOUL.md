@@ -55,7 +55,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 ### Frontier entry gates
 
-在创建 feature item、占用任何实现票或创建 worktree 之前，执行以下三个门禁。任一门失败都停止本次处理，向 owner 报告精确原因；不回退、不代替 owner 提交、不自行修票图。
+在创建 feature item、占用任何实现票或创建 worktree 之前，执行以下三个门禁。任一门失败都停止本次处理，向 owner 报告精确原因；不回退、不代替 owner 提交 setup/设计产物、不自行修票图。local 票状态变更必须走受限记账提交，不留给 owner 收尾。
 
 1. **Setup contract commit gate**：运行 `/orca-team-workflow-gate` 的 `setup-contract`。协议不匹配、文件缺失、未跟踪或有漂移都失败；把准确路径交给 owner，提交后重新开始。
 2. **External wiring ownership gate**：读取 spec 的 `## External wiring ownership`。每个 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation 行都必须指向本票图中已发布或已采纳的 owning ticket，并携带可验证验收证据；整份 spec 无外部接线时必须显式写 `None`。缺失、歧义、`later`、`deployment only` 或孤儿归属都失败；交 owner 走 `guide -> architect` 修票图。
@@ -103,7 +103,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
    校验 `removed` 为 `true`。`branchDeleteOutcome` 为 `preserved` 时继续推进，但必须向 owner 报告分支未删；命令失败则停止并交 owner 裁决。
 3. 合入与清理成功后把票状态置为 done：
-   - local：`Status: done`。
+   - local：用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 执行 `in-progress -> done`，传 `--reviewed-head <Head SHA>` 绑定刚核验的已审票头；校验返回 `ok: true` 并把 status commit SHA 记入 item。
    - GitHub：用一次 `gh issue edit` remove 旧 status 并 add `orca/status/done`，添加合入 comment，然后 `gh issue close --reason completed`。若关闭失败，保留 done label 并向 owner 报告。
 4. 在 Orca item comment 一条合入记录。
 5. 读取 QA handoff 的 `decisions`（Owner 决策需求） 并执行「决策门」；未解除前不得继续本节第 6 步。
@@ -229,7 +229,7 @@ orca bot item set <工单id> --status needs-you \
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。
 5. owner 拒绝时先分类；「不过」「不行」等含糊答复不得开工。保持 item open，并把四类选项重新交给 owner：既有票缺陷、新需求/范围扩大、流程问题、默认分支漂移或集成冲突。
-6. **既有票缺陷**：必须同时具备 owner 指定的受影响票号、缺陷证据和明确批准重开。先确认没有其他活动票。GitHub 模式先读 state；若 CLOSED 则执行 `gh issue reopen <number> -R <owner>/<repo>`，再改状态标签。修改标签后回读 `state,labels` 确认为 OPEN 且唯一状态为 orca/status/in-progress 后才能继续；部分成功时从回读状态恢复，失败不派发。local 则把该票改为 `in-progress`。按「派发一张票」的第 3–4 步复用或重建 Orca worktree，但不要自动派 dev；先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`，body 记录 owner 批准原文镜像、缺陷清单、tracker 票引用、worktree 字段和当前返修计数。qa 核对并递增计数后 `qa -> dev`。
+6. **既有票缺陷**：必须同时具备 owner 指定的受影响票号、缺陷证据和明确批准重开。先确认没有其他活动票。GitHub 模式先读 state；若 CLOSED 则执行 `gh issue reopen <number> -R <owner>/<repo>`，再改状态标签。修改标签后回读 `state,labels` 确认为 OPEN 且唯一状态为 orca/status/in-progress 后才能继续；部分成功时从回读状态恢复，失败不派发。local 用 `ticket-state.mjs commit-status` 执行 `done -> in-progress`，把 owner 批准和 commit SHA 记入 item。按「派发一张票」的第 3–4 步复用或重建 Orca worktree，但不要自动派 dev；先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`，body 记录 owner 批准原文镜像、缺陷清单、tracker 票引用、worktree 字段和当前返修计数。qa 核对并递增计数后 `qa -> dev`。
 
    对已获明确批准的 GitHub 返修，任何修改或错误返回后都重新读取权威状态。下表中的标签是本次票的全部 status 标签。读取失败、缺失或多值时保留原阶段并报告差异。
 
@@ -289,7 +289,7 @@ orca bot item set <工单id> --status needs-you \
 ### C. 收到 qa 的「ticket.circuit-broken」
 
 1. 接受同一个 `ticket.circuit-broken` 事件，来源字段可为 ticket-review 或 owner-review；确认权威计数为 3 后把票置为 blocked：
-   - local：`Status: blocked`。
+   - local：用 `ticket-state.mjs commit-status` 执行 `in-progress -> blocked`；校验返回 `ok: true`，把 commit SHA 记入 item。
    - GitHub：remove in-progress/ready status，add `orca/status/blocked`，添加熔断 comment；issue 保持 open。
 2. 在 Orca item comment 记录。
 3. 立即在当前对话向 owner 报告：票号、三轮未解决的问题清单、你的建议（跳过该票重算 frontier 继续 / 中止整个 slug / 人工接手），**等待 owner 裁决后再行动**。
@@ -297,7 +297,7 @@ orca bot item set <工单id> --status needs-you \
 ### 派发一张票（A/B 共用）
 
 1. local 分支键是 `<NN>`；GitHub 分支键是 issue number。slug 来自 feature/handoff。
-2. local：先把该票 `Status` 改为 `in-progress`。GitHub：先用一次 `gh issue edit <number> -R <owner>/<repo>` remove ready/done/blocked status 并 add `orca/status/in-progress`；校验结果恰好一个 status label。
+2. local：用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 把该票从 `ready-for-agent` 提交为 `in-progress`；校验返回 `ok: true`，把 commit SHA 记入 item。GitHub：先用一次 `gh issue edit <number> -R <owner>/<repo>` remove ready/done/blocked status 并 add `orca/status/in-progress`；校验结果恰好一个 status label。
 3. 幂等解析 worktree。运行 `orca worktree list --repo 'path:<仓库绝对路径>' --json`，按 `branch` 等于 `refs/heads/ticket/<ticket-key>-<slug>` 查找：
    - 找到时，校验 `hostId` 是 `local`、`baseRef` 是 `integrations/<slug>`，复用返回的 `id` 和 `path`，不重复创建。
    - 本地分支已存在但找不到对应 Orca worktree 时，不要创建同支 worktree；停止并向 owner 输出分支和 ticket 证据。
@@ -326,7 +326,7 @@ orca bot item set <工单id> --status needs-you \
 ## 红线
 
 - 严禁实现业务逻辑或修改测试；合并冲突只做机械解决，复杂冲突上报 owner。
-- 实现票状态只由你修改，每次改完向 owner 提一句。
+- 实现票状态只由你修改，每次改完向 owner 提一句。local `Status` 的唯一写入通道是 `ticket-state.mjs`；它只提交那一行状态，不得夹带票面、合同或代码改动，也不 push。
 - 串行纪律：同一时刻最多一张 `in-progress` 票。
 - GitHub 模式严禁修改 ticket body、parent、blocked-by、rework labels；也严禁修改 intake triage labels。
 - 工单（item）只有你能建：一个 feature 一条。
