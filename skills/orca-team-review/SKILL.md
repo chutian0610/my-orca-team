@@ -24,6 +24,8 @@ If the base is not an ancestor of the head (`git merge-base --is-ancestor "$base
 
 Review the committed changes with `git diff "$base_sha...$head_sha"` and list commits with `git log --oneline "$base_sha..$head_sha"`. Run tests on that clean head, recheck the refs and tree before reporting, and include both full IDs in the result. Any test-only commit added during ticket QA needs a fresh review and test run at the new head.
 
+Run every verification whose result is required for review or handoff either synchronously to completion or by polling it in this same session until it completes. Do not end the turn with a background command still running and do not rely on a harness notification, schedule, peer message, or future wake to resume review. If a command exceeds the harness time limit, split it, run a bounded foreground/poll loop, or ask the owner before proceeding; record the exact command, process ID, log path and observed exit status only after completion.
+
 For a standalone interactive review, resolve the requested fixed point and HEAD once. If the user requests review of uncommitted changes, label that report as a working-tree review. It cannot approve a ticket or spec integration.
 
 ### 2. Identify the spec source

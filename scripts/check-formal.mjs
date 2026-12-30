@@ -217,6 +217,22 @@ invariant(
   "domain skill must create .orca/docs/adr lazily",
 );
 invariant(
+  skills.get("review").includes("Run every verification whose result is required for review or handoff either synchronously to completion or by polling it in this same session until it completes.") &&
+    skills.get("review").includes("Do not end the turn with a background command still running and do not rely on a harness notification, schedule, peer message, or future wake to resume review."),
+  "review-required-verification-completion",
+  "review skill must require verification commands to finish before yielding",
+);
+invariant(
+  seedContract.includes("Verification commands required for a review or handoff must finish before the owning role ends its turn: run them synchronously or poll them in the same session until completion and record the observed exit status. Never leave required evidence on a background process and rely on a later notification, schedule, peer message, or wake to resume the workflow."),
+  "seed-required-verification-completion",
+  "runtime contract seed must require verification completion before yielding",
+);
+invariant(
+  souls.get("qa").includes("验证命令必须前台完成或在同一会话轮询到退出并记录实际结果；不得带着仍在运行的后台命令结束回合，也不得依赖后续通知/消息唤醒续跑。"),
+  "qa-required-verification-completion",
+  "qa must require verification commands to finish before yielding",
+);
+invariant(
   setup.includes("Count exact `## Agent skills` headings.") &&
     setup.includes("If more than one exists, stop before any write and ask the owner to consolidate them into exactly one canonical section; setup must not choose among them."),
   "agent-skills-duplicate-rule",

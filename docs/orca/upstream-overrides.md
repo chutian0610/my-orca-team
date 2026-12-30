@@ -23,6 +23,7 @@
 | `improve-codebase-architecture` 用子代理扫描，可借助 `codebase-design` 比较接口方案 | `architect` 在主会话直接扫描指定范围，必要时用独立工作笔记比较接口草案。候选写入离线静态 HTML 报告，选定后走 clarify/domain/spec/tickets 链 | `skills/orca-team-improve-architecture/SKILL.md` |
 | `research` 把整项调研交给后台代理 | 固定角色 `research` 在主会话分 pass 核查一手证据，并负责复核、报告与交接 | `skills/orca-team-research/SKILL.md` |
 | `grilling` 将待查环境事实交给子代理 | `architect` 在主会话直接核查需要较多探索的明确事实问题，负责 owner 问答和设计树。跨角色调研按配置交接给 `research` | `skills/orca-team-clarify/SKILL.md`、`skills/orca-team-design/SKILL.md` |
+| 长验证可放后台后结束回合，等待通知续跑 | review/handoff 必需的验证命令必须前台完成或在同一会话轮询到退出并记录结果；不得带未完成后台任务结束回合 | `skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md`、`bots/qa/SOUL.md` |
 | 机器验收可直接宣布完成 | 单票与终审只审查固定 SHA 对上的已提交内容，批准前校验完整提交对。final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
 | review finding 只有通过/失败观察 | QA finding 分为 `blocking`、`decision-required`、`non-blocking`；`decision-required` 必须进入 dispatch 持久决策门，owner 未绑定答复前阻塞受影响派发和 Owner Review | `bots/qa/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-review/SKILL.md`、`scripts/formal/dispatch.mjs` |
 | owner 批准后由调度器合并默认分支 | 合并权在批准后归 dispatch：批准后先按合并决策表执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准不合并，不 push、不改写历史。答复以选项标签为规范词，裸批准映射到推荐项并先复述映射 | `bots/dispatch/SOUL.md`、`scripts/check-formal.mjs` |

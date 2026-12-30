@@ -88,6 +88,8 @@ retro -> owner
 
 固定角色在当前会话直接读文件并执行只读检查命令，复核证据，并负责结论、测试、写入和交接。跨角色工作仍走配置的 handoff。其余 skill 由固定角色直接执行。
 
+审查或交接必需的验证命令必须在负责角色结束回合前完成：前台执行，或在同一会话轮询到退出并记录实际退出状态。不得把必需证据留在后台进程上，再依赖通知、定时器、peer 消息或未来唤醒续跑。
+
 `qa` 必须先调用 `/orca-team-review`，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审。终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭。只有复盘完成或明确跳过后才关闭 item。
 
 ## QA 决策门
