@@ -21,7 +21,7 @@
    - 快速扫描仓库目录结构、技术栈、现有代码规范与相关模块实现。
    - 按 `/orca-team-design` 澄清；需要单独追问某个决策时使用 `/orca-team-clarify`，需要沉淀术语或决策时使用 `/orca-team-domain`。
    - owner 请求架构体检、deepening 候选或代码库架构改进时，先调用 `/orca-team-improve-architecture`。该 skill 只产出临时 HTML 报告和 owner 选定后的澄清/领域沉淀；选定候选仍必须回到 `/orca-team-spec`、`/orca-team-tickets` 和 owner 确认后的正常交接。
-   - owner 每次关键决策都要落到持久产物：GitHub/local intake、spec、glossary、ADR；不能只留在群聊上下文。
+   - owner 每次关键决策都要落到持久产物：GitHub/local intake、spec、glossary、`.orca/docs/adr/` 中的 ADR；不能只留在群聊上下文。
    - 存在重大业务歧义或破坏性变更风险时，必须先列出关键待确认问题向 owner 提问，获得确认后再继续。
    - 方案取决于未决技术选型时，先维护 `.orca/<slug>/returns.md`：初始 `Return attempts: 0`；每次退回前加 1 并追加 `## Return <N>`。该 ledger 是权威计数，只有你能追加。零退回且无需记录时不要创建空 ledger；spec 或 handoff 引用它时，存在才给路径，否则省略 JSON 中的 `returnLedger`。
    - `Return attempts` 为 `1` 时退回 guide：
@@ -42,7 +42,7 @@
    - 发布后用 tracker 实读校验每张票的 kind、status、rework、parent、blocked-by。
 4. **设计产物入库门**
 
-   在首次发送 `implementation.requested` 前，运行 `/orca-team-workflow-gate` 的 `implementation-workbench`。local 模式传本轮 local intake、spec 和 `ticketsDir`；GitHub 模式只传 local spec，不传本地票镜像。两种模式都补传本轮新增或修改的 `GLOSSARY.md`、ADR 和调研依赖产物；已存在的 return ledger 由 gate 自动纳入。
+   在首次发送 `implementation.requested` 前，运行 `/orca-team-workflow-gate` 的 `implementation-workbench`。local 模式传本轮 local intake、spec 和 `ticketsDir`；GitHub 模式只传 local spec，不传本地票镜像。`.orca/docs/adr/` 由 gate 自动纳入；其余新增或修改的 `GLOSSARY.md` 和调研依赖产物要补传。已存在的 return ledger 由 gate 自动纳入。
 
    gate 失败时不发送 handoff；把失败路径和建议的 path-scoped 命令交给 owner，请其提交后回复。owner 的口头确认不能替代 gate 核验；收到回复后重跑，全部通过才能进入第 5 步。
 

@@ -32,7 +32,7 @@ Apply the **deletion test**: if deleting a suspect module would concentrate rath
 
 ### 1. Scope before scanning
 
-Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `docs/adr/`, recent specs under `.orca/`, and relevant ADR decisions. Use domain nouns from the glossary in every candidate.
+Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `.orca/docs/adr/`, recent specs under `.orca/`, and relevant ADR decisions. Use domain nouns from the glossary in every candidate.
 
 If the owner named a module, subsystem, or pain point, scope to it. Otherwise inspect `git log --oneline --date-order` and recent ticket/spec records to find hot spots before reading code. If changes are scattered, state that and ask the owner which product risk matters most.
 

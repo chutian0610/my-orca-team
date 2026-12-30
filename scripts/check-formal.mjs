@@ -164,6 +164,51 @@ invariant(
   "setup must migrate the v3 docs/agents layout into .orca/docs",
 );
 invariant(
+  setup.includes("`.orca/docs/adr/` is the only Orca-managed ADR authority. Existing `docs/adr/` is a migration source, never a live second authority.") &&
+    setup.includes("the ADR layout migration, showing `docs/adr/` -> `.orca/docs/adr/` when legacy files exist"),
+  "adr-authority",
+  "setup must define .orca/docs/adr as the single ADR authority",
+);
+invariant(
+  setup.includes("If `docs/adr/` has files and `.orca/docs/adr/` does not, move all legacy ADR files into `.orca/docs/adr/` while preserving their contents and paths below the ADR root, then remove the emptied legacy directory.") &&
+    setup.includes("If both directories contain files, stop before any write and ask the owner to consolidate them manually; setup must not merge or choose a winner."),
+  "adr-layout-migration",
+  "setup must migrate legacy ADRs without creating competing authorities",
+);
+invariant(
+  setup.includes("Create `GLOSSARY.md` lazily when a real term arrives and `.orca/docs/adr/` lazily when a real decision arrives.") &&
+    setup.includes("any `.orca/docs/adr/` files are tracked and clean, `docs/adr/` is absent, and no skill file was edited to store target-repo state"),
+  "adr-layout-verification",
+  "setup must verify the migrated ADR layout",
+);
+invariant(
+  seedContract.includes("ADRs: `.orca/docs/adr/NNNN-<slug>.md`; this is the only Orca-managed ADR authority."),
+  "seed-adr-authority",
+  "runtime contract seed must define the ADR authority",
+);
+invariant(
+  workflowGateRunner.includes('if (existsSync(join(repo, ".orca/docs/adr"))) paths.push(".orca/docs/adr");') &&
+    workflowGateRunner.includes('for (const path of [`.orca/${slug}/returns.md`, "GLOSSARY.md", ".orca/docs/adr"])'),
+  "gate-adr-authority",
+  "workflow gate must check .orca/docs/adr",
+);
+invariant(
+  workflowGateRunner.includes('failures.push(checkFailure("adr-layout", "legacy docs/adr must be migrated to .orca/docs/adr by setup", { path: "docs/adr" }));'),
+  "gate-legacy-adr-rejection",
+  "workflow gate must reject legacy docs/adr",
+);
+invariant(
+  read("skills/orca-team-domain/ADR-FORMAT.md").includes("ADRs live in `.orca/docs/adr/` and use sequential numbering") &&
+    read("skills/orca-team-domain/ADR-FORMAT.md").includes("Create the `.orca/docs/adr/` directory lazily"),
+  "domain-adr-authority",
+  "ADR format must use .orca/docs/adr",
+);
+invariant(
+  skills.get("domain").includes("If no `.orca/docs/adr/` exists, create it when the first ADR is needed."),
+  "domain-adr-layout",
+  "domain skill must create .orca/docs/adr lazily",
+);
+invariant(
   setup.includes("Count exact `## Agent skills` headings.") &&
     setup.includes("If more than one exists, stop before any write and ask the owner to consolidate them into exactly one canonical section; setup must not choose among them."),
   "agent-skills-duplicate-rule",

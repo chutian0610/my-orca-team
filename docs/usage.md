@@ -44,7 +44,7 @@ npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -
 
 在 Orca 会话里向 `guide` 提出需求。目标仓库没有 `.orca/docs/orca-setup.json`、gate 损坏或协议版本过期时，`guide` 运行 `/orca-team-setup`；其他角色遇到未完成 gate 必须退回 `guide`。
 
-setup 会写入 `.orca/docs/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。owner 提交 setup 文件后，`guide` 核对提交和工作树，再继续分诊或交接。已经使用 `docs/agents/` 的仓库会被 setup 识别为旧布局并迁移到 `.orca/docs/`。
+setup 会写入 `.orca/docs/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。owner 提交 setup 文件后，`guide` 核对提交和工作树，再继续分诊或交接。已经使用 `docs/agents/` 的仓库会被 setup 识别为旧布局并迁移到 `.orca/docs/`；ADR 统一放在 `.orca/docs/adr/`，旧 `docs/adr/` 会在 owner 批准后迁移。
 
 ## 默认流程
 

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { isAbsolute } from "node:path";
 
 const directory = new URL("../references/events/", import.meta.url);
-export const protocolVersion = 4;
+export const protocolVersion = 5;
 const envelopes = [
   "protocolVersion", "type", "eventId", "correlationId", "repo", "slug", "originRoom", "ack", "tracker", "payload",
 ];

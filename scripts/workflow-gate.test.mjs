@@ -10,7 +10,7 @@ after(() => rmSync(root, { recursive: true, force: true }));
 const runner = new URL("../skills/orca-team-workflow-gate/scripts/gate.mjs", import.meta.url).pathname;
 const setupGate = {
   status: "complete",
-  handoffProtocolVersion: 4,
+  handoffProtocolVersion: 5,
   workflowConfig: ".orca/docs/orca-workflow.json",
   issueTracker: "local",
   issueTrackerConfig: {},
@@ -76,16 +76,50 @@ test("implementation-workbench requires local ticket artifacts at HEAD", () => {
   writeFileSync(join(repo, ".orca/example/issues/01-example.md"), "ticket\n");
   commitAll(repo, "implementation workbench");
 
+  mkdirSync(join(repo, ".orca/docs/adr"), { recursive: true });
+  writeFileSync(join(repo, ".orca/docs/adr/0001-example.md"), "decision\n");
+  commitAll(repo, "adr");
   const args = ["--repo", repo, "--spec", ".orca/example/spec/example.md", "--slug", "example",
     "--tickets-dir", ".orca/example/issues", "--path", ".orca/intake/example.md"];
   const passed = gate("implementation-workbench", args);
   assert.equal(passed.status, 0);
   assert.equal(passed.output.gate, "implementation-workbench");
 
+  writeFileSync(join(repo, ".orca/docs/adr/0001-example.md"), "drifted decision\n");
+  const adrFailed = gate("implementation-workbench", args);
+  assert.equal(adrFailed.status, 1);
+  assert.ok(JSON.stringify(adrFailed.output).includes(".orca/docs/adr/0001-example.md"));
+  writeFileSync(join(repo, ".orca/docs/adr/0001-example.md"), "decision\n");
+
   writeFileSync(join(repo, ".orca/example/issues/02-example.md"), "late ticket\n");
   const failed = gate("implementation-workbench", args);
   assert.equal(failed.status, 1);
   assert.ok(JSON.stringify(failed.output).includes("02-example.md"));
+});
+
+test("workflow gates reject legacy docs/adr until setup migrates it", () => {
+  const repo = newRepo("legacy-adr");
+  mkdirSync(join(repo, ".orca/docs/adr"), { recursive: true });
+  mkdirSync(join(repo, "docs/adr"), { recursive: true });
+  writeFileSync(join(repo, ".orca/docs/adr/0001-example.md"), "new authority\n");
+  writeFileSync(join(repo, "docs/adr/0001-example.md"), "legacy authority\n");
+  commitAll(repo, "adr layouts");
+
+  const setupFailed = gate("setup-contract", ["--repo", repo]);
+  assert.equal(setupFailed.status, 1);
+  assert.equal(setupFailed.output.failures.some((failure) => failure.id === "adr-layout"), true);
+
+  mkdirSync(join(repo, ".orca/intake"), { recursive: true });
+  mkdirSync(join(repo, ".orca/example/spec"), { recursive: true });
+  writeFileSync(join(repo, ".orca/intake/example.md"), "intake\n");
+  writeFileSync(join(repo, ".orca/example/spec/example.md"), "spec\n");
+  commitAll(repo, "workbench");
+  const workbenchFailed = gate("implementation-workbench", [
+    "--repo", repo, "--spec", ".orca/example/spec/example.md", "--slug", "example",
+    "--tickets-dir", ".orca/intake",
+  ]);
+  assert.equal(workbenchFailed.status, 1);
+  assert.equal(workbenchFailed.output.failures.some((failure) => failure.id === "adr-layout"), true);
 });
 
 test("fixed-point verifies refs, HEAD, clean tree, ancestry and diff", () => {

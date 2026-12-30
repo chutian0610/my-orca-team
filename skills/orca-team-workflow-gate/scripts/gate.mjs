@@ -5,7 +5,7 @@ import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const protocolVersion = 4;
+const protocolVersion = 5;
 const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const refPattern = /^refs\/(?:heads|remotes)\/[A-Za-z0-9][A-Za-z0-9/._-]*$/;
 
@@ -176,7 +176,7 @@ function suggestedCommands(paths) {
   return commands;
 }
 
-function verifyCommittedPaths(gate, repo, paths) {
+function verifyCommittedPaths(gate, repo, paths, preliminaryFailures = []) {
   const checks = [];
   const failures = [];
   const failedPaths = [];
@@ -189,6 +189,7 @@ function verifyCommittedPaths(gate, repo, paths) {
       checks.push({ id: "committed-clean", path, ok: true });
     }
   }
+  failures.unshift(...preliminaryFailures);
   if (failures.length > 0) {
     failures.push(checkFailure("owner-commit-required", "ask the owner to commit the listed paths and rerun this gate", {
       commands: suggestedCommands([...new Set(failedPaths)].sort()),
@@ -251,9 +252,13 @@ function setupContract(args) {
   }
 
   if (existsSync(join(repo, "CLAUDE.md"))) paths.push("CLAUDE.md");
+  if (existsSync(join(repo, ".orca/docs/adr"))) paths.push(".orca/docs/adr");
+  if (existsSync(join(repo, "docs/adr"))) {
+    failures.push(checkFailure("adr-layout", "legacy docs/adr must be migrated to .orca/docs/adr by setup", { path: "docs/adr" }));
+  }
   paths.push(...options["--path"].map((path) => relativeArtifact(path, "--path")));
-  const committed = verifyCommittedPaths("setup-contract", repo, paths.sort());
-  return result(gate, [...checks, ...committed.checks], [...failures, ...committed.failures], committed.paths);
+  const committed = verifyCommittedPaths("setup-contract", repo, paths.sort(), failures);
+  return result(gate, [...checks, ...committed.checks], committed.failures, committed.paths);
 }
 
 function implementationWorkbench(args) {
@@ -282,12 +287,16 @@ function implementationWorkbench(args) {
     throw new Error("run setup-contract first; implementation-workbench requires a complete local or github setup gate");
   }
 
-  for (const path of [`.orca/${slug}/returns.md`, "GLOSSARY.md", "docs/adr"]) {
+  const failures = [];
+  if (existsSync(join(repo, "docs/adr"))) {
+    failures.push(checkFailure("adr-layout", "legacy docs/adr must be migrated to .orca/docs/adr by setup", { path: "docs/adr" }));
+  }
+  for (const path of [`.orca/${slug}/returns.md`, "GLOSSARY.md", ".orca/docs/adr"]) {
     const absolutePath = repositoryPath(repo, path);
     if (absolutePath && existsSync(absolutePath)) paths.push(path);
   }
   paths.push(...options["--path"].map((path) => relativeArtifact(path, "--path")));
-  return verifyCommittedPaths("implementation-workbench", repo, [...new Set(paths)].sort());
+  return verifyCommittedPaths("implementation-workbench", repo, [...new Set(paths)].sort(), failures);
 }
 
 function fixedPoint(args) {

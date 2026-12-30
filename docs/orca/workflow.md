@@ -4,7 +4,7 @@
 
 ## 1. 初始化
 
-新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `.orca/docs/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 4`。
+新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `.orca/docs/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 5`。
 
 必要产物：
 
@@ -35,7 +35,7 @@ Setup 已选择唯一 tracker 模式。
 
 ## 3. 澄清与调研
 
-`architect` 使用 `/orca-team-design` 作为入口；需要单独追问时用 `/orca-team-clarify`，需要沉淀术语或决策时用 `/orca-team-domain`。收到 guide 的出方案 handoff 后，architect 不回执 guide；业务和设计问题直接输出给群内 owner，owner 用 `@architect` 答复。owner 的设计确认会被沉淀到 intake、spec、domain 或 ADR。
+`architect` 使用 `/orca-team-design` 作为入口；需要单独追问时用 `/orca-team-clarify`，需要沉淀术语或决策时用 `/orca-team-domain`。收到 guide 的出方案 handoff 后，architect 不回执 guide；业务和设计问题直接输出给群内 owner，owner 用 `@architect` 答复。owner 的设计确认会被沉淀到 intake、spec、domain 或 `.orca/docs/adr/`。
 
 当正确性依赖外部事实或技术不确定性时，`guide` 可以把问题交给 `research`：
 

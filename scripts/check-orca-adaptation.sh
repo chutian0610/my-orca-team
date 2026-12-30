@@ -155,7 +155,7 @@ expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-
 actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
 [[ "$actual" == "$expected" ]] || { echo "requiredSkills mismatch: $actual" >&2; exit 1; }
 manifest="skills/orca-team-setup/setup-manifest.json"
-jq -e '.gateStatus == "complete" and .handoffProtocolVersion == 4 and (.teamRoles | length == 7)' "$manifest" >/dev/null
+jq -e '.gateStatus == "complete" and .handoffProtocolVersion == 5 and (.teamRoles | length == 7)' "$manifest" >/dev/null
 jq -e '.issueTracker == "local" and .supportedIssueTrackers == ["local", "github"] and (has("allowedIssueSources") | not)' "$manifest" >/dev/null
 
 bots='["guide","research","architect","dispatch","dev","qa","retro"]'

@@ -8,7 +8,7 @@
     ".orca/docs/orca-setup.json"
   ],
   "gateStatus": "complete",
-  "handoffProtocolVersion": 4,
+  "handoffProtocolVersion": 5,
   "issueTracker": "local",
   "supportedIssueTrackers": ["local", "github"],
   "requiredSkills": [

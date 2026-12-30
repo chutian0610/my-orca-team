@@ -21,7 +21,7 @@ Before a design or implementation workflow starts, require:
 - `.orca/docs/domain.md`
 - `.orca/docs/orca-team.md`
 - `.orca/docs/orca-workflow.json` validated by the workflow-dispatch skill
-- `.orca/docs/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 4`
+- `.orca/docs/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 5`
 - the `## Agent skills` section in `AGENTS.md`
 
 If anything is missing, stop and return to `guide`.
@@ -70,6 +70,7 @@ The issue tracker is configured by `.orca/docs/issue-tracker.md` and `.orca/docs
 
 - Spec: `.orca/<slug>/spec/YYYY-MM-DD-<slug>.md`
 - Research report: `.orca/<slug>/research/YYYY-MM-DD-<topic>.md`
+- ADRs: `.orca/docs/adr/NNNN-<slug>.md`; this is the only Orca-managed ADR authority.
 - Prototype: `.orca/<slug>/prototype/`
 - Integration branch: `integrations/<slug>`
 - Ticket worktree: one Orca-managed worktree per active ticket; only `dispatch` creates, validates, and removes it.

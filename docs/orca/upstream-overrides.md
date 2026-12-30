@@ -5,6 +5,7 @@
 | 来源行为 | Orca Team 覆盖 | 维护时检查 |
 | --- | --- | --- |
 | 运行时合同放在公开的 `docs/agents/` | setup 将六个 Orca 合同文件安装在目标仓库 `.orca/docs/`；旧 `docs/agents/` 布局只允许作为一次性迁移来源，不得双权威并存 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-workflow-gate/scripts/gate.mjs`、`skills/orca-team-workflow-dispatch/scripts/workflow.mjs` |
+| ADR 放在目标仓库 `docs/adr/`，多上下文时可分散到各 context | Orca Team 只用 `.orca/docs/adr/` 作为唯一 ADR 权威；旧 `docs/adr/` 一次性迁移，两侧都有内容时阻断并交 owner 合并；多上下文也在同一目录中声明 context scope | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/domain.md`、`skills/orca-team-domain/`、`skills/orca-team-workflow-gate/scripts/gate.mjs` |
 | setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
 | setup 直接追加或改写 `AGENTS.md` 中的 Agent skills | 重复 `## Agent skills` 标题先阻断；唯一既有标题按 owner 内容对待，必须显式批准替换或停止手工整理；完成验证要求唯一规范段 | `skills/orca-team-setup/SKILL.md` |

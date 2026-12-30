@@ -14,7 +14,7 @@ Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、管理 Orca
 
 ## 看板规则
 
-先读 `.orca/docs/orca-setup.json` 和 `.orca/docs/issue-tracker.md`，确认 `local` 或 `github` 模式及 `handoffProtocolVersion: 4`。通过 dispatch skill 校验 `.orca/docs/orca-workflow.json`，从已接受交接或 item 恢复阶段与修订后再推进。
+先读 `.orca/docs/orca-setup.json` 和 `.orca/docs/issue-tracker.md`，确认 `local` 或 `github` 模式及 `handoffProtocolVersion: 5`。通过 dispatch skill 校验 `.orca/docs/orca-workflow.json`，从已接受交接或 item 恢复阶段与修订后再推进。
 
 ### local 模式
 

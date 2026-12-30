@@ -22,11 +22,11 @@ Every result is JSON. `ok: true` means only that the requested read-only gate pa
 
 ### `setup-contract`
 
-Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, uses protocol version 3, binds `.orca/docs/orca-workflow.json`, and has `AGENTS.md`, `CLAUDE.md` when present, and the six files under `.orca/docs/` tracked at HEAD with no path-scoped working-tree drift. Add initial `.orca/` intake artifacts with repeatable `--path`. `guide` runs this before triage or an outgoing design/research handoff. `dispatch` repeats it before creating an item, claiming a ticket, or creating a worktree. `setup` also uses it after writing target-repo artifacts.
+Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, uses protocol version 5, binds `.orca/docs/orca-workflow.json`, and has `AGENTS.md`, `CLAUDE.md` when present, and the six files under `.orca/docs/` tracked at HEAD with no path-scoped working-tree drift. Also verify an existing `.orca/docs/adr/` is committed and clean, and reject legacy `docs/adr/`. Add initial `.orca/` intake artifacts with repeatable `--path`. `guide` runs this before triage or an outgoing design/research handoff. `dispatch` repeats it before creating an item, claiming a ticket, or creating a worktree. `setup` also uses it after writing target-repo artifacts.
 
 ### `implementation-workbench`
 
-Verify the durable implementation inputs are committed and clean before implementation. In local mode pass the spec and `ticketsDir`; the gate also checks `.orca/intake/`. In GitHub mode do not pass a local `tickets-dir`; the gate checks the local spec only. Both modes automatically check `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `docs/adr/` when they exist. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
+Verify the durable implementation inputs are committed and clean before implementation. In local mode pass the spec and `ticketsDir`; the gate also checks `.orca/intake/`. In GitHub mode do not pass a local `tickets-dir`; the gate checks the local spec only. Both modes automatically check `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and reject legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
 
 ### `fixed-point`
 
