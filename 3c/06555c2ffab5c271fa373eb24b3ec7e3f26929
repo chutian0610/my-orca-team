@@ -1,0 +1,22 @@
+docs/usage.md
+  s_dcb8b4a7d59695::t_3e3f8abe1364f7 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "3c06555c2ffab5c271fa373eb24b3ec7e3f26929",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3e3f8abe1364f7": 26
+  }
+}
