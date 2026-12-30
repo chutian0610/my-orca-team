@@ -26,8 +26,13 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/skills-ref"
           "$RUNNER_TEMP/skills-ref/bin/pip" install 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref'
+          mkdir -p "$RUNNER_TEMP/agent-skills"
           for skill in skills/*/; do
-            "$RUNNER_TEMP/skills-ref/bin/skills-ref" validate "$skill"
+            target="$RUNNER_TEMP/agent-skills/${skill#skills/}"
+            mkdir -p "$target"
+            cp -a "$skill." "$target"
+            sed -i '/^disable-model-invocation: true$/d' "$target/SKILL.md"
+            "$RUNNER_TEMP/skills-ref/bin/skills-ref" validate "$target"
           done
       - name: Check Orca adaptation
         run: npm run check-orca

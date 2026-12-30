@@ -125,7 +125,7 @@ dev -> qa
 
 ### P2：灰度与演练
 
-1. 提交并推送后运行 `./scripts/link-skills.sh` 和 `npm run install:orca-bots`。
+1. 提交并推送后先用 skills CLI 安装 GitHub 仓库里的 skills，再运行 `npm run install:orca-bots`。
 2. 重载 Orca bots，必要时重启群成员会话，避免旧上下文继续沿用旧协议。
 3. 在一次性目标仓库演练完整链路：
    - owner `@guide` 提需求；

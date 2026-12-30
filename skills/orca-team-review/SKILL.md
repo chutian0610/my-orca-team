@@ -1,6 +1,6 @@
 ---
 name: "orca-team-review"
-description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the ticket/spec?). Runs both passes sequentially in the qa context. Use when qa receives a ticket or final-spec review."
+description: "Review one Orca ticket or the completed spec integration along two axes: Standards (does the code follow the repo's standards?) and Spec (does it match the ticket/spec?). Assign each axis to a separate native subagent and verify both reports in qa. Use for ticket or final-spec review."
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.review-requested`, `ticket.owner-rework-requested`, or `final-spec.requested`. Supply the required dual-axis evidence and outcome fields for the role's review result.
@@ -10,11 +10,9 @@ Two-axis review of the changes since an explicit fixed point:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Run the two axes as separate passes, but keep them in the current `qa` context. Do not spawn generic subagents.
-
 Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"status": "complete"`, stop and tell the user to run `/orca-team-setup`.
 
-`docs/agents/orca-team.md` is authoritative: `qa` owns ticket review and final-spec review, but never changes ticket status or merges. In `final-spec` mode, the subject is the whole integrated feature, not one ticket.
+`docs/agents/orca-team.md` is authoritative. Follow its **In-role native subagents** rules. `qa` owns ticket review and final-spec review. The scope in `final-spec` mode is the whole integrated feature.
 
 ## Process
 
@@ -64,7 +62,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Run both review passes
 
-Perform the reviews as sequential passes in the current context. Finish and save the Standards report before starting the Spec pass. Keep their findings separate and do not let one pass influence the other's conclusions. Do not collapse the axes into a single acceptance, browser, implementation-quality, or test summary.
+Launch one read-only native subagent per axis in a fresh context. When step 2 establishes that no spec is available, launch only Standards and record the skipped Spec pass. Start both before waiting when the harness supports concurrent launches. Give each the same repository and worktree, full Base SHA and Head SHA, and diff command, along with only its own brief and sources. Supply the committed diff and commit list from step 1 if the subagent cannot run read-only Git commands. Ask each to return its reviewed commit pair, coverage and findings with file/line evidence. Keep the briefs and results separate so either pass can reach its own conclusion. Do not collapse the axes into a single acceptance, browser, implementation-quality, or test summary.
+
+If the contract does not permit delegation, the native tool is unavailable, or a subagent fails or returns incomplete evidence, `qa` performs the affected axis directly in a separate pass on the same commit pair. A failed or missing report never counts as an empty findings list. If the worktree or refs drift, invalidate the evidence and follow the fixed-point checks in step 1.
 
 **Standards pass** should include:
 
@@ -79,11 +79,9 @@ Perform the reviews as sequential passes in the current context. Finish and save
 - In ticket mode: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding."
 - In final-spec mode, additionally compare every acceptance criterion in the whole feature spec, then check cross-ticket seams: shared data contracts, state transitions, navigation, persistence, feature interactions, accumulated regressions, external wiring ownership, and behavior that passes one ticket but breaks another.
 
-If the spec is missing, skip the Spec pass and note this in the final report.
-
 ### 5. Aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Each heading must state its finding count, even when that count is `0`. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_). A review is invalid without both headings and both counts.
+`qa` verifies the commit pair, coverage and cited evidence and owns the final findings and outcome. Present the verified results under `## Standards` and `## Spec` headings. Each heading must state its finding count, even when that count is `0`. Do **not** merge or rerank findings across axes (see _Why two axes_). A review is invalid without both headings and both counts.
 
 Classify every finding as one of `blocking`, `decision-required`, or `non-blocking`:
 

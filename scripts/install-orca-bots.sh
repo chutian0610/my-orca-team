@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+offer=false
+for argument in "$@"; do
+  [[ "$argument" == "--offer" ]] || { echo "usage: install-orca-bots.sh [--offer]" >&2; exit 2; }
+  offer=true
+done
+
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$REPO/bots/manifest.json"
 BOTS_HOME="${ORCA_BOTS_HOME:-$HOME/.orca/bots}"
@@ -22,11 +28,16 @@ while IFS=$'\t' read -r role agent purpose soul_relative; do
 
   target="$BOTS_HOME/$role/SOUL.md"
   if [[ ! -f "$target" ]]; then
-    cat <<EOF
-missing: $role
+    echo "missing: $role"
+    if [[ "$offer" == true ]]; then
+      command -v orca >/dev/null || { echo "orca CLI is required for --offer" >&2; exit 1; }
+      orca bot create --offer --name "$role" --agent "$agent" --purpose "$purpose"
+    else
+      cat <<EOF
   orca bot create --offer --name "$role" --agent "$agent" --purpose "$purpose"
   owner 接受后重新运行本脚本，把仓库版 SOUL.md 安装进去。
 EOF
+    fi
     proposals=$((proposals + 1))
     continue
   fi
@@ -46,7 +57,9 @@ EOF
   updated=$((updated + 1))
 done < <(jq -r '.bots[] | [.role, .agent, .purpose, .soul] | @tsv' "$MANIFEST")
 
-if (( proposals > 0 )); then
+if (( proposals > 0 )) && [[ "$offer" == true ]]; then
+  echo "已提交 $proposals 个 bot 创建提案；owner 接受后重跑本脚本同步 SOUL.md。" >&2
+elif (( proposals > 0 )); then
   echo "需要 owner 批准创建 $proposals 个缺失 bot；创建后重跑本脚本。" >&2
 fi
 if (( updated > 0 )); then

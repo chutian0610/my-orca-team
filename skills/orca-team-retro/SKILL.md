@@ -1,8 +1,9 @@
 ---
 name: "orca-team-retro"
 description: "Run the Orca Team post-delivery process retrospective: build an evidence-backed timeline, propose at most three workflow improvements, and persist them without creating issues. Use when retro receives dispatch's 流程复盘 handoff."
+disable-model-invocation: true
 metadata:
-  orca-team-invocation: "manual"
+  opencode/autoinvoke: "false"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `retro.requested`. Keep the report and candidates in the current owner's conversation.

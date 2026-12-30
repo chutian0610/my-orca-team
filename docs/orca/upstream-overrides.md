@@ -1,24 +1,26 @@
-# 上游同步覆盖点
+# Orca 适配规则
 
-基线：`mattpocock/skills` commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`。
+这份文件记录当前约束的来源，便于判断某个上游式默认行为是否已被有意替换。
 
-| 上游行为 | Orca Team 覆盖 | 同步时检查 |
+| 来源行为 | Orca Team 覆盖 | 维护时检查 |
 | --- | --- | --- |
 | setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
 | setup 完成后可继续受理需求 | guide 在分诊和交接前核对 setup 文件是否已提交。待提交时列出路径，请 owner 提交后恢复原需求 | `bots/guide/SOUL.md`、`skills/orca-team-setup/SKILL.md` |
-| skill 源文件内含平台调用配置 | 源技能用标准 `metadata.orca-team-invocation` 声明显式调用。安装时为 Codex 生成 `agents/openai.yaml`，为 Claude Code 生成带 `disable-model-invocation` 的入口文件 | `skills/*/SKILL.md`、`scripts/link-skills.mjs` |
+| 手动 skill 平台策略分散在执行器字段 | 源技能直接带 `disable-model-invocation: true`、`metadata.opencode/autoinvoke: "false"` 和 `agents/openai.yaml`；skills CLI 原样安装，不做安装后改写。skills-ref 校验前临时剥离 Claude 扩展字段 | `skills/*/SKILL.md`、`skills/*/agents/openai.yaml`、`.github/workflows/check.yml` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |
 | GitHub/GitLab 可作为 tracker 或 issue source | 仅支持 owner 显式选择的 `local` 或 GitHub 双模式；GitHub 只用 configured repo、固定 Orca labels 和 native relationships，不支持 GitLab/通用 source | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-github.md`、`skills/orca-team-triage/SKILL.md` |
-| 单代理可以调用其他 skill 或生成泛用子代理 | 固定七角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
+| `code-review` 并行运行 Standards 和 Spec 子代理 | 固定角色 `qa` 先核对同一完整提交对，再委托两个独立的只读原生子代理，负责复核、测试和双轴结论 | `bots/qa/SOUL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
 | 通过自由文本向下游代理交接 | 固定角色使用共用信封和逐事件定义。workflow-event 校验字段，workflow-dispatch 统一校验发送与接收 | `skills/orca-team-workflow-event/`、`skills/orca-team-workflow-dispatch/` |
 | 角色指令内固定跨角色交接路线 | setup 安装目标仓库的 `orca-workflow.json`，workflow-dispatch 执行阶段、事件、条件和目标角色配置。事件定义只描述消息；角色 SOUL 约束授权和写入动作 | `skills/orca-team-workflow-dispatch/`、`skills/orca-team-setup/SKILL.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |
-| `improve-codebase-architecture` 直接扫描并可进入临时子代理 | 改名为 `orca-team-improve-architecture`，归 architect；禁用泛用子代理，候选只入离线静态 HTML 报告，使用内联样式和本地绘图，选定后走 clarify/domain/spec/tickets 正常链 | `bots/architect/SOUL.md`、`skills/orca-team-improve-architecture/SKILL.md` |
+| `improve-codebase-architecture` 用子代理扫描，可借助 `codebase-design` 比较接口方案 | `architect` 委托指定范围的只读扫描，必要时在同一 skill 内比较子代理的独立接口草案。候选写入离线静态 HTML 报告，选定后走 clarify/domain/spec/tickets 链 | `skills/orca-team-improve-architecture/SKILL.md` |
+| `research` 把整项调研交给后台代理 | 固定角色 `research` 委托可并行核查的一手证据，并负责复核、报告与交接 | `skills/orca-team-research/SKILL.md` |
+| `grilling` 将待查环境事实交给子代理 | `architect` 只委托需要较多探索的明确事实问题，负责 owner 问答和设计树。跨角色调研按配置交接给 `research` | `skills/orca-team-clarify/SKILL.md`、`skills/orca-team-design/SKILL.md` |
 | 机器验收可直接宣布完成 | 单票与终审只审查固定 SHA 对上的已提交内容，批准前校验完整提交对。final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
 | review finding 只有通过/失败观察 | QA finding 分为 `blocking`、`decision-required`、`non-blocking`；`decision-required` 必须进入 dispatch 持久决策门，owner 未绑定答复前阻塞受影响派发和 Owner Review | `bots/qa/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-review/SKILL.md`、`scripts/formal/dispatch.mjs` |
 | owner 批准后由调度器合并默认分支 | 合并权在批准后归 dispatch：批准后先按合并决策表执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准不合并，不 push、不改写历史。答复以选项标签为规范词，裸批准映射到推荐项并先复述映射 | `bots/dispatch/SOUL.md`、`scripts/check-formal.mjs` |
 
-同步时不要复制上游目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。
+维护时不要复制其他技能仓库的目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

@@ -4,7 +4,15 @@ import { fileURLToPath } from "node:url";
 import { isMap, parseDocument } from "yaml";
 
 const skillsRoot = fileURLToPath(new URL("../skills/", import.meta.url));
-const allowedFields = new Set(["name", "description", "license", "compatibility", "metadata", "allowed-tools"]);
+const allowedFields = new Set([
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "disable-model-invocation",
+  "allowed-tools",
+  "metadata",
+]);
 
 export function skillFolders() {
   return readdirSync(skillsRoot, { withFileTypes: true })
@@ -48,17 +56,21 @@ export function parseSkill(source, directoryName) {
   }
 
   const metadata = fields.get("metadata");
-  const invocation = metadata instanceof Map ? metadata.get("orca-team-invocation") : undefined;
+  const claudeInvocation = fields.get("disable-model-invocation");
+  const invocation = metadata instanceof Map ? metadata.get("opencode/autoinvoke") : undefined;
   if (fields.has("metadata") && (!(metadata instanceof Map)
     || [...metadata].some(([key, value]) => typeof key !== "string" || typeof value !== "string"))) {
     errors.push("metadata must map strings to strings");
   }
-  if (invocation !== undefined && invocation !== "manual") {
-    errors.push('metadata.orca-team-invocation must be "manual" when provided');
+  if (invocation !== undefined && invocation !== "false") {
+    errors.push('metadata.opencode/autoinvoke must be "false" when provided');
+  }
+  if (claudeInvocation !== undefined && claudeInvocation !== true) {
+    errors.push("disable-model-invocation must be true when provided");
   }
 
   if (errors.length > 0) throw new Error(errors.join("\n"));
-  return { name, manual: invocation === "manual" };
+  return { name, manual: claudeInvocation === true && invocation === "false" };
 }
 
 export function readSkill(folder) {

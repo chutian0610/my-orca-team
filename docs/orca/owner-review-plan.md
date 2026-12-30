@@ -136,7 +136,7 @@ npm run check-frontmatter && npm run check-orca && npm run check-formal
 
 ### P3：安装与灰度
 
-1. 运行 `./scripts/link-skills.sh`。
+1. 运行 `npx skills@latest add "$ORCA_TEAM_REPO" -g -s '*' -a codex opencode claude-code -y`。
 2. 运行 `npm run install:orca-bots`。
 3. 重载 Orca bots。
 4. 在可丢弃仓库里演练：

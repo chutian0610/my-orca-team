@@ -1,8 +1,9 @@
 ---
 name: "orca-team-spec"
 description: "Synthesize design decisions and codebase context into an Orca spec under .orca/<slug>/spec/. Use when architect has clarified the request and can draft the technical spec."
+disable-model-invocation: true
 metadata:
-  orca-team-invocation: "manual"
+  opencode/autoinvoke: "false"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Produce the recorded spec path for `implementation.requested` after owner confirmation.

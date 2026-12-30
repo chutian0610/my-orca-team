@@ -25,7 +25,7 @@ for file in \
   skills/orca-team-setup/orca-team.md \
   skills/orca-team-setup/setup-manifest.json \
   scripts/install-orca-bots.sh \
-  scripts/link-skills.sh; do
+  docs/usage.md; do
   [[ -s "$file" ]] || { echo "missing Orca artifact: $file" >&2; exit 1; }
 done
 
@@ -57,10 +57,35 @@ for skill in "${skills[@]}"; do
 done
 
 setup="skills/orca-team-setup/SKILL.md"
-base='688f28b1fffc493a91d0d92f4a41ec1a8a853194'
-for file in AGENTS.md README.md docs/orca/upstream-overrides.md "$setup"; do
-  rg -q "$base" "$file" || { echo "missing upstream base in $file" >&2; exit 1; }
+manual_skills=(setup triage design spec tickets improve-architecture retro)
+for skill in "${manual_skills[@]}"; do
+  file="skills/orca-team-$skill/SKILL.md"
+  config="skills/orca-team-$skill/agents/openai.yaml"
+  rg -q '^disable-model-invocation: true$' "$file" || {
+    echo "manual skill has no Claude Code invocation guard: $file" >&2
+    exit 1
+  }
+  rg -q '^  opencode/autoinvoke: "false"$' "$file" || {
+    echo "manual skill is model-invoked: $file" >&2
+    exit 1
+  }
+  rg -q '^  allow_implicit_invocation: false$' "$config" || {
+    echo "manual skill has no Codex implicit-invocation guard: $config" >&2
+    exit 1
+  }
 done
+
+openai_configs=$(find skills -path '*/agents/openai.yaml' -type f | wc -l | tr -d ' ')
+[[ "$openai_configs" == "7" ]] || {
+  echo "expected 7 manual skill Codex configs, found $openai_configs" >&2
+  exit 1
+}
+
+claude_flags=$(rg -l '^disable-model-invocation: true$' skills --glob 'SKILL.md' | wc -l | tr -d ' ')
+[[ "$claude_flags" == "7" ]] || {
+  echo "expected 7 manual skill Claude flags, found $claude_flags" >&2
+  exit 1
+}
 
 rg -q 'triage-labels\.md` is mandatory' "$setup" || {
   echo 'setup no longer makes triage labels mandatory' >&2
@@ -111,14 +136,15 @@ for skill in spec tickets implement review; do
   }
 done
 
-rg -q 'Orca exception' skills/orca-team-clarify/SKILL.md || {
-  echo 'clarify lacks the Orca subagent guard' >&2
-  exit 1
-}
-if rg -qi 'parallel sub-?agents' skills/orca-team-review/SKILL.md; then
-  echo 'review still promises parallel generic subagents' >&2
-  exit 1
-fi
+for skill in review improve-architecture research clarify; do
+  file="skills/orca-team-$skill/SKILL.md"
+  rg -q 'In-role native subagents' "$file" && rg -q 'read-only native subagent' "$file" || {
+    echo "missing contract-bound native subagent instructions in $file" >&2
+    exit 1
+  }
+done
+
+node scripts/check-skill-seal.mjs
 
 expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-improve-architecture","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-retro","orca-team-research","orca-team-prototype","orca-team-workflow-event","orca-team-workflow-dispatch"]'
 actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
@@ -146,9 +172,4 @@ if find skills -mindepth 3 -name SKILL.md -print0 | grep -z .; then
   echo 'nested skill file is not allowed' >&2
   exit 1
 fi
-if find skills -path '*/agents/openai.yaml' -print0 | grep -z .; then
-  echo 'OpenAI-specific skill metadata is not allowed' >&2
-  exit 1
-fi
-
 echo 'Orca adaptation checks passed.'

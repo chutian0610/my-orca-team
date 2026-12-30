@@ -1,8 +1,9 @@
 ---
 name: "orca-team-tickets"
 description: "Break an Orca spec into vertical-slice tickets with blocking dependencies in the configured local Markdown or GitHub tracker. Use when architect is drafting the ticket graph for owner confirmation and dispatch."
+disable-model-invocation: true
 metadata:
-  orca-team-invocation: "manual"
+  opencode/autoinvoke: "false"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Supply the verified ticket graph and tracker fields for `implementation.requested`.

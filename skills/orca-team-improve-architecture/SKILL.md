@@ -1,8 +1,9 @@
 ---
 name: "orca-team-improve-architecture"
 description: "Scan an approved Orca repository for architectural deepening opportunities, present a visual temporary HTML report, then grill the owner-selected candidate into a normal spec/ticket flow. Use when architect receives an architecture-improvement request through guide."
+disable-model-invocation: true
 metadata:
-  orca-team-invocation: "manual"
+  opencode/autoinvoke: "false"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Use the `design.requested` context where present, and provide approved work to the regular spec and ticket flow for `implementation.requested`.
@@ -35,7 +36,9 @@ Read `GLOSSARY.md` (and `GLOSSARY-MAP.md` for multiple contexts), `docs/adr/`, r
 
 If the owner named a module, subsystem, or pain point, scope to it. Otherwise inspect `git log --oneline --date-order` and recent ticket/spec records to find hot spots before reading code. If changes are scattered, state that and ask the owner which product risk matters most.
 
-Do not spawn subagents. `architect` explores directly in its own context. Read enough of the affected call paths to test each candidate; do not inventory the whole repository.
+Apply the **In-role native subagents** rules in `docs/agents/orca-team.md`. After scoping, launch a read-only native subagent to trace the affected call paths. If the scope has independent modules or call paths, assign each a distinct slice and run those scans concurrently when available. Give each subagent the relevant glossary terms, ADRs and pain point. Ask for file/line evidence, concrete callers, the friction they encounter and the test surface. Keep the scan within the approved scope.
+
+`architect` verifies the evidence, evaluates candidates across module boundaries and writes the report. If the contract or harness does not allow delegation, or a scan fails or leaves gaps, `architect` inspects the affected paths directly.
 
 Look especially for:
 
@@ -70,8 +73,9 @@ Do not include interfaces, file edits, or implementation plans yet. End with one
 After the owner selects one candidate:
 
 1. Call `/orca-team-clarify` to stress-test constraints, callers, failure modes, migration risk, and the desired deepened interface.
-2. Call `/orca-team-domain` as terms crystallize: update `GLOSSARY.md` lazily and offer an ADR only for a hard-to-reverse, surprising, real trade-off. If the owner rejects the candidate for a load-bearing reason, offer to record that reason as an ADR so future scans do not re-propose it.
-3. Call `/orca-team-spec` only after the owner confirms the deepening direction.
-4. Call `/orca-team-tickets` and follow the normal ticket publication and `architect -> dispatch` approval flow.
+2. If distinct interface approaches need comparison, ask read-only native subagents to sketch different options against the same confirmed constraints. Compare the sketches for depth, locality and seam placement in the owner discussion. `architect` develops the options directly if delegation is unavailable.
+3. Call `/orca-team-domain` as terms crystallize: update `GLOSSARY.md` lazily and offer an ADR only for a hard-to-reverse, surprising, real trade-off. If the owner rejects the candidate for a load-bearing reason, offer to record that reason as an ADR so future scans do not re-propose it.
+4. Call `/orca-team-spec` only after the owner confirms the deepening direction.
+5. Call `/orca-team-tickets` and follow the normal ticket publication and `architect -> dispatch` approval flow.
 
 Never proceed from a candidate report to implementation or ticket creation without an explicit owner decision. New product scope discovered during scanning must return through `guide`.

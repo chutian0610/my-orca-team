@@ -6,7 +6,7 @@ import { loadWorkflow, resolveWorkflow, workflowPath } from "./workflow.mjs";
 
 const protocolPath = new URL("../../orca-team-workflow-event/scripts/protocol.mjs", import.meta.url);
 const protocol = existsSync(protocolPath) ? await import(protocolPath) : null;
-const missingProtocol = "Install orca-team-workflow-event beside orca-team-workflow-dispatch (use scripts/link-skills.sh for the full bundle).";
+const missingProtocol = "Install orca-team-workflow-event beside orca-team-workflow-dispatch (the full Orca Team bundle includes both).";
 
 function need(condition, message) {
   if (!condition) throw new Error(message);

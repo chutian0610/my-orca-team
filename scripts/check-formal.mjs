@@ -460,10 +460,12 @@ invariant(
   "review must derive the Orca fixed point from the handoff",
 );
 invariant(
-  reviewSkill.includes("Finish and save the Standards report before starting the Spec pass") &&
+  reviewSkill.includes("Launch one read-only native subagent per axis in a fresh context") &&
+    reviewSkill.includes("the same repository and worktree, full Base SHA and Head SHA") &&
+    reviewSkill.includes("A failed or missing report never counts as an empty findings list") &&
     reviewSkill.includes("Do not collapse the axes"),
-  "review-sequential-axes",
-  "review must run two sequential, non-merged passes",
+  "review-independent-axes",
+  "review must delegate independent axes on the same commit pair and complete both passes",
 );
 invariant(
   reviewSkill.includes("under `## Standards` and `## Spec` headings") &&
@@ -492,6 +494,16 @@ invariant(
     seedContract.includes("separate `## Standards` and `## Spec` headings"),
   "seed-dual-axis-review",
   "runtime seed must define the dual-axis review gate",
+);
+const nativeSubagentRules = seedContract.split("## In-role native subagents\n")[1] ?? "";
+invariant(
+  JSON.stringify([...nativeSubagentRules.matchAll(/^- `orca-team-([a-z-]+)`:/gm)].map((match) => match[1])) ===
+    JSON.stringify(["review", "improve-architecture", "research", "clarify"]) &&
+    nativeSubagentRules.includes("A subagent's scope is read-only inspection and a reply to its parent") &&
+    nativeSubagentRules.includes("The owning bot verifies the evidence and owns decisions, tests, writes and handoffs") &&
+    nativeSubagentRules.includes("the owning bot completes the affected work directly"),
+  "seed-native-subagent-boundary",
+  "runtime seed must scope native delegation to the four read-only skill uses and keep authority with the parent",
 );
 invariant(
   reviewSkill.includes("Review模式: final-spec") &&
@@ -630,7 +642,7 @@ const improveArchitectureSkill = skills.get("improve-architecture");
 invariant(
   improveArchitectureSkill.includes("docs/agents/orca-setup.json") &&
     improveArchitectureSkill.includes("deepening opportunities") &&
-    improveArchitectureSkill.includes("Do not spawn subagents") &&
+    improveArchitectureSkill.includes("launch a read-only native subagent to trace the affected call paths") &&
     improveArchitectureSkill.includes("`/orca-team-spec`") &&
     improveArchitectureSkill.includes("`/orca-team-tickets`") &&
     improveArchitectureSkill.includes("never implements, dispatches, merges, or opens tickets without owner approval") &&
@@ -741,7 +753,6 @@ const forbiddenRuntimePatterns = [
   "~/.agents/skills",
   "setup-matt-pocock-skills",
   "ask-matt",
-  "parallel sub-agents",
 ];
 for (const [path, content] of [...souls, ...skills]) {
   for (const pattern of forbiddenRuntimePatterns) {

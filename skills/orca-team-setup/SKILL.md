@@ -1,8 +1,9 @@
 ---
 name: "orca-team-setup"
 description: "Set up or upgrade an Orca Team repository with a local Markdown or GitHub tracker, mandatory triage labels, domain docs, and a verified setup gate. Use when guide needs to initialize, repair, or upgrade the setup gate."
+disable-model-invocation: true
 metadata:
-  orca-team-invocation: "manual"
+  opencode/autoinvoke: "false"
 ---
 
 # Setup Orca-Adapted Skills
@@ -11,7 +12,7 @@ Prepare one repository for the Orca Team workflow. This is a prompt-driven setup
 
 Resolve the target repository's absolute path before doing anything. If the invocation does not name it and the current working directory is not the target, ask the owner. All target-repo paths below are relative to that root.
 
-This skill is self-contained at runtime. `docs/orca/team-contract.md` in the skill source repository is a maintainer-facing copy, not a runtime dependency. The runtime contract is [orca-team.md](./orca-team.md); setup writes it into the target repository.
+This skill is self-contained at runtime. The maintainer-facing team contract is not part of this bundle and is not a runtime dependency. The runtime contract is [orca-team.md](./orca-team.md); setup writes it into the target repository.
 
 ## Hard rules
 
@@ -36,7 +37,7 @@ Read the repository before asking anything:
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
 
-When upgrading an existing complete gate, show the owner the protocol update and retain the previously selected tracker unless they explicitly authorize a change. Confirm old pending handoffs and approvals have been reconciled before enabling the new protocol. Preserve the domain docs, tracker configuration and issue records. Preserve an existing valid repository workflow unless the owner approves a change.
+When refreshing an existing complete gate, show the owner the contract changes and retain the previously selected tracker unless they explicitly authorize a change. If the handoff protocol version changes, confirm old pending handoffs and approvals have been reconciled before enabling the new protocol. Preserve the domain docs, tracker configuration and issue records. Preserve an existing valid repository workflow unless the owner approves a change.
 
 ## 2. Choose exactly one tracker mode
 
@@ -131,7 +132,6 @@ After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mj
   "status": "complete",
   "handoffProtocolVersion": 2,
   "workflowConfig": "docs/agents/orca-workflow.json",
-  "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "local",
   "issueTrackerConfig": {},
   "domainDocs": "single-context",
@@ -147,7 +147,6 @@ After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mj
   "status": "complete",
   "handoffProtocolVersion": 2,
   "workflowConfig": "docs/agents/orca-workflow.json",
-  "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "github",
   "issueTrackerConfig": {
     "provider": "gh-cli",
