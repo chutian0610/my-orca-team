@@ -1,0 +1,28 @@
+scripts/check-formal.mjs
+  s_dcb8b4a7d59695::t_4fe7ab816975d7 166-192
+scripts/check-formal.test.mjs
+  s_dcb8b4a7d59695::t_4fe7ab816975d7 91-95
+skills/orca-team-setup/SKILL.md
+  s_dcb8b4a7d59695::t_4fe7ab816975d7 41-42,98,184
+docs/orca/upstream-overrides.md
+  s_dcb8b4a7d59695::t_4fe7ab816975d7 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "408f592479f5d8acfdc7be84f0d78db10a1d60a7",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4fe7ab816975d7": 41
+  }
+}
