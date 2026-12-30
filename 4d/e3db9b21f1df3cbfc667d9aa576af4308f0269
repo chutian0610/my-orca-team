@@ -1,0 +1,191 @@
+scripts/check-formal.test.mjs
+  s_ffe6ac54ba6ce1::t_942f0a9ff920e6 19-21,23,28-30,51-54,66,68,80-84
+README.md
+  s_ffe6ac54ba6ce1::t_65ba2065557637 26,36-38,93-94,121,123,131,141
+skills/orca-team-workflow-event/scripts/message.mjs
+  s_ffe6ac54ba6ce1::t_e98c10a2a01ee0 1-20
+skills/orca-team-improve-architecture/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+skills/orca-team-workflow-event/references/events/research.completed.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-8
+skills/orca-team-workflow-event/references/envelope.md
+  s_ffe6ac54ba6ce1::t_76e104e5da9986 38
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 49
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 1-37,39-48,50-52
+skills/orca-team-workflow-dispatch/scripts/handoff.mjs
+  s_ffe6ac54ba6ce1::t_e98c10a2a01ee0 1,3-33,35-38,40-65,67-73
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 2,66
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 34,39
+skills/orca-team-review/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 35-36
+skills/orca-team-domain/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+skills/orca-team-retro/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 25
+skills/orca-team-workflow-event/references/events/retro.requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-8
+bots/retro/SOUL.md
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 7-8,17,21,39
+bots/research/SOUL.md
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 5,17,30
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 39,45
+skills/orca-team-workflow-event/references/events/design.requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-9
+skills/orca-team-prototype/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+scripts/check-orca-adaptation.sh
+  s_ffe6ac54ba6ce1::t_72129d7a520280 46-47,123,127
+skills/orca-team-research/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+skills/orca-team-setup/SKILL.md
+  s_ffe6ac54ba6ce1::t_72129d7a520280 33,38-39,129,136,144,155,169
+bots/guide/SOUL.md
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 7,20-21,29,32,36,44,46
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 84,90
+  s_ffe6ac54ba6ce1::t_bd98b366867c06 30,34,39,42,45
+skills/orca-team-triage/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+skills/orca-team-clarify/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 1-13,15-23
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 14
+docs/orca/team-contract.md
+  s_ffe6ac54ba6ce1::t_65ba2065557637 27,50,67,125-127
+bots/qa/SOUL.md
+  s_ffe6ac54ba6ce1::t_4542fbec066473 47
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 7,31,35,39,42-43,46,49,51,54,64
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 36,40,53,60,63
+skills/orca-team-workflow-event/references/README.md
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 1-20
+skills/orca-team-workflow-event/references/events/ticket.owner-rework-requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-5,8
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 6-7
+bots/dev/SOUL.md
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 7,31
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 19,45,51
+skills/orca-team-spec/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+package.json
+  s_ffe6ac54ba6ce1::t_65ba2065557637 16
+docs/orca/upstream-overrides.md
+  s_ffe6ac54ba6ce1::t_65ba2065557637 13
+skills/orca-team-implement/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 6-7
+skills/orca-team-workflow-event/references/events/research.returned.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-7
+skills/orca-team-workflow-event/references/events/ticket.circuit-broken.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-7
+skills/orca-team-workflow-event/references/events/ticket.review-passed.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-5,7
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 6
+scripts/check-formal.mjs
+  s_ffe6ac54ba6ce1::t_bd1167e4908a2c 3,24,63-71,91,145-156,278,482-483,488,497,542,565,574,576-577,583-584,588-590,806
+  s_ffe6ac54ba6ce1::t_bd98b366867c06 340-341
+skills/orca-team-workflow-event/references/events/final-spec.completed.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-9
+skills/orca-team-workflow-event/references/events/ticket.assigned.json
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 6-7
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-5,8
+skills/orca-team-workflow-event/references/events/ticket.rework-requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-4,8
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 5-7
+skills/orca-team-workflow-event/references/events/implementation.requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-8
+scripts/workflow-protocol.test.mjs
+  s_ffe6ac54ba6ce1::t_4542fbec066473 3,161-162,167
+  s_ffe6ac54ba6ce1::t_93b076cbaf642f 1-2,4-160,163-166,168-177
+bots/architect/SOUL.md
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 55,64
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 7,17,26,29,45
+skills/orca-team-workflow-event/SKILL.md
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 1-13
+skills/orca-team-workflow-event/references/final-spec.md
+  s_ffe6ac54ba6ce1::t_a24b7540b90174 1-7
+AGENTS.md
+  s_ffe6ac54ba6ce1::t_72129d7a520280 8,23
+skills/orca-team-workflow-event/references/events/ticket.review-requested.json
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 6-7
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-5,8
+scripts/formal/handoffs.mjs
+  s_ffe6ac54ba6ce1::t_76e104e5da9986 51-52
+  s_ffe6ac54ba6ce1::t_37fe6c7ebcf82d 1,3-5,7-20,23-39,42-50,53-56,58-59,61
+skills/orca-team-workflow-event/references/events/research.requested.json
+  s_ffe6ac54ba6ce1::t_37fe6c7ebcf82d 7-8
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-6,9
+bots/dispatch/SOUL.md
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 153,329,336
+  s_ffe6ac54ba6ce1::t_4542fbec066473 46
+  s_ffe6ac54ba6ce1::t_bd98b366867c06 7,17,40,312
+  s_ffe6ac54ba6ce1::t_6f1a9a820a5ca4 9,37,91,105,147,151,154-155,226,240,278,283,285,313,315
+skills/orca-team-tickets/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+skills/README.md
+  s_ffe6ac54ba6ce1::t_4542fbec066473 21-22
+skills/orca-team-design/SKILL.md
+  s_ffe6ac54ba6ce1::t_62a1087df31967 7-8
+skills/orca-team-workflow-event/scripts/protocol.mjs
+  s_ffe6ac54ba6ce1::t_d3c9ed8353d89c 52
+  s_ffe6ac54ba6ce1::t_76e104e5da9986 70,102-103
+  s_ffe6ac54ba6ce1::t_e98c10a2a01ee0 1-51,53-69,71-101,104-130
+skills/orca-team-setup/orca-team.md
+  s_ffe6ac54ba6ce1::t_f1e2b000417e1e 92
+  s_ffe6ac54ba6ce1::t_76e104e5da9986 23,35,49,51,89
+skills/orca-team-setup/setup-manifest.json
+  s_ffe6ac54ba6ce1::t_72129d7a520280 10,25-27
+docs/orca/workflow.md
+  s_ffe6ac54ba6ce1::t_65ba2065557637 7,74,92
+skills/orca-team-workflow-event/references/events/final-spec.requested.json
+  s_ffe6ac54ba6ce1::t_c725652207d478 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "4de3db9b21f1df3cbfc667d9aa576af4308f0269",
+  "prompts": {},
+  "sessions": {
+    "s_ffe6ac54ba6ce1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bbe6-a141-7d61-b362-43a5128f07ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0512a79843aa28": 6,
+    "t_099f0c64a5a94e": 6,
+    "t_1c9f724029a2de": 4,
+    "t_1e899d7af57ac3": 4,
+    "t_37fe6c7ebcf82d": 8,
+    "t_408d166e23cab5": 6,
+    "t_4542fbec066473": 8,
+    "t_555ea5f3dee91c": 6,
+    "t_5e91206272e982": 4,
+    "t_62a1087df31967": 8,
+    "t_65ba2065557637": 8,
+    "t_6f1a9a820a5ca4": 8,
+    "t_72129d7a520280": 8,
+    "t_76e104e5da9986": 8,
+    "t_7e74bc51b7c374": 6,
+    "t_8b6029be30a1e6": 6,
+    "t_91443e46ae7a0f": 6,
+    "t_93b076cbaf642f": 8,
+    "t_942f0a9ff920e6": 8,
+    "t_a24b7540b90174": 8,
+    "t_a32e7d002598e4": 10,
+    "t_adf997adf0ae23": 6,
+    "t_bcf0a9849511c9": 4,
+    "t_bd1167e4908a2c": 8,
+    "t_bd98b366867c06": 8,
+    "t_c725652207d478": 8,
+    "t_d3c9ed8353d89c": 8,
+    "t_d5590ac4ba7c33": 8,
+    "t_e98c10a2a01ee0": 8,
+    "t_edccd3731496dc": 6,
+    "t_f1e2b000417e1e": 8
+  }
+}
