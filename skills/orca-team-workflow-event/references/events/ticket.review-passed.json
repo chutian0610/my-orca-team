@@ -1,7 +1,5 @@
 {
   "type": "ticket.review-passed",
-  "from": "qa",
-  "to": "dispatch",
   "summary": "当前已审提交对无 blocking。decision-required 必须明示并在派受影响票前等待 owner。",
   "required": {"ticket": "ticket", "worktree": "worktree", "baseSha": "sha", "headSha": "sha", "standards": "findings", "spec": "findings", "testSummary": "text", "decisions": "decisions", "reworkAttempts": "rework"}
 }

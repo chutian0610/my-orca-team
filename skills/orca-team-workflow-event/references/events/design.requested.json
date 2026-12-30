@@ -1,7 +1,5 @@
 {
   "type": "design.requested",
-  "from": "guide",
-  "to": "architect",
   "summary": "按 tracker 中已分诊的需求启动设计，同一需求经调研后沿用原 correlationId。",
   "required": {"returnAttempts": "returnCount"},
   "optional": {"brief": "artifact", "researchReport": "artifact", "returnLedger": "artifact"},

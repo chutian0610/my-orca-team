@@ -1,7 +1,5 @@
 {
   "type": "ticket.rework-requested",
-  "from": "qa",
-  "to": "dev",
   "summary": "审查开始时权威计数小于三，递增后将已审缺陷交回同一票。已经完成三轮返修后再失败走 ticket.circuit-broken。",
   "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "reworkAttempts": "retryRework", "defects": "texts", "source": "reviewSource"},
   "optional": {"spec": "artifact"}

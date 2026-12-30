@@ -1,10 +1,10 @@
 # 端到端工作流
 
-这份文档解释 Orca Team 的执行顺序、循环和停止条件。角色所有权以 [`team-contract.md`](./team-contract.md) 为准；`bots/<role>/SOUL.md` 是运行时源。
+这份文档解释 Orca Team 默认工作流的执行顺序、循环和停止条件。实际交接阶段与分支由目标仓库的 `docs/agents/orca-workflow.json` 决定，角色职责见 [团队合同](./team-contract.md)。
 
 ## 1. 初始化
 
-新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 1`。
+新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 2`。
 
 必要产物：
 
@@ -13,7 +13,8 @@
 3. `docs/agents/domain.md`
 4. `docs/agents/orca-team.md`
 5. `docs/agents/orca-setup.json`
-6. 根 `AGENTS.md` 中的 `## Agent skills` 段
+6. `docs/agents/orca-workflow.json`
+7. 根 `AGENTS.md` 中的 `## Agent skills` 段
 
 gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`。某个 harness 看不到 `/orca-team-triage` 是安装失败，不是跳过标签配置的理由。
 
@@ -71,7 +72,7 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 随后执行 `dispatch -> dev -> qa`。`dev` 只实现派发的单张票；`qa` 必须先用 handoff 的 integration 分支跑 `/orca-team-review` 的 Standards 和 Spec 独立 pass，再补边界测试与全量验证。最终报告必须分别包含 `## Standards` 和 `## Spec` 及各自 `blocking`、`decision-required`、`non-blocking` 计数。
 
-每段 handoff 先通过 workflow-event 校验类型和 JSON 字段，再由 workflow-dispatch 用明确的收件会话发送。重复启动复用原 item、活动票和待投递事件的 ID。handoff 遵循 no-ack：接收方直接推进自己的责任边，进度记在 item comment 或向 owner 汇报。dev 提测给 qa，qa 审查后交 dispatch 或 dev。
+每段 handoff 先通过 workflow-event 校验类型和 JSON 字段，再由 workflow-dispatch 按配置选出阶段和收件人，并使用明确的收件会话发送。重复启动复用原 item、活动票、工作流修订和待投递事件的 ID。接收方遵循 no-ack，在自己的权限内推进阶段，进度记在 item comment 或向 owner 汇报。默认流程下 dev 提测给 qa，qa 审查后交 dispatch 或 dev。
 
 审查结果有三类；`decision-required` 是通过当前票后的独立决策门：
 
@@ -87,7 +88,7 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 ## 6. Spec 终审与复盘
 
-票图全部 `done` 后，`dispatch` 不立即输出 `READY_TO_MERGE`，而是先发 `dispatch -> qa` 的 `Spec终审:<slug>`。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，记录 default 与 integration 的完整 Base SHA、Head SHA，在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
+票图全部 `done` 后，`dispatch` 发送 `final-spec.requested` 进入终审。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，记录 default 与 integration 的完整 Base SHA、Head SHA，在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
 
 `qa` 把终审报告写到 `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传报告路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
@@ -115,7 +116,7 @@ owner 拒绝时必须先分类：
 ## 执行不变量
 
 - 不用泛用子代理替代固定角色；当前角色能直接读写文件或执行命令时自己做。
-- 跨角色工作只走 `team-contract.md` 声明的 handoff。
+- 跨角色工作走目标仓库工作流配置声明的 handoff，角色权限遵循团队合同。
 - handoff 接收方不回复发送方；只在需要唤醒下一个责任角色时发新消息。
 - 下游角色不发明 tracker、标签、角色、handoff 或产物路径。
 - Orca-managed worktree 只由 `dispatch` 创建和清理；不要传 `--agent` 启动额外 worker。

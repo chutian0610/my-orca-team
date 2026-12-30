@@ -1,7 +1,5 @@
 {
   "type": "research.returned",
-  "from": "architect",
-  "to": "guide",
   "summary": "设计遇到缺证问题。在权威 ledger 记录退回和理由；阈值 2 交 owner 裁决。",
   "required": {"question": "text", "returnLedger": "artifact", "returnAttempts": "firstReturn"}
 }

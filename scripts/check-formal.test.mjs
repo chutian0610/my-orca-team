@@ -80,7 +80,7 @@ const cases = [
   [guide, /$/, "\norca orchestration send --type handoff\n", "handoff-safe-transport"],
   [qa, "先执行 dispatch skill 的 `accept`", "直接消费正文", "handoff-entrypoint"],
   [event("design.requested"), '"request": "text"', '"briefPath": "artifact"', "handoff-field"],
-  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 1', '"handoffProtocolVersion": 2', "handoff-setup-version"],
+  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 2', '"handoffProtocolVersion": 1', "handoff-setup-version"],
   ["skills/orca-team-implement/SKILL.md", "use `/orca-team-workflow-event`", "skip the event schema", "workflow-event-dependency"],
 ];
 

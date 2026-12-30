@@ -63,7 +63,7 @@ for (const [role, content] of souls) {
 const variantCount = verifyHandoffs(souls, invariant);
 const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
 invariant(
-  transport.includes("const { to, subject, body } = prepareMessage(sender, room, message)") &&
+  transport.includes("const { to, subject, body } = routeBoundMessage(sender, room, message)") &&
     transport.includes('"--type", "handoff", "--chat", chat, "--subject", subject, "--body-file", "-"') &&
     transport.includes("input: JSON.stringify(body)"),
   "handoff-safe-transport",
@@ -133,6 +133,7 @@ const requiredGateArtifacts = [
   "docs/agents/triage-labels.md",
   "docs/agents/domain.md",
   "docs/agents/orca-team.md",
+  "docs/agents/orca-workflow.json",
   "docs/agents/orca-setup.json",
 ];
 const setup = skills.get("setup");
@@ -145,6 +146,8 @@ invariant(setup.includes('"status": "complete"'), "setup-gate-value", "complete 
 const setupManifest = JSON.parse(read("skills/orca-team-setup/setup-manifest.json"));
 invariant(
   setupManifest.handoffProtocolVersion === protocolVersion &&
+    requiredGateArtifacts.every((artifact) => setupManifest.required.includes(artifact)) &&
+    setup.includes('"workflowConfig": "docs/agents/orca-workflow.json"') &&
     setup.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
     seedContract.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
     ["orca-team-workflow-event", "orca-team-workflow-dispatch"].every((skill) => setupManifest.requiredSkills.includes(skill)),
@@ -275,7 +278,8 @@ const guide = souls.get("guide");
 const architect = souls.get("architect");
 invariant(guide.includes("新需求（唯一入口）"), "unique-intake", "guide owns new requests");
 invariant(
-  architect.includes("唯一正规入口：guide 的 `design.requested` handoff") &&
+  architect.includes("正规入口是 `accept` 返回 `design` handler 的 handoff") &&
+    architect.includes("guide 的 `design.requested`") &&
     architect.includes("owner 坚持直接做，也不要开工"),
   "architect-no-owner-bypass",
   "architect must route owner requests back through guide",
@@ -485,7 +489,7 @@ invariant(
     dispatch.includes("QA报告路径存在") &&
     dispatch.includes("再执行「Owner Review」") &&
     dispatch.includes("不要关闭工单，也不要先输出 `READY_TO_MERGE`") &&
-    dispatch.includes("任一轴有 `blocking` 时，不关闭工单、不进入 Owner Review"),
+    dispatch.includes("`final-blocked` 必须有至少一轴的 `blocking`，此时不关闭工单、不进入 Owner Review"),
   "dispatch-final-review-gate",
   "dispatch must route final review before closing the feature item",
 );
@@ -494,7 +498,7 @@ invariant(
     dispatch.includes("`decision-required` 不否定当前已审 Head") &&
     dispatch.includes("--note 'decision pending: <决策问题>'") &&
     dispatch.includes("**`DECISION_REQUIRED:<slug>`**") &&
-    dispatch.includes("空数组才可再执行「Owner Review」") &&
+    dispatch.includes("`decisions` 为空的 `owner-review` 才直接进入「Owner Review」") &&
     dispatch.includes("final-spec 阶段放行后直接进入 Owner Review，不重复终审") &&
     dispatch.includes("没有明确关联本轮决策的答复不得派发任何阻塞票"),
   "decision-required-gate",

@@ -4,7 +4,7 @@
 
 ```json
 {
-  "protocolVersion": 1,
+  "protocolVersion": 2,
   "type": "ticket.assigned",
   "eventId": "b95c4cb7-d2e0-464a-bdd0-55a234c8893b",
   "correlationId": "feature-042",
@@ -25,7 +25,7 @@
 
 | 字段 | 约定 |
 | --- | --- |
-| `protocolVersion` | 信封和 payload 格式的版本。当前为整数 1。破坏性结构变更需要升级协议版本。 |
+| `protocolVersion` | 信封和 payload 格式的版本。当前为整数 2。破坏性结构变更需要升级协议版本。 |
 | `type` | 协议唯一标识，使用小写点分命名。同一事件在两种 tracker 下使用同一个 type。 |
 | `eventId` | 每个新事件的唯一标识。核对或补发同一事件时保留该 ID 与原正文。 |
 | `correlationId` | 同一个 intake/交付链的稳定标识。Orca 实际 message ID 区分各次投递；终审另用 `payload.reviewId` 绑定本轮审查。 |
@@ -35,7 +35,7 @@
 | `tracker` | local 为 `{ mode, intake }`，intake 是仓库内路径。GitHub 为 `{ mode, repository, intake }`，repository 是 setup 指定的 `owner/repo`，intake 为 issue number。 |
 | `payload` | 读取 `references/events/<type>.json` 获取具体定义。 |
 
-每份事件定义的 `from`、`to` 决定授权路由。`required` 是通用必填字段；`localRequired` 只在 local 下允许且必填；`localOrOptional` 在 local 必填、在 GitHub 可选；`optional` 可以省略。校验器拒绝未知字段。Orca 传输类型固定为 `handoff`，主题固定为 `<type>:<eventId>`。发送方、当前会话身份、来源房间及 message ID 取自 Orca 上下文。
+`required` 是通用必填字段；`localRequired` 只在 local 下允许且必填；`localOrOptional` 在 local 必填、在 GitHub 可选；`optional` 可以省略。校验器拒绝未知字段。Orca 传输类型固定为 `handoff`，主题固定为 `<type>:<eventId>`。发送方、当前会话身份、来源房间及 message ID 取自 Orca 上下文。
 
 | payload 类型 | 约定 |
 | --- | --- |
@@ -49,4 +49,4 @@
 | `rework` / `retryRework` / `exhaustedRework` | 返修计数范围分别为 0–3、1–3、3 |
 | `returnCount` / `firstReturn` / `reviewSource` | handoff 调研退回计数 0–1；第一次退回计数 1；返修来源为 `ticket-review` 或 `owner-review` |
 
-校验通过表示消息格式和角色路由合法。是否能推进仍以目标仓库、配置 tracker、真实投递和证据为准。
+事件校验确认消息格式。投递前由 workflow-dispatch 根据目标仓库的工作流配置绑定阶段及修订标识，并校验角色、来源房间和投递证据。

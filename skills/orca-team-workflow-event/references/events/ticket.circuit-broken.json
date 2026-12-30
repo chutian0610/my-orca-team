@@ -1,7 +1,5 @@
 {
   "type": "ticket.circuit-broken",
-  "from": "qa",
-  "to": "dispatch",
   "summary": "确认权威计数达到三次；调度器标记 blocked，保留工作区并请 owner 裁决。",
   "required": {"ticket": "ticket", "branch": "ref", "source": "reviewSource", "reworkAttempts": "exhaustedRework", "defects": "texts"}
 }

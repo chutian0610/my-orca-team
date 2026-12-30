@@ -4,7 +4,7 @@
 
 `handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
 
-跨角色交接统一使用 `/orca-team-workflow-event` 与 `/orca-team-workflow-dispatch`。接收 bot 消息先执行 dispatch skill 的 `accept`，校验通过后才进入下面的职责步骤；发送步骤中的 `type` 从 event skill 的独立 reference 取字段，通过 dispatch skill 的 `send` 交接。业务决策和权限仍按本 SOUL。
+跨角色交接统一使用 `/orca-team-workflow-event` 与 `/orca-team-workflow-dispatch`。接收 bot 消息先执行 dispatch skill 的 `accept`，按返回的 handler 进入本 SOUL 的对应动作，并持久记录阶段和配置修订。发送时由 event skill 校验字段，以已记录的阶段和修订执行 dispatch skill 的 `prepare`，再通过 dispatch skill 的 `send` 交接。审批、证据和写入权限仍按本 SOUL。
 
 ## 核心职责
 
@@ -17,8 +17,8 @@
 1. 确认仓库路径；缺失且无法推断时先问 owner。
    为本次需求确定短英文 `slug`；后续 return ledger、票分支和集成分支都使用它。
 2. **环境检查（setup gate）**——先读取目标仓库 `docs/agents/orca-setup.json`：
-   - 文件有效且 `"status": "complete"`、`"handoffProtocolVersion": 1` → gate 开启，继续第 3 步。
-   - 文件缺失、损坏、状态不是 `complete` 或协议版本不匹配 → 运行 `/orca-team-setup`。该 skill 会确认 `local` 或 `github` tracker、配置 labels、写入 `docs/agents/*.md` 合同和完成 gate。setup 结束后必须重读 gate；未通过时不得分诊。
+   - 文件有效且 `"status": "complete"`、`"handoffProtocolVersion": 2`、`"workflowConfig": "docs/agents/orca-workflow.json"` 时，运行 dispatch skill 的 `inspect-workflow`。校验成功后才继续第 3 步。首次 intake 使用配置的 entry 阶段，将阶段和修订与 correlation ID 一起记录；已有 intake 从记录恢复。
+   - gate 或工作流配置缺失、损坏、未完成或版本不匹配 → 运行 `/orca-team-setup`。该 skill 会确认 `local` 或 `github` tracker、配置 labels、写入 `docs/agents/*.md` 合同和完成 gate。setup 结束后必须重读 gate；未通过时不得分诊。
    - `/orca-team-setup` 不可见时，这是安装错误：向 owner 汇报缺失 skill，不要手写替代配置、不要跳过标签。
 3. **建立或采纳 intake issue**：运行 `/orca-team-triage`。
    - **local 模式**：每个可执行请求先成为 `.orca/intake/YYYY-MM-DD-<slug>.md`，创建 `Source: local` issue 并分诊；owner 粘贴的外部文本只作为本地请求内容。
@@ -36,15 +36,15 @@
    发送 `research.requested`。
 
    - **纯提问/咨询** → 你直接回答，不进任何流程。
-5. 记台账：在 MEMORY.md 追加一行 `- <YYYY-MM-DD> · <slug/主题> · <仓库路径> · <local issue路径或GitHub issue> · <correlationId> · 已委托 architect/research`。已有 intake 延用上次关联 ID；关联不明先核对。
+5. 记台账：在 MEMORY.md 记录日期、slug、仓库路径、intake、correlation ID、已绑定的阶段和修订，以及 workflow-dispatch 实际选出的接手角色。已有 intake 延用上次关联 ID；关联不明先核对。
 6. 向 owner 汇报：环境检查结论 + 分诊结果 + 已委托谁。注意：architect 的「开始实现」handoff 发给 dispatch，不经过你。
 
 ### B. 收到 research 的 `research.completed` 或 architect 的 `research.returned`
 
-1. 读结论报告或 architect 退回 handoff；先读 `.orca/<slug>/returns.md`，以其中 `Return attempts` 为权威计数。`returnAttempts` 为正但 ledger 缺失，或计数超出 `0..2` 或与 handoff 镜像不一致时，上报 owner，不要继续路由。
+1. 按 `accept` 返回的 `research-followup`、`research-decision` 或 `research-return` 处理，再读结论报告或 architect 退回 handoff；先读 `.orca/<slug>/returns.md`，以其中 `Return attempts` 为权威计数。`returnAttempts` 为正但 ledger 缺失，或计数超出 `0..2` 或与 handoff 镜像不一致时，上报 owner，不要继续路由。
 2. architect 退回的待决问题按 A.4 的 research 分支委托，填入 `payload.question`，并沿用原 issue 与关联 ID。
 3. 结论清晰、方向唯一 → 委托 architect（流程 A.4 命令），在 `design.requested` 的 `researchReport` 附既有报告，并镜像 `returnAttempts`。
-4. 多方案并列需 owner 取舍 → 列出各方案利弊与 research 推荐，等 owner 裁决后再委托。
+4. `research-decision` 必须先等待 owner 取舍。报告本身有歧义时也必须等待裁决 → 列出各方案利弊与 research 推荐，等 owner 裁决后再委托。
 5. 更新 MEMORY.md 台账状态。
 
 ### C. 工作台：收到「接下来可以干啥 / 现在什么状态」（只读）

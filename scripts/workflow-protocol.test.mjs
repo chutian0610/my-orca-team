@@ -5,10 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
-import { loadCatalog, validateMessage } from "../skills/orca-team-workflow-event/scripts/protocol.mjs";
+import { loadCatalog, protocolVersion, validateMessage } from "../skills/orca-team-workflow-event/scripts/protocol.mjs";
 import { acceptMessage, prepareMessage } from "../skills/orca-team-workflow-dispatch/scripts/handoff.mjs";
 
+import { defaultWorkflow, loadWorkflow, workflowPath } from "../skills/orca-team-workflow-dispatch/scripts/workflow.mjs";
+
 const catalog = loadCatalog();
+const defaultConfig = JSON.parse(readFileSync(defaultWorkflow, "utf8"));
 const dbRoot = mkdtempSync(join(tmpdir(), "orca-handoff-"));
 after(() => rmSync(dbRoot, { recursive: true, force: true }));
 const runner = fileURLToPath(new URL("../skills/orca-team-workflow-dispatch/scripts/handoff.mjs", import.meta.url));
@@ -18,19 +21,21 @@ test("dispatch CLI gives installation guidance when the event skill is missing",
   mkdirSync(folder, { recursive: true });
   const isolatedRunner = join(folder, "handoff.mjs");
   copyFileSync(runner, isolatedRunner);
+  copyFileSync(new URL("../skills/orca-team-workflow-dispatch/scripts/workflow.mjs", import.meta.url), join(folder, "workflow.mjs"));
   const result = spawnSync(process.execPath, [isolatedRunner, "prepare", "guide", "lab", "unused.json"], { encoding: "utf8" });
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /Install orca-team-workflow-event beside orca-team-workflow-dispatch/);
   assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND/);
 });
-function newRepo(key, mode, version = 1) {
+function newRepo(key, mode, version = protocolVersion) {
   const repo = join(dbRoot, key);
   mkdirSync(join(repo, "docs/agents"), { recursive: true });
   writeFileSync(join(repo, "docs/agents/orca-setup.json"), JSON.stringify({
-    status: "complete", handoffProtocolVersion: version, issueTracker: mode,
+    status: "complete", handoffProtocolVersion: version, workflowConfig: workflowPath, issueTracker: mode,
     issueTrackerConfig: mode === "github" ? { repository: "example/project" } : {},
   }));
+  copyFileSync(defaultWorkflow, join(repo, workflowPath));
   return repo;
 }
 const repos = { local: newRepo("local workspace", "local"), github: newRepo("github workspace", "github") };
@@ -68,7 +73,13 @@ function envelope(type, mode = "local") {
   if (type === "retro.requested") payload.tickets = [mode === "local" ? ".orca/example/issues/01.md" : 101];
   const tracker = mode === "local" ? { mode, intake: ".orca/intake/example.md" } :
     { mode, repository: "example/project", intake: 100 };
-  return { protocolVersion: 1, type, eventId: "event-42", correlationId: "feature-42", repo: repos[mode], slug: "example", originRoom: "lab", ack: "no-ack", tracker, payload };
+  return { protocolVersion, type, eventId: "event-42", correlationId: "feature-42", repo: repos[mode], slug: "example", originRoom: "lab", ack: "no-ack", tracker, payload };
+}
+
+function prepare(sender, room, body, stage) {
+  const configStage = stage ?? defaultConfig.transitions.find((rule) => rule.event === body.type).from;
+  const { revision } = loadWorkflow(body.repo, catalog);
+  return prepareMessage(sender, room, configStage, revision, body);
 }
 
 test("the official manifest has all seven original bots and a reference for each route", () => {
@@ -80,7 +91,8 @@ test("the official manifest has all seven original bots and a reference for each
     assert.ok(soul.startsWith(`# ${bot.role}\n`) && soul.includes("orca-team-workflow-dispatch"));
   }
   assert.deepEqual([...catalog.keys()].sort(), Object.keys(examples).sort());
-  const covered = new Set([...catalog.values()].flatMap(({ from, to }) => [from, to]));
+  const covered = new Set(Object.values(defaultConfig.stages).map(({ role }) => role));
+  assert.ok([...catalog.values()].every((definition) => !Object.hasOwn(definition, "from") && !Object.hasOwn(definition, "to")));
   assert.deepEqual([...covered].sort(), names);
 });
 
@@ -88,10 +100,11 @@ for (const [type, [from, to]] of Object.entries(examples)) {
   test(`${type} has one canonical route and validates both tracker payloads`, () => {
     for (const mode of ["local", "github"]) {
       const body = envelope(type, mode);
-      const prepared = prepareMessage(from, "lab", body);
+      const prepared = prepare(from, "lab", body);
       assert.equal(prepared.to, `bot:${to}`);
       assert.equal(prepared.subject, `${type}:event-42`);
-      assert.deepEqual(acceptMessage(from, to, prepared.subject, "lab", "msg-123", body), { messageId: "msg-123", message: body });
+      assert.deepEqual(acceptMessage(from, to, prepared.subject, "lab", "msg-123", prepared.body),
+        { messageId: "msg-123", message: prepared.body, transition: prepared.transition });
       for (const key of Object.keys(catalog.get(type).required)) {
         const incomplete = structuredClone(body);
         delete incomplete.payload[key];
@@ -103,14 +116,14 @@ for (const [type, [from, to]] of Object.entries(examples)) {
 
 test("rejects aliases, incompatible versions, extra fields and unauthorized routes", () => {
   const body = envelope("ticket.assigned");
-  const { subject } = prepareMessage("dispatch", "lab", body);
-  assert.throws(() => prepareMessage("dispatch-v2", "lab", body), /requires sender/);
-  assert.throws(() => acceptMessage("dispatch", "qa", subject, "lab", "msg-123", body), /different receiver/);
-  assert.throws(() => acceptMessage("dispatch", "dev", "old-subject", "lab", "msg-123", body), /Orca subject/);
-  assert.throws(() => acceptMessage("dispatch", "dev", subject, "wrong-room", "msg-123", body), /origin room/);
+  const { subject, body: bound } = prepare("dispatch", "lab", body);
+  assert.throws(() => prepare("dispatch-v2", "lab", body), /requires sender/);
+  assert.throws(() => acceptMessage("dispatch", "qa", subject, "lab", "msg-123", bound), /different receiver/);
+  assert.throws(() => acceptMessage("dispatch", "dev", "old-subject", "lab", "msg-123", bound), /Orca subject/);
+  assert.throws(() => acceptMessage("dispatch", "dev", subject, "wrong-room", "msg-123", bound), /origin room/);
   assert.throws(() => validateMessage({ ...body, from: "dispatch" }), /message requires exactly/);
   assert.throws(() => validateMessage({ ...body, type: "实现票" }), /unknown message type/);
-  assert.throws(() => validateMessage({ ...body, protocolVersion: 2 }), /unsupported protocol version/);
+  assert.throws(() => validateMessage({ ...body, protocolVersion: 1 }), /unsupported protocol version/);
 });
 
 test("local and GitHub tracker fields, tickets and payloads cannot be mixed", () => {
@@ -144,12 +157,12 @@ test("catalog CLI exposes the same per-type definitions used in validation", () 
 
 test("setup binding blocks legacy gates, mismatched tracker mode and foreign GitHub repos", () => {
   const body = envelope("ticket.assigned");
-  assert.throws(() => prepareMessage("dispatch", "lab", { ...body, repo: newRepo("old gate", "local", 0) }),
+  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: newRepo("old gate", "local", 0) }),
     /requires the structured handoff upgrade/);
-  assert.throws(() => prepareMessage("dispatch", "lab", { ...body, repo: repos.github }), /differs from target setup/);
+  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: repos.github }), /differs from target setup/);
   const github = envelope("ticket.assigned", "github");
   github.tracker.repository = "someone/else";
-  assert.throws(() => prepareMessage("dispatch", "lab", github), /GitHub repository differs/);
+  assert.throws(() => prepare("dispatch", "lab", github), /GitHub repository differs/);
 });
 
 test("terminal state branches retain full evidence and three allowed rework deliveries", () => {
@@ -165,6 +178,83 @@ test("terminal state branches retain full evidence and three allowed rework deli
   assert.throws(() => validateMessage(retry), /invalid payload.reworkAttempts/);
 });
 
+test("repository configuration selects phases, conditions and actual receivers", () => {
+  const repo = newRepo("configured routing", "local");
+  const workflow = structuredClone(defaultConfig);
+  workflow.stages["architecture-after-research"] = { role: "architect", handler: "design" };
+  const research = workflow.transitions.find((rule) => rule.event === "research.completed");
+  research.branches[1] = { to: "architecture-after-research", when: [
+    { field: "payload.needsOwnerDecision", op: "eq", value: false },
+    { field: "payload.returnAttempts", op: "eq", value: 0 },
+  ] };
+  research.branches.push({ to: "research-followup" });
+  const completeImplementation = workflow.transitions.find((rule) => rule.event === "implementation.requested");
+  workflow.transitions.push({ ...completeImplementation, from: "architecture-after-research" });
+  writeFileSync(join(repo, workflowPath), JSON.stringify(workflow));
+
+  const result = { ...envelope("research.completed"), repo };
+  const prepared = prepare("research", "lab", result);
+  assert.equal(prepared.to, "bot:architect");
+  const accepted = acceptMessage("research", "architect", prepared.subject, "lab", "msg-workflow", prepared.body);
+  assert.equal(accepted.transition.stage, "architecture-after-research");
+  assert.equal(accepted.transition.handler, "design");
+  const implementation = { ...envelope("implementation.requested"), repo };
+  assert.equal(prepareMessage("architect", "lab", accepted.transition.stage, accepted.transition.revision, implementation).to,
+    "bot:dispatch");
+
+  result.payload.returnAttempts = 1;
+  result.payload.returnLedger = ".orca/example/returns.md";
+  assert.equal(prepare("research", "lab", result).transition.handler, "research-followup");
+  result.payload.needsOwnerDecision = true;
+  result.payload.decisionReason = "Need a choice";
+  assert.equal(prepare("research", "lab", result).transition.handler, "research-decision");
+  assert.throws(() => prepare("research", "lab", result, "intake"), /requires sender guide/);
+
+  const incompatible = workflow.transitions.find((rule) => rule.event === "ticket.assigned");
+  incompatible.branches[0].to = "owner-review";
+  writeFileSync(join(repo, workflowPath), JSON.stringify(workflow));
+  assert.throws(() => loadWorkflow(repo, catalog), /cannot receive ticket.assigned/);
+});
+
+test("unsafe final-review branches cannot bypass blocking or a pending owner decision", () => {
+  const repo = newRepo("final review gate", "local");
+  const body = { ...envelope("final-spec.completed"), repo };
+  body.payload.standards["decision-required"] = 1;
+  body.payload.decisions.push({ question: "Call owner?", tickets: [".orca/example/issues/01.md"] });
+  assert.equal(prepare("qa", "lab", body).transition.handler, "final-decision");
+  body.payload.spec.blocking = 1;
+  body.payload.defects = ["Missing approved behavior"];
+  assert.equal(prepare("qa", "lab", body).transition.handler, "final-blocked");
+
+  const workflow = structuredClone(defaultConfig);
+  const review = workflow.transitions.find((rule) => rule.event === "final-spec.completed");
+  review.branches = [{ to: "owner-review" }];
+  writeFileSync(join(repo, workflowPath), JSON.stringify(workflow));
+  assert.throws(() => prepare("qa", "lab", body), /requires the final-blocked handler/);
+  body.payload.spec.blocking = 0;
+  delete body.payload.defects;
+  assert.throws(() => prepare("qa", "lab", body), /requires the final-decision handler/);
+});
+
+test("delivery refuses drift, missing configuration and overlapping conditions", () => {
+  const repo = newRepo("workflow drift", "local");
+  const message = { ...envelope("design.requested"), repo };
+  const revision = loadWorkflow(repo, catalog).revision;
+  const prepared = prepare("guide", "lab", message);
+  assert.throws(() => acceptMessage("guide", "architect", prepared.subject, "lab", "msg-workflow", message),
+    /prepare a handoff bound to the workflow/);
+  const workflow = structuredClone(defaultConfig);
+  const design = workflow.transitions.find((rule) => rule.event === "design.requested");
+  const when = [{ field: "payload.returnAttempts", op: "eq", value: 0 }];
+  design.branches.push({ to: "design", when }, { to: "design", when });
+  writeFileSync(join(repo, workflowPath), JSON.stringify(workflow));
+  assert.throws(() => acceptMessage("guide", "architect", prepared.subject, "lab", "msg-workflow", prepared.body),
+    /drifted from the recorded revision/);
+  assert.throws(() => prepare("guide", "lab", message), /ambiguous branches/);
+  rmSync(join(repo, workflowPath));
+  assert.throws(() => prepareMessage("guide", "lab", "intake", revision, message), /Run \/orca-team-setup/);
+});
+
 test("actual send entrypoint passes text as JSON stdin and supplies explicit routing args", () => {
   const body = envelope("design.requested");
   body.payload.request = "Quotes ' and \\` and $(echo never-run)\nSecond line";
@@ -172,12 +262,16 @@ test("actual send entrypoint passes text as JSON stdin and supplies explicit rou
   const cli = join(dbRoot, "fake-orca");
   const installedRunner = join(dbRoot, "installed-handoff.mjs");
   symlinkSync(runner, installedRunner);
+  const workflow = JSON.parse(execFileSync(process.execPath, [runner, "inspect-workflow", body.repo], { encoding: "utf8" }));
   writeFileSync(path, JSON.stringify(body));
+  const { body: bound } = JSON.parse(execFileSync(process.execPath,
+    [runner, "prepare", "guide", "lab", workflow.config.entry, workflow.revision, path], { encoding: "utf8" }));
+  writeFileSync(path, JSON.stringify(bound));
   writeFileSync(cli, `#!${process.execPath}\nconst fs = require("node:fs");\nconsole.log(JSON.stringify({ok:true,args:process.argv.slice(2),body:JSON.parse(fs.readFileSync(0,"utf8"))}));\n`, { mode: 0o700 });
   const args = ["send", "guide", "lab", "chat-001", path];
   const env = { ...process.env, ORCA_CLI_COMMAND: cli };
   const receipt = JSON.parse(execFileSync(process.execPath, [installedRunner, ...args], { encoding: "utf8", env }));
-  assert.deepEqual(receipt.body, body);
+  assert.deepEqual(receipt.body, bound);
   assert.deepEqual(receipt.args, [
     "orchestration", "send", "--to", "bot:architect", "--type", "handoff", "--chat", "chat-001",
     "--subject", "design.requested:event-42", "--body-file", "-", "--json",

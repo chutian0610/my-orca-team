@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "entry": "intake",
+  "stages": {
+    "intake": {"role": "guide", "handler": "intake"},
+    "research": {"role": "research", "handler": "research"},
+    "research-return": {"role": "guide", "handler": "research-return"},
+    "research-followup": {"role": "guide", "handler": "research-followup"},
+    "research-decision": {"role": "guide", "handler": "research-decision"},
+    "design": {"role": "architect", "handler": "design"},
+    "frontier": {"role": "dispatch", "handler": "frontier"},
+    "implementation": {"role": "dev", "handler": "implementation"},
+    "ticket-review": {"role": "qa", "handler": "ticket-review"},
+    "ticket-decision": {"role": "dispatch", "handler": "ticket-decision"},
+    "ticket-blocked": {"role": "dispatch", "handler": "ticket-blocked"},
+    "final-review": {"role": "qa", "handler": "final-review"},
+    "final-blocked": {"role": "dispatch", "handler": "final-blocked"},
+    "final-decision": {"role": "dispatch", "handler": "final-decision"},
+    "owner-review": {"role": "dispatch", "handler": "owner-review"},
+    "retro": {"role": "retro", "handler": "retro"}
+  },
+  "transitions": [
+    {"from": "intake", "event": "design.requested", "branches": [{"to": "design"}]},
+    {"from": "intake", "event": "research.requested", "branches": [{"to": "research"}]},
+    {
+      "from": "research",
+      "event": "research.completed",
+      "branches": [
+        {
+          "to": "research-decision",
+          "when": [
+            {"field": "payload.needsOwnerDecision", "op": "eq", "value": true}
+          ]
+        },
+        {"to": "research-followup"}
+      ]
+    },
+    {"from": "research-return", "event": "research.requested", "branches": [{"to": "research"}]},
+    {"from": "research-followup", "event": "design.requested", "branches": [{"to": "design"}]},
+    {"from": "research-decision", "event": "design.requested", "branches": [{"to": "design"}]},
+    {"from": "design", "event": "research.returned", "branches": [{"to": "research-return"}]},
+    {"from": "design", "event": "implementation.requested", "branches": [{"to": "frontier"}]},
+    {"from": "frontier", "event": "ticket.assigned", "branches": [{"to": "implementation"}]},
+    {"from": "frontier", "event": "final-spec.requested", "branches": [{"to": "final-review"}]},
+    {"from": "ticket-decision", "event": "ticket.assigned", "branches": [{"to": "implementation"}]},
+    {"from": "ticket-decision", "event": "final-spec.requested", "branches": [{"to": "final-review"}]},
+    {"from": "implementation", "event": "ticket.review-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "ticket-review", "event": "ticket.rework-requested", "branches": [{"to": "implementation"}]},
+    {
+      "from": "ticket-review",
+      "event": "ticket.review-passed",
+      "branches": [
+        {
+          "to": "ticket-decision",
+          "when": [
+            {"field": "payload.decisions.length", "op": "gt", "value": 0}
+          ]
+        },
+        {"to": "frontier"}
+      ]
+    },
+    {"from": "ticket-review", "event": "ticket.circuit-broken", "branches": [{"to": "ticket-blocked"}]},
+    {
+      "from": "final-review",
+      "event": "final-spec.completed",
+      "branches": [
+        {
+          "to": "owner-review",
+          "when": [
+            {"field": "payload.standards.blocking", "op": "eq", "value": 0},
+            {"field": "payload.spec.blocking", "op": "eq", "value": 0},
+            {"field": "payload.decisions.length", "op": "eq", "value": 0}
+          ]
+        },
+        {
+          "to": "final-decision",
+          "when": [
+            {"field": "payload.standards.blocking", "op": "eq", "value": 0},
+            {"field": "payload.spec.blocking", "op": "eq", "value": 0},
+            {"field": "payload.decisions.length", "op": "gt", "value": 0}
+          ]
+        },
+        {"to": "final-blocked"}
+      ]
+    },
+    {"from": "ticket-blocked", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "final-blocked", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "final-decision", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "owner-review", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "owner-review", "event": "retro.requested", "branches": [{"to": "retro"}]},
+    {"from": "final-decision", "event": "retro.requested", "branches": [{"to": "retro"}]}
+  ]
+}

@@ -1,5 +1,5 @@
 import {
-  lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync,
+  cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync,
   symlinkSync, writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -10,6 +10,8 @@ import { readSkill, skillFolders } from "./skill-frontmatter.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const installHome = process.env.ORCA_TEAM_SKILL_INSTALL_HOME || homedir();
 const clients = new Map([["--claude", ".claude"], ["--codex", ".agents"]]);
+const workflowSkills = new Set(["orca-team-workflow-event", "orca-team-workflow-dispatch"]);
+const copyMarker = ".orca-team-installed";
 
 function replaceAtomically(path, create) {
   const staging = mkdtempSync(join(dirname(path), ".orca-team-stage-"));
@@ -33,6 +35,49 @@ function write(path, content) {
   replaceAtomically(path, (staged) => writeFileSync(staged, content));
 }
 
+function installWorkflowSkills(skills, destination) {
+  const staging = join(destination, ".orca-team-workflow-installing");
+  mkdirSync(staging);
+  const backup = join(staging, "previous");
+  const updated = [];
+  const moved = [];
+  let cleanup = false;
+  try {
+    mkdirSync(backup);
+    for (const skill of skills) {
+      const target = join(destination, skill.name);
+      const existing = lstatSync(target, { throwIfNoEntry: false });
+      const marker = join(target, copyMarker);
+      if (existing && !existing.isSymbolicLink() &&
+          (!existing.isDirectory() || !lstatSync(marker, { throwIfNoEntry: false })?.isFile() ||
+            readFileSync(marker, "utf8") !== `${skill.name}\n`)) {
+        throw new Error(`refusing to replace unmanaged directory ${target}`);
+      }
+      const staged = join(staging, skill.name);
+      cpSync(skill.folder, staged, { recursive: true, dereference: true });
+      writeFileSync(join(staged, copyMarker), `${skill.name}\n`);
+    }
+    for (const { name } of skills) {
+      const target = join(destination, name);
+      if (lstatSync(target, { throwIfNoEntry: false })) {
+        renameSync(target, join(backup, name));
+        moved.push(name);
+      }
+      renameSync(join(staging, name), target);
+      updated.push(name);
+    }
+    cleanup = true;
+  } catch (error) {
+    for (const name of updated) renameSync(join(destination, name), join(staging, name));
+    for (const name of moved) renameSync(join(backup, name), join(destination, name));
+    cleanup = true;
+    throw error;
+  } finally {
+    if (cleanup) rmSync(staging, { recursive: true, force: true });
+  }
+  for (const name of updated) console.log(`copied ${join(destination, name)}`);
+}
+
 function installSkill(skill, destination, viewsRoot, client) {
   let source = skill.folder;
   if (skill.manual) {
@@ -49,7 +94,8 @@ function installSkill(skill, destination, viewsRoot, client) {
       const agents = join(source, "agents");
       mkdirSync(agents, { recursive: true });
       write(join(agents, "openai.yaml"), "policy:\n  allow_implicit_invocation: false\n");
-      write(join(source, "SKILL.md"), skill.source);
+      const document = skill.source.replace(/^metadata:(\r?\n)/m, 'metadata:$1  opencode/autoinvoke: "false"$1');
+      write(join(source, "SKILL.md"), document);
     }
   }
   const target = join(destination, skill.name);
@@ -71,7 +117,8 @@ try {
     if (rel === "" || (!rel.startsWith("../") && rel !== "..")) {
       throw new Error(`skill destination points inside this repository: ${destination}`);
     }
-    for (const skill of skills) {
+    installWorkflowSkills(skills.filter(({ name }) => workflowSkills.has(name)), destination);
+    for (const skill of skills.filter(({ name }) => !workflowSkills.has(name))) {
       installSkill(skill, destination, join(installHome, client, ".orca-team-skill-views"), client);
     }
   }

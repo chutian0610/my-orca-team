@@ -11,6 +11,7 @@
 | GitHub/GitLab 可作为 tracker 或 issue source | 仅支持 owner 显式选择的 `local` 或 GitHub 双模式；GitHub 只用 configured repo、固定 Orca labels 和 native relationships，不支持 GitLab/通用 source | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-github.md`、`skills/orca-team-triage/SKILL.md` |
 | 单代理可以调用其他 skill 或生成泛用子代理 | 固定七角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
 | 通过自由文本向下游代理交接 | 固定角色使用共用信封和逐事件定义。workflow-event 校验字段，workflow-dispatch 统一校验发送与接收 | `skills/orca-team-workflow-event/`、`skills/orca-team-workflow-dispatch/` |
+| 角色指令内固定跨角色交接路线 | setup 安装目标仓库的 `orca-workflow.json`，workflow-dispatch 执行阶段、事件、条件和目标角色配置。事件定义只描述消息；角色 SOUL 约束授权和写入动作 | `skills/orca-team-workflow-dispatch/`、`skills/orca-team-setup/SKILL.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |

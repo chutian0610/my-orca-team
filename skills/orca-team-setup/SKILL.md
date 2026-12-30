@@ -36,7 +36,7 @@ Read the repository before asking anything:
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
 
-When upgrading an existing complete gate, show the owner the protocol update and retain the previously selected tracker unless they explicitly authorize a change. Confirm old pending handoffs and approvals have been reconciled before enabling the structured protocol. If only the protocol needs upgrading, preserve the domain docs, tracker configuration and issue records; update the team runtime contract and gate.
+When upgrading an existing complete gate, show the owner the protocol update and retain the previously selected tracker unless they explicitly authorize a change. Confirm old pending handoffs and approvals have been reconciled before enabling the new protocol. Preserve the domain docs, tracker configuration and issue records. Preserve an existing valid repository workflow unless the owner approves a change.
 
 ## 2. Choose exactly one tracker mode
 
@@ -85,6 +85,7 @@ Do not create `.orca/<slug>/issues/` in GitHub mode.
 Show the owner a compact draft with:
 
 - selected tracker mode and exact repository/path;
+- the existing workflow configuration or the default workflow to install;
 - exact category/state label names for that mode;
 - local ticket path or GitHub ticket model;
 - ticket branch convention for that mode;
@@ -104,7 +105,8 @@ After approval, write:
 - `docs/agents/triage-labels.md`, using [triage-labels-local.md](./triage-labels-local.md) or [triage-labels-github.md](./triage-labels-github.md).
 - `docs/agents/domain.md`, using [domain.md](./domain.md).
 - `docs/agents/orca-team.md`, using [orca-team.md](./orca-team.md).
-- an `## Agent skills` section in `AGENTS.md`, pointing to all four contract files and stating that `docs/agents/orca-setup.json` is the setup gate.
+- `docs/agents/orca-workflow.json`, retaining the repository's valid configuration or, for the initial installation or migration, copying `assets/orca-workflow.json` from the installed `orca-team-workflow-dispatch` skill. Refer to that skill's workflow instructions for configuring transitions. Report an invalid existing workflow for owner resolution.
+- an `## Agent skills` section in `AGENTS.md`, pointing to the four Markdown contracts and `docs/agents/orca-workflow.json`, and identifying `docs/agents/orca-setup.json` as the setup gate.
 
 In local mode, create `.orca/intake/` and verify it is writable. In GitHub mode, verify `gh repo view <owner>/<repo> --json nameWithOwner`, `gh label list -R <owner>/<repo>`, and native sub-issue/dependency support; then create the fixed labels if absent. Do not modify issue bodies or bulk-relabel existing issues.
 
@@ -122,12 +124,13 @@ Do not copy the skills block into both files.
 
 ## 5. Write the setup gate
 
-After every other artifact exists, write `docs/agents/orca-setup.json`. Use the mode-specific tracker configuration:
+After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mjs inspect-workflow <target-repo>`. Write `docs/agents/orca-setup.json` only after that check succeeds. Use the mode-specific tracker configuration:
 
 ```json
 {
   "status": "complete",
-  "handoffProtocolVersion": 1,
+  "handoffProtocolVersion": 2,
+  "workflowConfig": "docs/agents/orca-workflow.json",
   "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "local",
   "issueTrackerConfig": {},
@@ -142,7 +145,8 @@ After every other artifact exists, write `docs/agents/orca-setup.json`. Use the 
 ```json
 {
   "status": "complete",
-  "handoffProtocolVersion": 1,
+  "handoffProtocolVersion": 2,
+  "workflowConfig": "docs/agents/orca-workflow.json",
   "upstreamBase": "mattpocock/skills@688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "issueTracker": "github",
   "issueTrackerConfig": {
@@ -165,13 +169,14 @@ Do not add an `issueSources` field. Use `status: incomplete` only while repairin
 Re-read the target repo and check all of:
 
 1. all four `docs/agents/*.md` contract files exist and are non-empty;
-2. `AGENTS.md` contains an `## Agent skills` section naming all four;
+2. `AGENTS.md` contains an `## Agent skills` section naming all four and the workflow JSON;
 3. `CLAUDE.md`, when present, points only to `AGENTS.md`;
-4. `orca-setup.json` is valid, has `status: complete`, has the manifest's `handoffProtocolVersion`, and its `issueTracker` plus `issueTrackerConfig` exactly match the written tracker contract;
+4. `orca-setup.json` has `status: complete`, the manifest's `handoffProtocolVersion`, `workflowConfig: docs/agents/orca-workflow.json`, and tracker fields matching the written tracker contract;
 5. local mode: `.orca/intake/` exists and local paths work; GitHub mode: configured repository, authentication, required labels, and native sub-issues/dependencies are reachable;
 6. each configured category/state label mapping is present and unambiguous;
-7. each required named skill folder or available skill is reachable; and
-8. no skill file was edited to store target-repo state.
+7. each required named skill folder or available skill is reachable;
+8. `node <dispatch-skill>/scripts/handoff.mjs inspect-workflow <target-repo>` validates the repository workflow; and
+9. no skill file was edited to store target-repo state.
 
 If any check fails, keep or set the gate to `incomplete`, report the exact failed check, and stop. Do not summarize partial output as "setup complete" and do not propose delegation.
 

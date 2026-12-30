@@ -4,10 +4,11 @@
     "docs/agents/triage-labels.md",
     "docs/agents/domain.md",
     "docs/agents/orca-team.md",
+    "docs/agents/orca-workflow.json",
     "docs/agents/orca-setup.json"
   ],
   "gateStatus": "complete",
-  "handoffProtocolVersion": 1,
+  "handoffProtocolVersion": 2,
   "issueTracker": "local",
   "supportedIssueTrackers": ["local", "github"],
   "requiredSkills": [

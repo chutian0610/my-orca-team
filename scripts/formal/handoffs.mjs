@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { loadCatalog } from "../../skills/orca-team-workflow-event/scripts/protocol.mjs";
+import { defaultWorkflow, validateWorkflow } from "../../skills/orca-team-workflow-dispatch/scripts/workflow.mjs";
 
 // Independent minimum evidence and role matrix for the production protocol.
 const review = ["baseSha", "headSha", "standards", "spec", "testSummary", "decisions"];
@@ -22,8 +24,10 @@ const events = [
 
 export function verifyHandoffs(souls, check) {
   let catalog;
+  let workflow;
   try {
     catalog = loadCatalog();
+    workflow = validateWorkflow(JSON.parse(readFileSync(defaultWorkflow, "utf8")), catalog);
   } catch (error) {
     check(false, "handoff-matrix", error.message);
     return 0;
@@ -41,7 +45,10 @@ export function verifyHandoffs(souls, check) {
   }
   for (const [type, from, to, required, local = []] of events) {
     const def = catalog.get(type);
-    if (!check(def?.from === from && def?.to === to, "handoff-matrix", `invalid route for ${type}`)) continue;
+    const routes = workflow.transitions.filter((rule) => rule.event === type);
+    if (!check(def && routes.length > 0 && routes.every((rule) => workflow.stages[rule.from].role === from &&
+      rule.branches.every((branch) => workflow.stages[branch.to].role === to)),
+    "handoff-matrix", `invalid default route for ${type}`)) continue;
     check(declared.get(type) === from, "handoff-matrix", `missing sender entrypoint for ${type}`);
     check(souls.get(to).includes(`${type}`), "handoff-matrix", `missing receiver entrypoint for ${type}`);
     for (const field of required) {

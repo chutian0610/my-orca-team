@@ -1,7 +1,5 @@
 {
   "type": "final-spec.completed",
-  "from": "qa",
-  "to": "dispatch",
   "summary": "双轴 QA 终审结果。按 blocking 与 decision-required 计算失败、待裁决或进入 Owner Review。",
   "required": {"itemId": "id", "reviewId": "id", "baseSha": "sha", "headSha": "sha", "specPath": "artifact", "report": "artifact", "standards": "findings", "spec": "findings", "decisions": "decisions", "testSummary": "text", "crossTicketChecks": "text"},
   "optional": {"defects": "texts"},

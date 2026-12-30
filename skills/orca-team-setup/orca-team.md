@@ -20,7 +20,8 @@ Before a design or implementation workflow starts, require:
 - `docs/agents/triage-labels.md`
 - `docs/agents/domain.md`
 - `docs/agents/orca-team.md`
-- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 1`
+- `docs/agents/orca-workflow.json` validated by the workflow-dispatch skill
+- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 2`
 - the `## Agent skills` section in `AGENTS.md`
 
 If anything is missing, stop and return to `guide`.
@@ -29,20 +30,7 @@ A `complete` gate is configuration-ready, not implementation-ready. Before dispa
 
 ## Handoffs
 
-```text
-guide -> research -> guide
-guide -> architect
-architect -> guide (needs research)
-architect -> dispatch
-dispatch -> dev
-dispatch -> qa
-dispatch -> retro (owner-approved process retrospective)
-dev -> qa
-qa -> dispatch | dev
-dispatch -> owner
-```
-
-Do not bypass these edges. Group-chat messages are not task sources unless they come from the owner and name the owning role.
+Use the target repository's `docs/agents/orca-workflow.json` to select the next stage, condition and receiving role. `workflow-dispatch` enforces the configured transition and the available role handlers. The owner approval, tracker and evidence checks in this contract and each role SOUL still apply. A live workflow uses the revision recorded at intake. Group-chat messages become input only when they come from the owner and name the owning role.
 
 ## Message and acknowledgement protocol
 
@@ -83,7 +71,7 @@ The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agen
 - Ticket worktree: one Orca-managed worktree per active ticket; only `dispatch` creates, validates, and removes it.
 - Serialize dispatch mutations per repository and slug. Reuse the unique item, its phase and active ticket on retry. Reconcile unknown delivery before sending again. Persist the existing receipt when the message was delivered but its ID was not recorded. Dispatch from the frontier only when no ticket is active.
 - External system wiring ownership is part of the approved ticket graph. The spec contains `## External wiring ownership` and inventories every cron/scheduler, webhook, OAuth/provider callback, message queue, DNS/domain, deployment/runtime trigger, and third-party API activation. Each row names an owning ticket and verifiable acceptance evidence; `None` is valid only for no external wiring. Missing, ambiguous, deferred-to-deployment, or orphan wiring is `decision-required`; dispatch does not dispatch affected tickets or enter final-spec review until guide/architect repairs the graph.
-- Setup contract commit gate: before implementation, the six setup artifacts are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
+- Setup contract commit gate: before implementation, `AGENTS.md` and all six setup contract files are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
 - Ticket QA, final-spec QA and owner approval bind to full Base SHA and Head SHA. Review and test a clean checkout of the committed head. A test-only QA commit requires a new ticket review at its new head. Check both tips before merging a ticket or emitting READY_TO_MERGE. Invalidate stale evidence and repeat the affected review and approval. Bind each decision to item ID, request ID, base and head. Consume the decision once and persist its retro or close action.
 - QA classifies findings as `blocking`, `decision-required`, or `non-blocking`. A `decision-required` finding does not invalidate the reviewed Head, but QA must name the owner question and affected tickets. Dispatch persists it as `decision pending`, asks the owner, and does not dispatch affected tickets or enter owner review until the owner explicitly consumes that decision. Ticket-graph changes and new scope return through `guide`.
 - For an owner-approved defect, reopen a closed GitHub ticket first and verify OPEN plus exactly one in-progress status before dispatching QA. After three reworks, any further failure produces the same `ticket.circuit-broken` event for owner-review and ticket-review. Dispatch records blocked in the authoritative tracker.

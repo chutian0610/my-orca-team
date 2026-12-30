@@ -2,14 +2,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { isAbsolute } from "node:path";
 
 const directory = new URL("../references/events/", import.meta.url);
-export const protocolVersion = 1;
+export const protocolVersion = 2;
 const envelopes = [
   "protocolVersion", "type", "eventId", "correlationId", "repo", "slug", "originRoom", "ack", "tracker", "payload",
 ];
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const token = /^[a-z0-9][a-z0-9._-]*$/;
 const eventName = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
-const botName = /^(?:guide|research|architect|dispatch|dev|qa|retro)$/;
 const severity = ["blocking", "decision-required", "non-blocking"];
 
 const record = (value) => value && typeof value === "object" && !Array.isArray(value);
@@ -63,8 +62,9 @@ export function loadCatalog() {
     const def = JSON.parse(readFileSync(new URL(file, directory), "utf8"));
     need(matches(def.type, eventName) && file === `${def.type}.json` && !catalog.has(def.type),
       `non-unique type or invalid reference filename: ${file}`);
-    need(matches(def.from, botName) && matches(def.to, botName) && def.from !== def.to && text(def.summary),
-      `invalid route or summary: ${def.type}`);
+    need(text(def.summary) && Object.keys(def).every((key) =>
+      ["type", "summary", "required", "optional", "localRequired", "localOrOptional"].includes(key)),
+    `invalid event definition or summary: ${def.type}`);
     need(record(def.required), `missing payload definition: ${def.type}`);
     const fields = new Set();
     for (const section of [def.required, def.optional ?? {}, def.localRequired ?? {}, def.localOrOptional ?? {}]) {

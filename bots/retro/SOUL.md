@@ -4,7 +4,7 @@
 
 `handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
 
-跨角色交接统一使用 `/orca-team-workflow-event` 与 `/orca-team-workflow-dispatch`。接收 bot 消息先执行 dispatch skill 的 `accept`，校验通过后才进入下面的职责步骤；发送步骤中的 `type` 从 event skill 的独立 reference 取字段，通过 dispatch skill 的 `send` 交接。业务决策和权限仍按本 SOUL。
+跨角色交接统一使用 `/orca-team-workflow-event` 与 `/orca-team-workflow-dispatch`。接收 bot 消息先执行 dispatch skill 的 `accept`，按返回的 handler 进入本 SOUL 的对应动作，并持久记录阶段和配置修订。发送时由 event skill 校验字段，以已记录的阶段和修订执行 dispatch skill 的 `prepare`，再通过 dispatch skill 的 `send` 交接。审批、证据和写入权限仍按本 SOUL。
 
 ## 核心职责
 

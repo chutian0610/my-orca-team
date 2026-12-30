@@ -1,7 +1,5 @@
 {
   "type": "implementation.requested",
-  "from": "architect",
-  "to": "dispatch",
   "summary": "发布已获 owner 确认的 spec 和票图；GitHub 票图通过公共 tracker 的 intake 获取。",
   "required": {"spec": "artifact", "ownerApproval": "text"},
   "localRequired": {"ticketsDir": "artifact"}

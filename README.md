@@ -24,11 +24,15 @@ npm ci
 npm run install:orca-bots
 ```
 
-`--codex` 把 15 个 skill 安装到 `~/.agents/skills`，供 Orca 的 Codex bot 使用。七个仅显式触发的 skill 由安装脚本生成 Codex 调用策略，保留原有调用名。Claude Code 用户可用 `--claude` 安装到 `~/.claude/skills`。无参数时仍安装两套。更新 skill 后重跑安装命令，并重载 Orca bots。
+`--codex` 把 15 个 skill 安装到 Codex 和 OpenCode 都能读取的 `~/.agents/skills`。两个 workflow skill 会成对完整复制，包含脚本、事件定义和工作流模板。更新这些副本需要重跑安装脚本。七个仅显式触发的 skill 会生成 Codex 和 OpenCode 的调用策略。 [OpenCode skill 搜索路径](https://opencode.ai/docs/skills/#discovery)
 
-`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件。缺失 bot 时只生成 `orca bot create --offer` 提案，等 owner 批准。
+Claude Code 用户可以用 `--claude` 安装到 `~/.claude/skills`。省略参数会安装到两个目录。
+
+`npm run install:orca-bots` 同步已存在 bot 的 `SOUL.md`，并沿用 Orca 里给这些 bot 设置的执行器和模型。现有 OpenCode bot 可以继续使用 OpenCode。`bots/manifest.json` 中的 Codex 默认值用于缺失 bot 的 `orca bot create --offer` 提案，创建须由 owner 批准。
 
 `bots/` 是运行时配置源。Orca 生成的 `bot.json`、`AGENTS.md` 和 `CLAUDE.md` 不进本仓库。
+
+日常更新时重跑安装命令即可同步本地文件。如果已有会话仍使用旧的 SOUL，重载 Orca bot。目标仓库的 handoff 协议版本变化时，按下一节升级 setup。
 
 ### 2. 在目标仓库启用
 
@@ -36,13 +40,15 @@ npm run install:orca-bots
 /orca-team-setup
 ```
 
-`guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射和完成 gate。跨角色交接要求 `docs/agents/orca-setup.json` 具有 `"status": "complete"` 和 `"handoffProtocolVersion": 1`。
+`guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射、默认工作流和完成 gate。跨角色交接要求 `docs/agents/orca-setup.json` 具有 `"status": "complete"` 和 `"handoffProtocolVersion": 2`，并绑定 `docs/agents/orca-workflow.json`。
 
-直接在 Codex 对话里使用时，可以通过 `$orca-team-setup` 显式调用。
+直接在执行器里显式调用时，Codex 用 `$orca-team-setup`，OpenCode 用 `@orca-team-setup`。 [OpenCode skill 调用方式](https://opencode.ai/docs/skills/#loading)
 
-旧安装升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在进实现前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
+跨 handoff 协议版本升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在进实现前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
 
 ## 运行流程
+
+目标仓库的 `docs/agents/orca-workflow.json` 配置阶段、触发事件、条件分支和下一角色，由 `orca-team-workflow-dispatch` 执行。下面是 setup 安装的默认流程。审批和 tracker 写权限由角色合同约束。 [工作流配置说明](./skills/orca-team-workflow-dispatch/references/workflow.md)
 
 ```mermaid
 flowchart LR
@@ -83,7 +89,7 @@ flowchart LR
 | Skill | 阶段 | 用途 |
 | --- | --- | --- |
 | [`orca-team-setup`](./skills/orca-team-setup/SKILL.md) | 初始化 | 写入 tracker、标签映射、领域文档、运行时合同和完成 gate |
-| [`orca-team-triage`](./skills/orca-team-triage/SKILL.md) | 接入 | 创建本地 issue 并生成 agent brief |
+| [`orca-team-triage`](./skills/orca-team-triage/SKILL.md) | 接入 | 分诊本地 Markdown 或 GitHub intake issue，并生成 agent brief |
 | [`orca-team-clarify`](./skills/orca-team-clarify/SKILL.md) | 澄清 | 按轮次追问，事实查证，决策由 owner 确认 |
 | [`orca-team-design`](./skills/orca-team-design/SKILL.md) | 设计 | architect 入口，串联澄清与领域沉淀 |
 | [`orca-team-domain`](./skills/orca-team-domain/SKILL.md) | 设计 | 维护术语表与 ADR |
