@@ -1,0 +1,117 @@
+skills/orca-team-workflow-dispatch/scripts/handoff.mjs
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 16
+docs/orca/team-contract.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3,23-28
+skills/orca-team-workflow-event/scripts/protocol.mjs
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 5
+skills/orca-team-tickets/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15,153
+skills/orca-team-design/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 13
+skills/orca-team-prototype/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 32
+skills/orca-team-workflow-dispatch/scripts/workflow.mjs
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 5
+bots/research/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15
+bots/dev/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 16
+skills/orca-team-retro/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15
+scripts/workflow-gate.test.mjs
+  s_dcb8b4a7d59695::t_1149291079a412 31
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 13-14,37-41,45
+skills/orca-team-improve-architecture/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15,39
+skills/orca-team-research/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 8
+skills/orca-team-implement/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 10
+skills/orca-team-workflow-dispatch/references/workflow.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3
+skills/orca-team-review/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 13,15,33
+bots/architect/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 16
+skills/orca-team-setup/orca-team.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 19-24,35,49
+docs/orca/workflow.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3,7,11-16,127
+docs/usage.md
+  s_dcb8b4a7d59695::t_18b30db1de5f78 47
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 45,51
+skills/orca-team-workflow-gate/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 25
+skills/orca-team-setup/SKILL.md
+  s_dcb8b4a7d59695::t_bf068179970b4e 33,102-111,188-189
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 32,115-120,138,143-144,158-159,180,183
+skills/orca-team-setup/issue-tracker-github.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3
+scripts/check-formal.test.mjs
+  s_dcb8b4a7d59695::t_81022a30219775 90-91
+  s_dcb8b4a7d59695::t_1149291079a412 97
+skills/orca-team-clarify/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 32
+docs/README.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 9
+skills/orca-team-workflow-event/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 9
+bots/dispatch/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 17
+skills/orca-team-workflow-gate/scripts/gate.mjs
+  s_dcb8b4a7d59695::t_1149291079a412 8
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 118,211-216,220,232
+bots/guide/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 19-20
+AGENTS.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 8,16
+skills/orca-team-spec/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 13,15
+bots/retro/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 16
+scripts/check-formal.mjs
+  s_dcb8b4a7d59695::t_bf068179970b4e 159-172
+  s_dcb8b4a7d59695::t_d2684dbc81b475 149
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 127,134-139,153,685
+skills/orca-team-triage/SKILL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15,37
+docs/orca/upstream-overrides.md
+  s_dcb8b4a7d59695::t_18b30db1de5f78 7
+scripts/workflow-protocol.test.mjs
+  s_dcb8b4a7d59695::t_1149291079a412 33
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 34
+scripts/check-orca-adaptation.sh
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 158
+skills/orca-team-setup/issue-tracker-local.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 15
+skills/orca-team-setup/setup-manifest.json
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 3-8,11
+bots/qa/SOUL.md
+  s_dcb8b4a7d59695::t_3ae7be1a83cdfe 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "295357c303921bf4601f27b7fb7a8e9a59628ae5",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1149291079a412": 40,
+    "t_18b30db1de5f78": 40,
+    "t_3ae7be1a83cdfe": 40,
+    "t_81022a30219775": 40,
+    "t_bf068179970b4e": 40,
+    "t_d2684dbc81b475": 40
+  }
+}
