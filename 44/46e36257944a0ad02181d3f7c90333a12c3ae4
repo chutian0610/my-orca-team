@@ -1,0 +1,41 @@
+scripts/check-formal.mjs
+  s_6b49ea3b2228a4::t_cf96fac0c1a042 184-191,288-298
+scripts/check-formal.test.mjs
+  s_6b49ea3b2228a4::t_cf96fac0c1a042 52-53
+skills/orca-team-setup/orca-team.md
+  s_6b49ea3b2228a4::t_da7367948499df 31-32
+bots/guide/SOUL.md
+  s_6b49ea3b2228a4::t_da7367948499df 20-21,28,42-47,51,94
+docs/orca/team-contract.md
+  s_6b49ea3b2228a4::t_da7367948499df 37-38
+README.md
+  s_6b49ea3b2228a4::t_cf96fac0c1a042 45-46,49
+docs/orca/workflow.md
+  s_6b49ea3b2228a4::t_cf96fac0c1a042 23-24
+skills/orca-team-setup/SKILL.md
+  s_6b49ea3b2228a4::t_dc6be7cd12eff5 191
+  s_6b49ea3b2228a4::t_da7367948499df 190
+docs/orca/upstream-overrides.md
+  s_6b49ea3b2228a4::t_da7367948499df 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "4446e36257944a0ad02181d3f7c90333a12c3ae4",
+  "prompts": {},
+  "sessions": {
+    "s_6b49ea3b2228a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5f2-7318-7792-b39a-8a6c8ab37255",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_cf96fac0c1a042": 17,
+    "t_da7367948499df": 17,
+    "t_dc6be7cd12eff5": 17
+  }
+}
