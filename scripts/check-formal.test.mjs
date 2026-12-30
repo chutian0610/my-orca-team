@@ -18,6 +18,8 @@ const guide = "bots/guide/SOUL.md";
 const dispatch = "bots/dispatch/SOUL.md";
 const qa = "bots/qa/SOUL.md";
 const transport = "skills/orca-team-workflow-dispatch/scripts/handoff.mjs";
+const gateRunner = "skills/orca-team-workflow-gate/scripts/gate.mjs";
+const gateSkill = "skills/orca-team-workflow-gate/SKILL.md";
 const event = (type) => `skills/orca-team-workflow-event/references/events/${type}.json`;
 const cases = [
   [transport, '"--chat", chat, ', "", "handoff-safe-transport"],
@@ -39,6 +41,9 @@ const cases = [
   [dispatch, "| 已记账 | 等待当前票完成 |", "| 已记账 | 计算 frontier |", "dispatch-restart-model"],
   [dispatch, "| 是 | 是 | 是 | 进入 frontier |", "| 是 | 是 | 是 | 派当前票 |", "frontier-gate-table"],
   [dispatch, "### Frontier entry gates", "### Frontier gates", "dispatch-setup-contract-frontier-gate"],
+  [dispatch, "`/orca-team-workflow-gate` 的 `implementation-workbench`", "手写 Git 校验", "dispatch-setup-contract-frontier-gate"],
+  [gateSkill, "This skill never commits", "This skill may commit", "workflow-gate-runner-boundary"],
+  [gateRunner, 'command === "setup-contract"', 'command === "display-contract"', "workflow-gate-runner-commands"],
   [dispatch, "## External wiring ownership", "## 外部接线", "dispatch-external-wiring-frontier-gate"],
   [dispatch, "| 是 | 否 | * | 是 | 重新终审 |", "| 是 | 否 | * | 是 | 等待有效批准 |", "owner-release-table"],
   [dispatch, "批准关联字段：item、request、base、head", "批准关联字段：item、base、head", "owner-release-table"],
@@ -50,7 +55,7 @@ const cases = [
   [dispatch, "| 是 | 是 | 否 | 保持 waiting |", "| 是 | 是 | 否 | 重新终审 |", "github-recovery-model"],
   [guide, "发送 `design.requested`。", "", "handoff-matrix"],
   [guide, "等待提交期间结束本轮，不分诊、不发 handoff", "等待提交期间可正常交接", "guide-setup-commit-before-handoff"],
-  ["skills/orca-team-setup/SKILL.md", "ask the owner to commit them before continuing", "continue without an owner commit", "setup-owner-commit-prompt"],
+  ["skills/orca-team-setup/SKILL.md", "ask the owner to commit before continuing", "continue without an owner commit", "setup-owner-commit-prompt"],
   [event("final-spec.requested"), '"itemId": "id", ', "", "handoff-field"],
   [qa, "发送 `final-spec.completed`。", "发送 `ticket.review-passed`。", "handoff-matrix"],
   [event("final-spec.completed"), ', "crossTicketChecks": "text"', "", "handoff-field"],
@@ -72,12 +77,13 @@ const cases = [
   [dispatch, "### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）", "### 决策门（可选）", "decision-required-gate"],
   [dispatch, "| 含糊或无关 | * | * | 保持 decision pending |", "| 含糊或无关 | * | * | 消费决策并重算 frontier |", "decision-gate-table"],
   ["skills/orca-team-setup/orca-team.md", "Setup contract commit gate", "Setup contract display gate", "seed-setup-contract-commit-gate"],
+  ["skills/orca-team-setup/orca-team.md", "Implementation workbench commit gate", "Implementation workbench advisory gate", "seed-workflow-gate-boundary"],
   ["skills/orca-team-setup/orca-team.md", "External system wiring ownership is part of the approved ticket graph", "External system wiring is advisory", "seed-external-wiring-gate"],
   ["skills/orca-team-spec/SKILL.md", "## External wiring ownership", "## Wiring notes", "spec-external-wiring-template"],
   ["skills/orca-team-tickets/SKILL.md", "Build an external wiring ownership map before drafting dependencies", "Consider external wiring later", "ticket-external-wiring-map"],
   ["bots/architect/SOUL.md", "owner 未确认归属前不得发布或交接", "owner 未确认归属前也可交接", "external-wiring-review-gate"],
   ["skills/orca-team-review/SKILL.md", "external-system wiring owner", "deployment-ownership", "external-wiring-review-gate"],
-  ["skills/orca-team-review/SKILL.md", "the same repository and worktree, full Base SHA and Head SHA", "their own worktree and refs", "review-independent-axes"],
+  ["skills/orca-team-review/SKILL.md", "`/orca-team-workflow-gate` `fixed-point`", "manual Git checks", "review-runtime-fixed-point"],
   ["skills/orca-team-review/SKILL.md", "A failed or missing report never counts as an empty findings list", "Treat a failed report as an empty findings list", "review-independent-axes"],
   ["skills/orca-team-setup/orca-team.md", "A subagent's scope is read-only inspection and a reply to its parent", "A subagent may write directly to the tracker", "seed-native-subagent-boundary"],
   ["docs/orca/team-contract.md", "setup gate `complete` 只表示配置可读", "setup gate `complete` 表示可以直接实现", "contract-setup-contract-commit-gate"],
@@ -85,7 +91,7 @@ const cases = [
   [guide, /$/, "\norca orchestration send --type handoff\n", "handoff-safe-transport"],
   [qa, "先执行 dispatch skill 的 `accept`", "直接消费正文", "handoff-entrypoint"],
   [event("design.requested"), '"request": "text"', '"briefPath": "artifact"', "handoff-field"],
-  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 2', '"handoffProtocolVersion": 1', "handoff-setup-version"],
+  ["skills/orca-team-setup/setup-manifest.json", '"handoffProtocolVersion": 3', '"handoffProtocolVersion": 2', "handoff-setup-version"],
   ["skills/orca-team-implement/SKILL.md", "use `/orca-team-workflow-event`", "skip the event schema", "workflow-event-dependency"],
 ];
 

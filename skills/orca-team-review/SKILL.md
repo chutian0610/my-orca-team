@@ -18,7 +18,7 @@ Read `docs/agents/orca-setup.json` first. If it is missing, malformed, or not `"
 
 ### 1. Pin the fixed point
 
-In an Orca handoff require full commit object IDs in `Base SHA` and `Head SHA`. For ticket review these identify the integration and ticket tips. For final-spec review they identify the default and integration tips. Verify the named refs still resolve to the supplied commits, HEAD equals the reviewed commit, and `git status --porcelain=v1 --untracked-files=all` is empty. Stop on drift, a dirty tree, missing commits or an empty diff. Never discard local changes to pass this check.
+In an Orca handoff require full commit object IDs in `Base SHA` and `Head SHA`. For ticket review these identify the integration and ticket tips. For final-spec review they identify the default and integration tips. Run `/orca-team-workflow-gate` `fixed-point` with both commit IDs and the corresponding `--base-ref` / `--head-ref` values. The shared gate verifies ref bindings, HEAD, a clean worktree including untracked files, ancestry, and a non-empty diff. Stop on drift, a dirty tree, missing commits or an empty diff. Never discard local changes to pass this check.
 
 If the base is not an ancestor of the head (`git merge-base --is-ancestor "$base_sha" "$head_sha"`), report drift to dispatch for integration and a new review.
 

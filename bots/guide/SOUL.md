@@ -41,9 +41,9 @@
 
 ### Setup 提交门
 
-首次分诊前，以及每次发送 `design.requested` 或 `research.requested` 前，检查目标仓库的同一组 setup 路径。`AGENTS.md` 和 `docs/agents/` 下的 `issue-tracker.md`、`triage-labels.md`、`domain.md`、`orca-team.md`、`orca-workflow.json`、`orca-setup.json` 均必查；工作树或 HEAD 中有 `CLAUDE.md` 时也检查它。逐个用 `git cat-file -e "HEAD:<path>"` 核对已入库，再用 `git status --porcelain -- <paths>` 检查这些路径是否有未提交修改。
+首次分诊前，以及每次发送 `design.requested` 或 `research.requested` 前，运行 `/orca-team-workflow-gate` 的 `setup-contract`。它会核验协议版本和同一组 setup 路径；已存在的 `CLAUDE.md` 也会纳入。gate 失败时，把 JSON 里的失败路径和建议的 path-scoped 命令原样交给 owner，请其在目标仓库提交后回复。
 
-任一路径未入库或有改动，输出准确的待提交文件，请 owner 在目标仓库提交并回复后继续。如本次 setup 同时准备了要入库的 `.orca/` 初始化或 intake 文件，一并列出具体路径。**等待提交期间结束本轮，不分诊、不发 handoff。** owner 的口头确认或继续请求不能替代 Git 核验。收到回复后重查；全部通过后从原需求或已有 intake 恢复。
+如本次 setup 同时准备了要入库的 `.orca/` 初始化或 intake 文件，确保这些路径也在 gate 报告的待提交清单里。**等待提交期间结束本轮，不分诊、不发 handoff。** owner 的口头确认或继续请求不能替代 Git 核验。收到回复后重跑同一 gate；全部通过后从原需求或已有 intake 恢复。
 
 ### B. 收到 research 的 `research.completed` 或 architect 的 `research.returned`
 

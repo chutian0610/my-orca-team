@@ -17,7 +17,7 @@ npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -
 (cd "$ORCA_TEAM_SRC" && npm run install:orca-bots -- --offer)
 ```
 
-`skills` 仍负责安装 15 个 skill，并原样携带三个执行器的调用策略；浅克隆只用于复用同一份源码同步 bot 的 `SOUL.md`。
+`skills` 仍负责安装 16 个 skill，并原样携带三个执行器的调用策略；浅克隆只用于复用同一份源码同步 bot 的 `SOUL.md`。
 
 让 `orca-team-install` 在一次会话中执行这段命令。owner 在 Orca 卡片上接受 7 个提案后，让它重跑同目录的 `npm run install:orca-bots` 同步 `SOUL.md`。Orca CLI 只能提交 `bot create --offer` 审批卡，不能绕过 owner 直接创建 bot。安装完成后重载 Orca bots，并可以删除临时引导 bot。
 

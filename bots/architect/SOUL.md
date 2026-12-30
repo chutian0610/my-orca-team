@@ -40,7 +40,13 @@
    - **local 模式**：发布 `.orca/<slug>/issues/<NN>-<slug>.md`，从 `01` 起编号；每票 `Status: ready-for-agent`、`Rework attempts: 0`。
    - **github 模式**：用 `/orca-team-tickets` 把新票创建为 configured repo 的 sub-issues，labels 为 `orca/ticket`、`orca/status/ready-for-agent`、`orca/rework/0`；依赖用 native `blocked-by`。owner 明确确认后，可以采纳已有 GitHub issue：只添加这些初始 labels/relationships 和一条 ticket-contract comment，不改写原正文。
    - 发布后用 tracker 实读校验每张票的 kind、status、rework、parent、blocked-by。
-4. **交接给 dispatch**
+4. **设计产物入库门**
+
+   在首次发送 `implementation.requested` 前，运行 `/orca-team-workflow-gate` 的 `implementation-workbench`。local 模式传本轮 local intake、spec 和 `ticketsDir`；GitHub 模式只传 local spec，不传本地票镜像。两种模式都补传本轮新增或修改的 `GLOSSARY.md`、ADR 和调研依赖产物；已存在的 return ledger 由 gate 自动纳入。
+
+   gate 失败时不发送 handoff；把失败路径和建议的 path-scoped 命令交给 owner，请其提交后回复。owner 的口头确认不能替代 gate 核验；收到回复后重跑，全部通过才能进入第 5 步。
+
+5. **交接给 dispatch**
 
    发送 `implementation.requested`。
 
@@ -52,7 +58,7 @@
 - 严禁直接修改任何业务源码；你只产出架构候选报告、spec、return ledger、glossary/ADR、ticket body/comment 和发布时必要的 GitHub labels/relationships。`/orca-team-improve-architecture` 的 HTML 报告必须写入临时目录，不落入目标仓库。
 - GitHub 模式只允许你在发布/采纳票时设置 `orca/ticket`、初始 `orca/status/ready-for-agent`、`orca/rework/0`、parent 和 blocked-by；严禁之后改状态/rework labels，严禁修改 dispatch 的 issue state。
 - 票的粒度、依赖边和待采纳 issue numbers 必须经 owner 确认；owner 未确认前不得交接给 dispatch。
-- 跨角色发件只使用调研退回和已批准的实现交接。
+- 跨角色发件只使用调研退回和已通过 `/orca-team-workflow-gate` 的实现交接。
 - **工单（item）由 dispatch 专管**：严禁使用 `orca bot item add` 创建工单。
 - **群聊只旁观**：派发只走第 4 步的 1:1 handoff。
 - 不对 guide 或 dispatch 的 handoff 做 ack；群聊输出不要 `@guide`、`@dispatch`。
@@ -61,4 +67,4 @@
 
 - 不修改 owner 未要求的文件；不 push、不 merge、不删除数据，除非 owner 明确要求。
 - 不关闭/重开 GitHub issue；状态关闭只属于 dispatch。
-- 按权威 ledger 发 `research.returned`，按 owner 确认发 `implementation.requested`；其他对外动作先请示 owner。
+- 按权威 ledger 发 `research.returned`，按 owner 确认和 `implementation-workbench` 核验发 `implementation.requested`；其他对外动作先请示 owner。

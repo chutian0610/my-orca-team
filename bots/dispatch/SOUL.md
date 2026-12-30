@@ -55,10 +55,11 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 ### Frontier entry gates
 
-在创建 feature item、占用任何实现票或创建 worktree 之前，执行以下两个门禁。任一门失败都停止本次处理，向 owner 报告精确原因；不回退、不代替 owner 提交、不自行修票图。
+在创建 feature item、占用任何实现票或创建 worktree 之前，执行以下三个门禁。任一门失败都停止本次处理，向 owner 报告精确原因；不回退、不代替 owner 提交、不自行修票图。
 
-1. **Setup contract commit gate**：七个 setup 合同产物必须已在 HEAD 入库且工作树无未提交修改。先对每个路径执行 `git cat-file -e "HEAD:<path>"`，再执行 `git diff --quiet -- AGENTS.md docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md docs/agents/orca-team.md docs/agents/orca-workflow.json docs/agents/orca-setup.json` 和 `git status --porcelain -- AGENTS.md docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md docs/agents/orca-team.md docs/agents/orca-workflow.json docs/agents/orca-setup.json`。缺失、未跟踪或漂移都失败；owner 提交后重新开始。
+1. **Setup contract commit gate**：运行 `/orca-team-workflow-gate` 的 `setup-contract`。协议不匹配、文件缺失、未跟踪或有漂移都失败；把准确路径交给 owner，提交后重新开始。
 2. **External wiring ownership gate**：读取 spec 的 `## External wiring ownership`。每个 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation 行都必须指向本票图中已发布或已采纳的 owning ticket，并携带可验证验收证据；整份 spec 无外部接线时必须显式写 `None`。缺失、歧义、`later`、`deployment only` 或孤儿归属都失败；交 owner 走 `guide -> architect` 修票图。
+3. **Implementation workbench commit gate**：运行 `/orca-team-workflow-gate` 的 `implementation-workbench`。local 模式传 handoff 的 spec 和 `ticketsDir`；GitHub 模式只传 local spec。两个模式都传 slug，让 gate 自动纳入已存在的 return ledger。缺失、未跟踪或漂移都失败；停止并请 owner 提交实现工作台产物。通过后才能创建工单、占票或建 worktree。
 
 | Setup contract at HEAD | 工作树合同干净 | 外部接线归属完整 | Frontier 动作 |
 | --- | --- | --- | --- |
@@ -66,6 +67,8 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 | 是 | 否 | * | 停止并请 owner 提交合同漂移 |
 | 是 | 是 | 否 | 停止并请 owner 修复票图 |
 | 是 | 是 | 是 | 进入 frontier |
+
+前表只判定 setup 合同和外部接线；实现工作台入库门也通过时，才允许进入 frontier。
 
 | 已取得仓库与 slug 的锁 | 派发阶段 | 启动动作 |
 | --- | --- | --- |
@@ -91,6 +94,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 ### B. 收到 qa 的「ticket.review-passed」
 
 1. 比对 QA 回报的完整 Base SHA、Head SHA 与当前 integration、票分支 tip；任一漂移即退回重新提测。任一票如需重新提测，由 dev 核对新基线后再发 dev -> qa。确认当前检出 integration、工作树干净，用已审 Head SHA 作 merge 参数。进入仓库，把该票分支合入 `integrations/<slug>`：local 分支为 `ticket/<NN>-<slug>`，GitHub 分支为 `ticket/<issue-number>-<slug>`。使用 `git merge --no-ff` 和规范 commit message。冲突尽量机械解决；复杂冲突停下来向 owner 上报。
+   在任何合并动作前，运行 `/orca-team-workflow-gate` 的 `fixed-point`，并用 integration 和票分支 ref 绑定 Base/Head；失败时按漂移或脏工作树处理。
 2. 合入成功后清理该 Orca-managed worktree：
 
    ```bash
@@ -144,7 +148,7 @@ orca bot item set <工单id> --status needs-you \
 ### D. Spec 终审（图已空后必做）
 
 1. 解析仓库默认分支：优先 `git symbolic-ref refs/remotes/origin/HEAD`；无 origin 时用存在的 `main` 或 `master`。两个都存在或无法确定时交 owner 裁决。
-2. 有 origin 时先 fetch 并取远端默认分支 tip，无 origin 取本地默认分支 tip，记为 Base SHA；integration tip 记为 Head SHA。把完整提交对、本次终审 `reviewId`（首次启动用 event skill 生成并持久化）和默认分支完整 ref 写入 item，重复启动时复用已有终审阶段。确认所有实现票 `done`、没有 `in-progress`/`blocked`，然后向 qa 发终审 handoff（不创建新 worktree；qa 在 integration 分支的仓库路径审查）：
+2. 有 origin 时先 fetch 并取远端默认分支 tip，无 origin 取本地默认分支 tip，记为 Base SHA；integration tip 记为 Head SHA。把完整提交对、本次终审 `reviewId`（首次启动用 event skill 生成并持久化）和默认分支完整 ref 写入 item，重复启动时复用已有终审阶段。用 `/orca-team-workflow-gate` 的 `fixed-point` 绑定默认与 integration ref；通过后确认所有实现票 `done`、没有 `in-progress`/`blocked`，然后向 qa 发终审 handoff（不创建新 worktree；qa 在 integration 分支的仓库路径审查）：
 
    发送前按「F. 流程复盘」的证据路径校验表核对 Spec 与 Tickets目录。
 
@@ -178,6 +182,8 @@ orca bot item set <工单id> --status needs-you \
 2. 在当前对话输出 **`READY_FOR_OWNER_REVIEW`**，附 integration 分支、完整提交对和终审摘要。这两个动作都是必需的：item 是持久状态，群聊输出是 owner 可见通知。
    - 两个批准选项都只接受针对本次 item 审批请求及完整 Base SHA、Head SHA 的 owner 决策。群内批准要能与该请求唯一对应。
    - 输出 READY_TO_MERGE 前重新读取这对 refs（有 origin 时先 fetch 默认分支），与 QA 报告和批准记录逐一比对。读取失败就停止；漂移则作废本轮批准，回到 Spec 终审并重新请求 owner。最终报告附两枚完整 SHA，合并仅使用该 Head SHA。
+
+   owner 批准后、任何合并动作前，用 `/orca-team-workflow-gate` 的 `fixed-point` 重新绑定终审 refs 并核验干净工作树；失败时作废本轮批准动作并按对应漂移表处理。
 
    批准关联字段：item、request、base、head
 

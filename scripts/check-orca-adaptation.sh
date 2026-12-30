@@ -45,6 +45,7 @@ skills=(
   prototype
   workflow-event
   workflow-dispatch
+  workflow-gate
 )
 
 for skill in "${skills[@]}"; do
@@ -146,11 +147,11 @@ done
 
 node scripts/check-skill-seal.mjs
 
-expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-improve-architecture","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-retro","orca-team-research","orca-team-prototype","orca-team-workflow-event","orca-team-workflow-dispatch"]'
+expected='["orca-team-clarify","orca-team-design","orca-team-domain","orca-team-improve-architecture","orca-team-spec","orca-team-tickets","orca-team-triage","orca-team-implement","orca-team-review","orca-team-retro","orca-team-research","orca-team-prototype","orca-team-workflow-event","orca-team-workflow-dispatch","orca-team-workflow-gate"]'
 actual=$(jq -c '.requiredSkills' skills/orca-team-setup/setup-manifest.json)
 [[ "$actual" == "$expected" ]] || { echo "requiredSkills mismatch: $actual" >&2; exit 1; }
 manifest="skills/orca-team-setup/setup-manifest.json"
-jq -e '.gateStatus == "complete" and .handoffProtocolVersion == 2 and (.teamRoles | length == 7)' "$manifest" >/dev/null
+jq -e '.gateStatus == "complete" and .handoffProtocolVersion == 3 and (.teamRoles | length == 7)' "$manifest" >/dev/null
 jq -e '.issueTracker == "local" and .supportedIssueTrackers == ["local", "github"] and (has("allowedIssueSources") | not)' "$manifest" >/dev/null
 
 bots='["guide","research","architect","dispatch","dev","qa","retro"]'

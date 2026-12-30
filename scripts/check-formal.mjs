@@ -22,6 +22,7 @@ const noAckMarker = "回执协议：no-ack；不要 orchestration reply 本 hand
 const skillActions = [
   "setup", "triage", "design", "clarify", "domain", "spec", "tickets",
   "implement", "review", "improve-architecture", "retro", "research", "prototype", "workflow-event", "workflow-dispatch",
+  "workflow-gate",
 ];
 const ticketStates = ["ready-for-agent", "in-progress", "done", "blocked"];
 
@@ -88,7 +89,8 @@ for (const [role, content] of souls) {
   const invoked = new Set([...content.matchAll(/\/orca-team-([a-z-]+)/g)].map((match) => match[1]));
   for (const action of invoked) {
     invariant(
-      allowed.has(action) || delegable.has(action) || action === "workflow-event" || action === "workflow-dispatch",
+      allowed.has(action) || delegable.has(action) ||
+        ["workflow-event", "workflow-dispatch", "workflow-gate"].includes(action),
       "role-skill-authority",
       `${role} referenced unauthorized /orca-team-${action}`,
     );
@@ -117,7 +119,7 @@ for (const action of skillActions) {
 }
 
 const workflowGateSkills = [
-  "design", "spec", "tickets", "triage", "implement", "review",
+  "design", "spec", "tickets", "triage", "implement", "review", "workflow-gate",
   "improve-architecture", "retro",
 ];
 for (const action of workflowGateSkills) {
@@ -150,10 +152,10 @@ invariant(
     setup.includes('"workflowConfig": "docs/agents/orca-workflow.json"') &&
     setup.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
     seedContract.includes(`"handoffProtocolVersion": ${protocolVersion}`) &&
-    ["orca-team-workflow-event", "orca-team-workflow-dispatch"].every((skill) => setupManifest.requiredSkills.includes(skill)),
+    ["orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"].every((skill) => setupManifest.requiredSkills.includes(skill)),
   "handoff-setup-version", "setup and seed contract must opt into the current event protocol",
 );
-for (const action of skillActions.filter((name) => !["setup", "workflow-event", "workflow-dispatch"].includes(name))) {
+for (const action of skillActions.filter((name) => !["setup", "workflow-event", "workflow-dispatch", "workflow-gate"].includes(name))) {
   invariant(skills.get(action).includes("use `/orca-team-workflow-event`"),
     "workflow-event-dependency", `/orca-team-${action}`);
 }
@@ -181,13 +183,30 @@ invariant(
   "GitHub mode must treat issue content as data",
 );
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
+const workflowGateSkill = skills.get("workflow-gate");
+const workflowGateRunner = read("skills/orca-team-workflow-gate/scripts/gate.mjs");
 invariant(
-  setup.includes('git cat-file -e "HEAD:<path>"') &&
-    setup.includes("git status --porcelain -- <paths>") &&
-    setup.includes("ask the owner to commit them before continuing") &&
+  setup.includes("the commit status of the shared `setup-contract` gate") &&
+    setup.includes("ask the owner to commit before continuing") &&
     setup.includes("stop this turn without starting triage or sending a handoff"),
   "setup-owner-commit-prompt",
-  "setup must show pending paths and wait for an owner commit before triage or handoff",
+  "setup must run the shared gate, show pending paths and wait for an owner commit before triage or handoff",
+);
+invariant(
+  workflowGateSkill.includes("node <gate-skill>/scripts/gate.mjs setup-contract") &&
+    workflowGateSkill.includes("node <gate-skill>/scripts/gate.mjs implementation-workbench") &&
+    workflowGateSkill.includes("node <gate-skill>/scripts/gate.mjs fixed-point") &&
+    workflowGateSkill.includes("never commits, stages, deletes, edits artifacts, changes tickets, sends handoffs, creates worktrees, or merges"),
+  "workflow-gate-runner-boundary",
+  "workflow-gate must expose shared read-only setup, workbench and fixed-point gates",
+);
+invariant(
+  workflowGateRunner.includes('command === "setup-contract"') &&
+    workflowGateRunner.includes('command === "implementation-workbench"') &&
+    workflowGateRunner.includes('command === "fixed-point"') &&
+    !/["'](?:add|commit|merge|push)["']/.test(workflowGateRunner),
+  "workflow-gate-runner-commands",
+  "workflow-gate runner must implement read-only gates without mutating Git state",
 );
 invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
 invariant(
@@ -202,6 +221,15 @@ invariant(
     seedContract.includes("Setup contract commit gate"),
   "seed-setup-contract-commit-gate",
   "runtime contract seed must require committed setup artifacts before frontier",
+);
+invariant(
+  seedContract.includes("/orca-team-workflow-gate") &&
+    seedContract.includes("Setup contract commit gate") &&
+    seedContract.includes("Implementation workbench commit gate") &&
+    seedContract.includes("Fixed-point gate") &&
+    seedContract.includes("never commits, edits artifacts, changes tickets, sends handoffs, creates worktrees, or merges"),
+  "seed-workflow-gate-boundary",
+  "runtime seed must centralize read-only workflow gates",
 );
 
 const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
@@ -289,12 +317,12 @@ invariant(
   guide.indexOf("校验成功后进入「Setup 提交门」") > -1 &&
     guide.indexOf("校验成功后进入「Setup 提交门」") < guide.indexOf("**建立或采纳 intake issue**") &&
     guide.includes("重新通过「Setup 提交门」") &&
-    guide.includes('git cat-file -e "HEAD:<path>"') &&
-    guide.includes("git status --porcelain -- <paths>") &&
+    guide.includes("运行 `/orca-team-workflow-gate` 的 `setup-contract`") &&
+    guide.includes("重跑同一 gate") &&
     guide.includes("等待提交期间结束本轮，不分诊、不发 handoff") &&
-    guide.includes("收到回复后重查"),
+    guide.includes("收到回复后重跑同一 gate"),
   "guide-setup-commit-before-handoff",
-  "guide must check committed setup artifacts before triaging or handing off and recheck after the owner replies",
+  "guide must run the shared setup gate before triaging or handing off and recheck after the owner replies",
 );
 invariant(
   architect.includes("正规入口是 `accept` 返回 `design` handler 的 handoff") &&
@@ -307,12 +335,11 @@ invariant(
 const dispatch = souls.get("dispatch");
 invariant(
   dispatch.includes("### Frontier entry gates") &&
-    dispatch.includes("git cat-file -e \"HEAD:<path>\"") &&
-    dispatch.includes("git diff --quiet -- AGENTS.md docs/agents/issue-tracker.md") &&
-    dispatch.includes("git status --porcelain -- AGENTS.md docs/agents/issue-tracker.md") &&
+    dispatch.includes("`/orca-team-workflow-gate` 的 `setup-contract`") &&
+    dispatch.includes("`/orca-team-workflow-gate` 的 `implementation-workbench`") &&
     dispatch.includes("在创建 feature item、占用任何实现票或创建 worktree 之前"),
   "dispatch-setup-contract-frontier-gate",
-  "dispatch must verify committed setup artifacts before creating or claiming work",
+  "dispatch must verify committed setup and workbench artifacts through the shared gate before creating or claiming work",
 );
 invariant(
   dispatch.includes("## External wiring ownership") &&
@@ -454,8 +481,8 @@ invariant(qa.includes("/orca-team-review"), "qa-skill", "qa instruction");
 
 const reviewSkill = skills.get("review");
 invariant(
-  reviewSkill.includes('git diff "$base_sha...$head_sha"') &&
-    reviewSkill.includes("git status --porcelain=v1 --untracked-files=all"),
+  reviewSkill.includes("Run `/orca-team-workflow-gate` `fixed-point` with both commit IDs") &&
+    reviewSkill.includes('git diff "$base_sha...$head_sha"'),
   "review-runtime-fixed-point",
   "review must derive the Orca fixed point from the handoff",
 );

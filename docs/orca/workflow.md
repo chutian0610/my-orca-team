@@ -4,7 +4,7 @@
 
 ## 1. 初始化
 
-新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 2`。
+新目标仓库必须先由 `guide` 执行 `/orca-team-setup`。完成后的 gate 是 `docs/agents/orca-setup.json`，要求 `"status": "complete"` 和 `"handoffProtocolVersion": 3`。
 
 必要产物：
 
@@ -20,7 +20,7 @@ gate 缺失、损坏或未完成时，任何下游角色都必须退回 `guide`�
 
 `complete` 是配置门，不是实现门。dispatch 计算 frontier 前还要求上述 setup 合同产物和 `AGENTS.md` 已在 HEAD 入库、无未提交修改；否则不创建 item、不占票、不建 worktree，先交 owner 提交。
 
-guide 在首次分诊前和每次交接前都先核对 setup 文件是否已提交。若有待提交文件，guide 列出路径并结束本轮，收到 owner 回复后重新核验 Git，再恢复原需求。
+guide 在首次分诊前和每次交接前都运行 `/orca-team-workflow-gate` 的 setup-contract gate。若有待提交文件，guide 列出路径并结束本轮，收到 owner 回复后重新核验 Git，再恢复原需求。
 
 ## 2. 需求接入
 
@@ -68,7 +68,7 @@ spec 必须包含 `## External wiring ownership`，为每个外部触发点（cr
 
 `dispatch` 根据票图选择 frontier 票，建立或确认 `integrations/<slug>`；local 票分支是 `ticket/<NN>-<slug>`，GitHub 票分支是 `ticket/<issue-number>-<slug>`。
 
-选择第一张 frontier 票前，dispatch 执行两个门禁：setup 合同入库门和外部接线归属门。任一门失败都不创建工单、不占用票、不建 worktree；票图或新范围修复必须回到 `guide -> architect`。
+选择第一张 frontier 票前，dispatch 执行三个门禁：setup 合同入库门、implementation workbench 入库门和外部接线归属门。前两个由 `/orca-team-workflow-gate` 执行；任一门失败都不创建工单、不占用票、不建 worktree；票图或新范围修复必须回到 `guide -> architect`。
 
 worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 `qa` 使用返回的 Orca Worktree ID 与路径，不自行建 worktree。单票通过并合入后，`dispatch` 删除 Orca-managed worktree 和已合并的 ticket 分支。
 

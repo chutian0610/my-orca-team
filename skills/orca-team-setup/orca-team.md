@@ -21,20 +21,22 @@ Before a design or implementation workflow starts, require:
 - `docs/agents/domain.md`
 - `docs/agents/orca-team.md`
 - `docs/agents/orca-workflow.json` validated by the workflow-dispatch skill
-- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 2`
+- `docs/agents/orca-setup.json` with `"status": "complete"` and `"handoffProtocolVersion": 3`
 - the `## Agent skills` section in `AGENTS.md`
 
 If anything is missing, stop and return to `guide`.
 
-A `complete` gate is configuration-ready, not implementation-ready. Before dispatch computes or enters the implementation frontier, `AGENTS.md` and every setup contract file must be tracked at `HEAD` and clean in the working tree. `dispatch` verifies `git cat-file -e "HEAD:<path>"`, `git diff --quiet -- <contract paths>`, and an empty `git status --porcelain -- <contract paths>` before creating the feature item, claiming a ticket, or creating a worktree. On failure it reports the exact paths and waits for the owner to commit.
+A `complete` gate is configuration-ready, not implementation-ready. Every Git precondition is checked read-only by `/orca-team-workflow-gate`. Before dispatch computes or enters the implementation frontier, the `setup-contract` gate must show that `AGENTS.md` and every setup contract file are tracked at `HEAD` and clean in the working tree. On failure the responsible role reports the exact paths and waits for the owner to commit.
 
-Before the first triage or any outgoing handoff, `guide` checks that the setup contract paths and an existing `CLAUDE.md` are committed and clean. If setup still needs a commit, guide lists the pending paths, waits for the owner to commit, then rechecks Git before resuming the same request.
+Before the first triage or any outgoing handoff, `guide` runs `setup-contract`. It includes an existing `CLAUDE.md`. If setup still needs a commit, guide lists the pending paths, waits for the owner to commit, reruns the gate, then resumes the same request.
 
 ## Handoffs
 
 Use the target repository's `docs/agents/orca-workflow.json` to select the next stage, condition and receiving role. `workflow-dispatch` enforces the configured transition and the available role handlers. The owner approval, tracker and evidence checks in this contract and each role SOUL still apply. A live workflow uses the revision recorded at intake. Group-chat messages become input only when they come from the owner and name the owning role.
 
 ## Message and acknowledgement protocol
+
+Every Git precondition runs through `/orca-team-workflow-gate`. It emits JSON evidence and never commits, edits artifacts, changes tickets, sends handoffs, creates worktrees, or merges. Before `implementation.requested`, `architect` runs `implementation-workbench` on the local intake, spec, local ticket graph, return ledger when present, and domain files this design changed or depends on. Before frontier side effects, `dispatch` reruns `setup-contract` and `implementation-workbench`. Review and merge use `fixed-point` on the full Base SHA, Head SHA, bound refs, clean worktree, ancestry and non-empty diff. The owning role alone performs its authorized action.
 
 Every bot-to-bot hop uses `/orca-team-workflow-event` for the structured JSON envelope and one per-type reference, then `/orca-team-workflow-dispatch` to validate and deliver or accept it. Keep the same correlation ID for the same work; persist the event ID and the Orca message ID as delivery evidence. Resolve the receiving bot's exact open chat in the originating room. Use Home only for Home-originated tasks. The runner passes the validated JSON via `--body-file` and the subject as a separate argument.
 
@@ -73,7 +75,9 @@ The issue tracker is configured by `docs/agents/issue-tracker.md` and `docs/agen
 - Ticket worktree: one Orca-managed worktree per active ticket; only `dispatch` creates, validates, and removes it.
 - Serialize dispatch mutations per repository and slug. Reuse the unique item, its phase and active ticket on retry. Reconcile unknown delivery before sending again. Persist the existing receipt when the message was delivered but its ID was not recorded. Dispatch from the frontier only when no ticket is active.
 - External system wiring ownership is part of the approved ticket graph. The spec contains `## External wiring ownership` and inventories every cron/scheduler, webhook, OAuth/provider callback, message queue, DNS/domain, deployment/runtime trigger, and third-party API activation. Each row names an owning ticket and verifiable acceptance evidence; `None` is valid only for no external wiring. Missing, ambiguous, deferred-to-deployment, or orphan wiring is `decision-required`; dispatch does not dispatch affected tickets or enter final-spec review until guide/architect repairs the graph.
-- Setup contract commit gate: before implementation, `AGENTS.md` and all six setup contract files are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
+- Setup contract commit gate: before implementation, the shared `setup-contract` gate must show that `AGENTS.md` and all six setup contract files are tracked at `HEAD` and clean in the working tree. Until the owner commits them, dispatch must not create the item, claim a ticket, or create a worktree.
+- Implementation workbench commit gate: before dispatch creates frontier work, the shared `implementation-workbench` gate must show the durable implementation inputs are tracked at `HEAD` and clean. Local inputs include the spec, ticket graph and intake directory; GitHub inputs include the spec but no local ticket mirror. Existing return ledgers and domain docs are included.
+- Fixed-point gate: ticket review, final-spec review and owner-approved merge bind to full Base SHA and Head SHA. The shared `fixed-point` gate verifies bound refs, HEAD, a clean worktree, ancestry and a non-empty diff.
 - Ticket QA, final-spec QA and owner approval bind to full Base SHA and Head SHA. Review and test a clean checkout of the committed head. A test-only QA commit requires a new ticket review at its new head. Check both tips before merging a ticket or emitting READY_TO_MERGE. Invalidate stale evidence and repeat the affected review and approval. Bind each decision to item ID, request ID, base and head. Consume the decision once and persist its retro or close action.
 - QA classifies findings as `blocking`, `decision-required`, or `non-blocking`. A `decision-required` finding does not invalidate the reviewed Head, but QA must name the owner question and affected tickets. Dispatch persists it as `decision pending`, asks the owner, and does not dispatch affected tickets or enter owner review until the owner explicitly consumes that decision. Ticket-graph changes and new scope return through `guide`.
 - For an owner-approved defect, reopen a closed GitHub ticket first and verify OPEN plus exactly one in-progress status before dispatching QA. After three reworks, any further failure produces the same `ticket.circuit-broken` event for owner-review and ticket-review. Dispatch records blocked in the authoritative tracker.

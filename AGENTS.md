@@ -12,7 +12,7 @@
 
 ## 维护规则
 
-- `skills/` 只保留 15 个一级目录：`setup`、`triage`、`clarify`、`design`、`domain`、`spec`、`tickets`、`research`、`prototype`、`implement`、`review`、`improve-architecture`、`retro`、`workflow-event`、`workflow-dispatch`，目录和 frontmatter 一律加 `orca-team-` 前缀。不重新导入实现编排、wayfinder、PR、写作或教学类 skill。
+- `skills/` 只保留 16 个一级目录：`setup`、`triage`、`clarify`、`design`、`domain`、`spec`、`tickets`、`research`、`prototype`、`implement`、`review`、`improve-architecture`、`retro`、`workflow-event`、`workflow-dispatch`、`workflow-gate`，目录和 frontmatter 一律加 `orca-team-` 前缀。不重新导入实现编排、wayfinder、PR、写作或教学类 skill。
 - Orca 行为直接写在 `SKILL.md` 或 seed template 里；skill 运行时不得引用本仓库 `docs/orca/`。目标仓库合同只放在目标仓库 `docs/agents/`，通用事件协议随 skill 发布。
 - 新增 skill 前先说明归属角色和流程步骤；修改 Orca 适配行为后更新 `docs/orca/upstream-overrides.md`。
 - 修改 skill、bot 或合同后运行 `npm run check-frontmatter && npm run check-orca && npm run check-formal`。

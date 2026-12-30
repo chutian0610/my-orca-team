@@ -2,7 +2,7 @@
 
 ## 安装
 
-仓库的 skill 安装只走 [skills CLI](https://skills.sh/)。为了同时安装 bot 运行时源，先浅克隆仓库到临时目录，再让 skills CLI 安装本地目录中的 15 个 skill：
+仓库的 skill 安装只走 [skills CLI](https://skills.sh/)。为了同时安装 bot 运行时源，先浅克隆仓库到临时目录，再让 skills CLI 安装本地目录中的 16 个 skill：
 
 ```bash
 ORCA_TEAM_REPO="chutian0610/my-orca-team"
@@ -12,9 +12,21 @@ npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -
 (cd "$ORCA_TEAM_SRC" && npm run install:orca-bots -- --offer)
 ```
 
-更新时重新浅克隆后，重复运行同一条 skills CLI `add` 命令；CLI 会覆盖同名 skill，再重跑 bot 同步。skills 安装不会改写调用策略；浅克隆只用于复用同一份源码安装 bot 的 `SOUL.md`。
-
 `--offer` 会为缺失 bot 提交 `orca bot create --offer` 审批卡。owner 接受后，重跑同目录的 `npm run install:orca-bots`；脚本会备份并更新已存在 bot 的 `SOUL.md`，然后重载 Orca bots。Orca CLI 不能绕过 owner 直接创建 bot，也不能在创建参数中携带完整 `SOUL.md`。
+
+### 更新
+
+重新浅克隆 `main` 到新的临时目录，重复执行同一条 skills CLI `add` 命令；CLI 会覆盖同名 skill。然后在同一目录重跑 bot 同步并重载 Orca bots：
+
+```bash
+ORCA_TEAM_REPO="chutian0610/my-orca-team"
+ORCA_TEAM_SRC="$(mktemp -d)"
+git clone --depth 1 "https://github.com/$ORCA_TEAM_REPO.git" "$ORCA_TEAM_SRC"
+npx skills@latest add "$ORCA_TEAM_SRC" -g -s '*' -a codex opencode claude-code -y
+(cd "$ORCA_TEAM_SRC" && npm run install:orca-bots)
+```
+
+如果更新时发现固定角色 bot 缺失，把最后一条命令改成 `npm run install:orca-bots -- --offer`，先提交 owner 审批卡。skills 安装不会改写调用策略；浅克隆只用于复用同一份源码安装 bot 的 `SOUL.md`。
 
 ### 引导安装
 
@@ -91,6 +103,7 @@ flowchart LR
 | [`orca-team-retro`](../skills/orca-team-retro/SKILL.md) | 收尾 | owner 批准后的流程复盘与候选提案 |
 | [`orca-team-workflow-event`](../skills/orca-team-workflow-event/SKILL.md) | 跨角色交接 | 共用 JSON 信封、事件 ID 和逐类型字段校验 |
 | [`orca-team-workflow-dispatch`](../skills/orca-team-workflow-dispatch/SKILL.md) | 跨角色交接 | 校验路由和会话，统一通过 Orca 发送与接收 |
+| [`orca-team-workflow-gate`](../skills/orca-team-workflow-gate/SKILL.md) | 跨角色前置检查 | 只读校验入库产物、审查提交对和 merge refs |
 
 ## 运行时产物
 
@@ -118,7 +131,7 @@ npm run check-orca
 npm run check-formal
 ```
 
-`check-frontmatter` 解析 YAML 并检查 Agent Skills 字段和 Orca 命名规则。CI 还用固定版本的 [Agent Skills 官方校验器](https://agentskills.io/specification#validation) 验证仓库内的 15 个 skill。
+`check-frontmatter` 解析 YAML 并检查 Agent Skills 字段和 Orca 命名规则。CI 还用固定版本的 [Agent Skills 官方校验器](https://agentskills.io/specification#validation) 验证仓库内的 16 个 skill。
 
 `check-formal` 读取结构化事件定义、SOUL 交接入口和 dispatch 决策表，验证以下性质。
 

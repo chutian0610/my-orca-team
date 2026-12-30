@@ -24,7 +24,7 @@
 2. `docs/agents/triage-labels.md`
 3. `docs/agents/domain.md`
 4. `docs/agents/orca-team.md`
-5. `docs/agents/orca-setup.json` 且 `"status": "complete"`、`"handoffProtocolVersion": 2`
+5. `docs/agents/orca-setup.json` 且 `"status": "complete"`、`"handoffProtocolVersion": 3`
 6. `docs/agents/orca-workflow.json` 通过 `workflow-dispatch` 校验，并由 gate 的 `workflowConfig` 绑定
 7. `AGENTS.md` 中的 `## Agent skills` 段
 
@@ -32,7 +32,7 @@
 
 任何缺失都应退回 `guide` 执行 `/orca-team-setup`。下游 bot 不得发明 tracker、标签、角色、handoff 或产物路径。
 
-setup gate `complete` 只表示配置可读。进入实现 frontier 前，`AGENTS.md` 和上述六个 setup 合同产物还必须已在目标仓库 HEAD 入库，且这些路径的工作树没有未提交修改；`dispatch` 在创建 feature item 或占用任何实现票前验证。未通过时不得创建工单、占用票或建 worktree，必须交 owner 提交后重试。
+setup gate `complete` 只表示配置可读。所有前置检查统一由 `/orca-team-workflow-gate` 以只读方式执行；它只输出证据和失败路径，不提交、不改票、不发送 handoff。进入实现 frontier 前，`AGENTS.md` 和上述六个 setup 合同产物还必须已在目标仓库 HEAD 入库，且这些路径的工作树没有未提交修改；`dispatch` 在创建 feature item 或占用任何实现票前验证。未通过时不得创建工单、占用票或建 worktree，必须交 owner 提交后重试。
 
 `guide` 在首次分诊和发出交接前先检查这组路径，已有 `CLAUDE.md` 时也纳入检查。setup 完成但文件待提交时，列出待提交路径并结束本轮；owner 提交后由 `guide` 核对 HEAD 和工作树，再恢复原需求。
 

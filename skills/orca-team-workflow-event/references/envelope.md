@@ -4,7 +4,7 @@
 
 ```json
 {
-  "protocolVersion": 2,
+  "protocolVersion": 3,
   "type": "ticket.assigned",
   "eventId": "b95c4cb7-d2e0-464a-bdd0-55a234c8893b",
   "correlationId": "feature-042",
@@ -25,7 +25,7 @@
 
 | 字段 | 约定 |
 | --- | --- |
-| `protocolVersion` | 信封和 payload 格式的版本。当前为整数 2。破坏性结构变更需要升级协议版本。 |
+| `protocolVersion` | 信封和 payload 格式的版本。当前为整数 3。破坏性结构变更需要升级协议版本。 |
 | `type` | 协议唯一标识，使用小写点分命名。同一事件在两种 tracker 下使用同一个 type。 |
 | `eventId` | 每个新事件的唯一标识。核对或补发同一事件时保留该 ID 与原正文。 |
 | `correlationId` | 同一个 intake/交付链的稳定标识。Orca 实际 message ID 区分各次投递；终审另用 `payload.reviewId` 绑定本轮审查。 |

@@ -32,7 +32,7 @@ Read the repository before asking anything:
 - existing `AGENTS.md`, `CLAUDE.md`, `docs/agents/`, and `docs/agents/orca-setup.json`
 - existing `GLOSSARY.md`, `GLOSSARY-MAP.md`, legacy `CONTEXT*.md`, and `docs/adr/`
 - existing `.orca/` conventions, especially `.orca/intake/`
-- installed copies of every skill listed in [setup-manifest.json](./setup-manifest.json), including `orca-team-workflow-event` and `orca-team-workflow-dispatch`
+- installed copies of every skill listed in [setup-manifest.json](./setup-manifest.json), including `orca-team-workflow-event`, `orca-team-workflow-dispatch`, and `orca-team-workflow-gate`
 - for GitHub suitability: `git remote -v`, `gh --version`, `gh auth status`, and whether the repository is owned by the user rather than an upstream fork
 
 If the bundle comes from this repository, all of these skill folders exist beside setup. If the current harness exposes only setup, report which named skills are missing and stop after writing nothing unless the owner explicitly asks to repair the installation.
@@ -130,14 +130,14 @@ After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mj
 ```json
 {
   "status": "complete",
-  "handoffProtocolVersion": 2,
+  "handoffProtocolVersion": 3,
   "workflowConfig": "docs/agents/orca-workflow.json",
   "issueTracker": "local",
   "issueTrackerConfig": {},
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```
@@ -145,7 +145,7 @@ After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mj
 ```json
 {
   "status": "complete",
-  "handoffProtocolVersion": 2,
+  "handoffProtocolVersion": 3,
   "workflowConfig": "docs/agents/orca-workflow.json",
   "issueTracker": "github",
   "issueTrackerConfig": {
@@ -156,7 +156,7 @@ After every other artifact exists, run `node <dispatch-skill>/scripts/handoff.mj
   "domainDocs": "single-context",
   "canonicalInstructions": "AGENTS.md",
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
-  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch"],
+  "requiredSkills": ["orca-team-clarify", "orca-team-design", "orca-team-domain", "orca-team-improve-architecture", "orca-team-spec", "orca-team-tickets", "orca-team-triage", "orca-team-implement", "orca-team-review", "orca-team-retro", "orca-team-research", "orca-team-prototype", "orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"],
   "verifiedAt": "<UTC ISO-8601 timestamp>"
 }
 ```
@@ -186,7 +186,7 @@ Report only after verification:
 - the verified file list;
 - the selected tracker mode, exact tracker location, and category/state mappings;
 - missing prerequisite, if the owner asked setup to diagnose rather than repair it;
-- the commit status of `AGENTS.md`, `CLAUDE.md` if present, and the six setup files under `docs/agents/`. Use `git cat-file -e "HEAD:<path>"` and `git status --porcelain -- <paths>` in the target repository. If any setup path needs a commit, list the exact paths, including any intended initial `.orca/` files prepared during setup, and ask the owner to commit them before continuing. Provide a path-scoped `git add -- <listed paths>` and a commit message if helpful. Leave the verified gate at `complete` and stop this turn without starting triage or sending a handoff;
-- when the setup paths are committed and clean, direct the owner back to `guide` to submit or resume the request. A reply claiming the commit is done requires a fresh check of HEAD and the paths before proceeding. Report the result to the owner because setup itself never dispatches.
+- the commit status of the shared `setup-contract` gate. Pass any intended initial `.orca/` files with repeatable `--path`. If the gate fails, list its exact paths, provide the gate's path-scoped commands and a commit message if helpful, and ask the owner to commit before continuing. Leave the verified gate at `complete` and stop this turn without starting triage or sending a handoff;
+- when the gate passes, direct the owner back to `guide` to submit or resume the request. A reply claiming the commit is done requires a fresh gate run before proceeding. Report the result to the owner because setup itself never dispatches.
 
 To change layout later, rerun setup from inspection. It may repair a partial setup, but the completion gate is rewritten only after all checks pass.

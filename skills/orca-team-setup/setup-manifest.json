@@ -8,7 +8,7 @@
     "docs/agents/orca-setup.json"
   ],
   "gateStatus": "complete",
-  "handoffProtocolVersion": 2,
+  "handoffProtocolVersion": 3,
   "issueTracker": "local",
   "supportedIssueTrackers": ["local", "github"],
   "requiredSkills": [
@@ -25,7 +25,8 @@
     "orca-team-research",
     "orca-team-prototype",
     "orca-team-workflow-event",
-    "orca-team-workflow-dispatch"
+    "orca-team-workflow-dispatch",
+    "orca-team-workflow-gate"
   ],
   "teamRoles": ["guide", "research", "architect", "dispatch", "dev", "qa", "retro"],
   "ticketStates": ["ready-for-agent", "in-progress", "done", "blocked"]

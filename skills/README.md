@@ -24,9 +24,10 @@
 - **[orca-team-prototype](./orca-team-prototype/SKILL.md)**: 只在必须用可运行答案收敛不确定性时做一次性原型。
 - **[orca-team-workflow-event](./orca-team-workflow-event/SKILL.md)**：七个角色共用的信封、逐类型事件参考和字段校验。
 - **[orca-team-workflow-dispatch](./orca-team-workflow-dispatch/SKILL.md)**：七个角色共用的跨角色路由、发送与接收入口。
+- **[orca-team-workflow-gate](./orca-team-workflow-gate/SKILL.md)**：七个相关角色共用的只读前置 gate runner。
 
 ## 安装与显式触发
 
-运行 `npx skills@latest add . -g -s '*' -a codex opencode claude-code -y` 后，OpenCode、Codex 和 Claude Code 都能读取全部 15 个 skill。OpenCode 显式调用使用 `@orca-team-setup` 这类 skill ID；Codex 使用 `$orca-team-setup`；Claude Code 使用 `/orca-team-setup`。
+运行 `npx skills@latest add . -g -s '*' -a codex opencode claude-code -y` 后，OpenCode、Codex 和 Claude Code 都能读取全部 16 个 skill。OpenCode 显式调用使用 `@orca-team-setup` 这类 skill ID；Codex 使用 `$orca-team-setup`；Claude Code 使用 `/orca-team-setup`。
 
 可用 `opencode api GET /api/skill` 检查新版 skill 是否已注册。显式调用时使用 `@orca-team-setup` 等原有 skill ID。 [OpenCode skill 调用方式](https://opencode.ai/docs/skills/#loading)
