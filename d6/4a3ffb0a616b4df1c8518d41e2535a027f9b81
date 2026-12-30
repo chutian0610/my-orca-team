@@ -1,0 +1,75 @@
+scripts/ticket-state.test.mjs
+  s_dcb8b4a7d59695::t_c678a7133f75b7 79
+  s_dcb8b4a7d59695::t_8a19fb9ecbf4e7 16-19,53,74
+  s_dcb8b4a7d59695::t_4053fcfba885e0 1-15,20-52,54-73,75-78,80-90
+docs/orca/team-contract.md
+  s_dcb8b4a7d59695::t_2e1b7e513d7cac 135
+skills/orca-team-setup/orca-team.md
+  s_dcb8b4a7d59695::t_95f81990b3ab80 83
+skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs
+  s_dcb8b4a7d59695::t_24420bc9a5407f 58
+  s_dcb8b4a7d59695::t_609dcc9806c2b9 177
+  s_dcb8b4a7d59695::t_3c52af731571c8 151
+  s_dcb8b4a7d59695::t_28bda66502b3d4 159-160
+  s_dcb8b4a7d59695::t_28481b656eb5b3 163-164
+  s_dcb8b4a7d59695::t_92f7147a3415e8 1-57,59-150,152-158,161-162,165-176,178-234
+scripts/check-formal.mjs
+  s_dcb8b4a7d59695::t_66a438c156dee3 103,520,522,527
+  s_dcb8b4a7d59695::t_b573ffe42a41f7 179-183
+  s_dcb8b4a7d59695::t_2e353b0d971e26 66-67,83-102,104-109
+docs/orca/upstream-overrides.md
+  s_dcb8b4a7d59695::t_e2098161c92c46 20
+package.json
+  s_dcb8b4a7d59695::t_c68b92687bb69a 16
+scripts/check-formal.test.mjs
+  s_dcb8b4a7d59695::t_0821d1e5c58cc5 21-22,53-56,59
+  s_dcb8b4a7d59695::t_3b9ba5636b4092 57-58
+bots/dispatch/SOUL.md
+  s_dcb8b4a7d59695::t_e29c9d037e895e 58,106
+  s_dcb8b4a7d59695::t_335dda2664501d 300,329
+  s_dcb8b4a7d59695::t_2a6aa2b6b36c44 232,292
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_dcb8b4a7d59695::t_594efb11c02034 13-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "d64a3ffb0a616b4df1c8518d41e2535a027f9b81",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0821d1e5c58cc5": 51,
+    "t_24420bc9a5407f": 51,
+    "t_28481b656eb5b3": 51,
+    "t_28bda66502b3d4": 51,
+    "t_2a6aa2b6b36c44": 51,
+    "t_2e1b7e513d7cac": 51,
+    "t_2e353b0d971e26": 51,
+    "t_335dda2664501d": 51,
+    "t_3b9ba5636b4092": 51,
+    "t_3c52af731571c8": 51,
+    "t_4053fcfba885e0": 51,
+    "t_594efb11c02034": 51,
+    "t_609dcc9806c2b9": 51,
+    "t_66a438c156dee3": 51,
+    "t_6ec367ce6f24c1": 51,
+    "t_8a19fb9ecbf4e7": 51,
+    "t_92f7147a3415e8": 51,
+    "t_95f81990b3ab80": 51,
+    "t_b573ffe42a41f7": 51,
+    "t_c678a7133f75b7": 51,
+    "t_c68b92687bb69a": 51,
+    "t_e2098161c92c46": 51,
+    "t_e29c9d037e895e": 51,
+    "t_fed9e4dfc56df7": 51
+  }
+}
