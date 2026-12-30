@@ -1,0 +1,74 @@
+skills/orca-team-workflow-event/references/envelope.md
+  s_dcb8b4a7d59695::t_08b343cddc8422 7,28
+docs/orca/workflow.md
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 7,38
+docs/orca/team-contract.md
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 27,35
+bots/guide/SOUL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 20
+scripts/check-orca-adaptation.sh
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 158
+scripts/workflow-gate.test.mjs
+  s_dcb8b4a7d59695::t_bdae81bb7d9e2f 13,79-81,88-93,100-122
+  s_dcb8b4a7d59695::t_4761c564f2d4aa 123-124
+skills/orca-team-workflow-gate/scripts/gate.mjs
+  s_dcb8b4a7d59695::t_08b343cddc8422 8,179,192,255-258,260-261,290-294,299
+skills/orca-team-setup/domain.md
+  s_dcb8b4a7d59695::t_bdae81bb7d9e2f 23-24
+  s_dcb8b4a7d59695::t_76337178e21af0 9,20-22,33-35,38,40
+scripts/check-formal.test.mjs
+  s_dcb8b4a7d59695::t_bdae81bb7d9e2f 111
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 97-101,104-105
+  s_dcb8b4a7d59695::t_b5c3505d9f17bc 102-103
+skills/orca-team-setup/orca-team.md
+  s_dcb8b4a7d59695::t_76337178e21af0 24,73
+bots/dispatch/SOUL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 17
+scripts/check-formal.mjs
+  s_dcb8b4a7d59695::t_b5c3505d9f17bc 166,201-210
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 167-200
+skills/orca-team-improve-architecture/SKILL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 35
+skills/orca-team-workflow-gate/SKILL.md
+  s_dcb8b4a7d59695::t_08b343cddc8422 25,29
+skills/orca-team-domain/SKILL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 19-21,32-34,37,39,42
+  s_dcb8b4a7d59695::t_bdae81bb7d9e2f 22-23
+skills/orca-team-domain/ADR-FORMAT.md
+  s_dcb8b4a7d59695::t_76337178e21af0 3,5,30
+docs/usage.md
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 47
+skills/orca-team-setup/setup-manifest.json
+  s_dcb8b4a7d59695::t_08b343cddc8422 11
+skills/orca-team-setup/SKILL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 24,35,100,118-119,131,150,165,196
+docs/orca/upstream-overrides.md
+  s_dcb8b4a7d59695::t_bddb93bc70f52d 8
+bots/architect/SOUL.md
+  s_dcb8b4a7d59695::t_76337178e21af0 24,45
+skills/orca-team-workflow-event/scripts/protocol.mjs
+  s_dcb8b4a7d59695::t_08b343cddc8422 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "22824391b3819e41ebdb2778cb4c42867271286e",
+  "prompts": {},
+  "sessions": {
+    "s_dcb8b4a7d59695": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c62c-f782-72a1-8f71-b7537b6dc2df",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_08b343cddc8422": 44,
+    "t_76337178e21af0": 44,
+    "t_b5c3505d9f17bc": 44,
+    "t_bdae81bb7d9e2f": 44,
+    "t_bddb93bc70f52d": 44
+  }
+}
