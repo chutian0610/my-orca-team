@@ -1,11 +1,12 @@
 ---
 name: "orca-team-workflow-dispatch"
 description: "Send and accept validated Orca Team handoffs for the seven fixed roles. Use at every cross-role boundary to check setup, source room, role, event identity and delivery evidence."
+compatibility: "Requires Node.js 22+, Orca CLI, and orca-team-workflow-event alongside this skill in the same installed bundle."
 ---
 
 # Orca Team handoff dispatch
 
-Use `/orca-team-workflow-event` to build the event. Resolve `scripts/handoff.mjs` relative to the installed dispatch skill. Validate the target repo's `docs/agents/orca-setup.json` and `handoffProtocolVersion` before handing off.
+Use `/orca-team-workflow-event` to build the event. Resolve [scripts/handoff.mjs](scripts/handoff.mjs) relative to the installed dispatch skill. It loads the protocol from the sibling event skill. If that skill is missing, install both skills from the same bundle before retrying. Validate the target repo's `docs/agents/orca-setup.json` and `handoffProtocolVersion` before handing off.
 
 ## Send
 

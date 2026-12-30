@@ -1,7 +1,8 @@
 ---
 name: "orca-team-spec"
-description: "Turn the current conversation into an Orca spec under .orca/<slug>/spec/: no interview, just synthesis of what you've already discussed."
-disable-model-invocation: true
+description: "Synthesize design decisions and codebase context into an Orca spec under .orca/<slug>/spec/. Use when architect has clarified the request and can draft the technical spec."
+metadata:
+  orca-team-invocation: "manual"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Produce the recorded spec path for `implementation.requested` after owner confirmation.

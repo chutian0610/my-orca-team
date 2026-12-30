@@ -19,11 +19,14 @@
 要求：Node.js 22+、Git、`jq`、`rg` 和 Orca CLI。
 
 ```bash
-./scripts/link-skills.sh
+npm ci
+./scripts/link-skills.sh --codex
 npm run install:orca-bots
 ```
 
-`link-skills.sh` 把 15 个 skill symlink 到 `~/.claude/skills` 和 `~/.agents/skills`。`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件；缺失 bot 时只会生成 `orca bot create --offer` 提案，等 owner 批准。安装后重载 Orca bots。
+`--codex` 把 15 个 skill 安装到 `~/.agents/skills`，供 Orca 的 Codex bot 使用。七个仅显式触发的 skill 由安装脚本生成 Codex 调用策略，保留原有调用名。Claude Code 用户可用 `--claude` 安装到 `~/.claude/skills`。无参数时仍安装两套。更新 skill 后重跑安装命令，并重载 Orca bots。
+
+`install:orca-bots.sh` 按 `bots/manifest.json` 幂等安装 SOUL 文件。缺失 bot 时只生成 `orca bot create --offer` 提案，等 owner 批准。
 
 `bots/` 是运行时配置源。Orca 生成的 `bot.json`、`AGENTS.md` 和 `CLAUDE.md` 不进本仓库。
 
@@ -34,6 +37,8 @@ npm run install:orca-bots
 ```
 
 `guide` 会写入目标仓库的 `docs/agents/` 运行时合同、五个 triage 标签映射和完成 gate。跨角色交接要求 `docs/agents/orca-setup.json` 具有 `"status": "complete"` 和 `"handoffProtocolVersion": 1`。
+
+直接在 Codex 对话里使用时，可以通过 `$orca-team-setup` 显式调用。
 
 旧安装升级时，先核对进行中的 item、人工审批和未消费的旧 handoff，再同步全部 skill、SOUL 并重载。在现有目标仓库用 `/orca-team-setup` 升级运行时合同和 gate，沿用原 tracker，并在进实现前提交 setup 合同。旧文本消息需要从原有 tracker、item 与审批记录核实后再按新协议交接。
 
@@ -113,10 +118,13 @@ Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只�
 ## 维护与校验
 
 ```bash
+npm ci
 npm run check-frontmatter
 npm run check-orca
 npm run check-formal
 ```
+
+`check-frontmatter` 解析 YAML 并检查 Agent Skills 字段和 Orca 命名规则。CI 还用固定版本的 [Agent Skills 官方校验器](https://agentskills.io/specification#validation) 验证仓库内的 15 个 skill。
 
 `check-formal` 读取结构化事件定义、SOUL 交接入口和 dispatch 决策表，验证以下性质。
 

@@ -1,7 +1,8 @@
 ---
 name: "orca-team-design"
-description: A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.
-disable-model-invocation: true
+description: "Clarify a design and record resolved terms and architecture decisions. Use when architect receives a design.requested handoff and needs to turn the intake into a confirmed design."
+metadata:
+  orca-team-invocation: "manual"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `design.requested`. Supply `research.returned` evidence or prepare the confirmed `implementation.requested` input.

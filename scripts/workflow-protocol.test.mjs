@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,18 @@ const catalog = loadCatalog();
 const dbRoot = mkdtempSync(join(tmpdir(), "orca-handoff-"));
 after(() => rmSync(dbRoot, { recursive: true, force: true }));
 const runner = fileURLToPath(new URL("../skills/orca-team-workflow-dispatch/scripts/handoff.mjs", import.meta.url));
+
+test("dispatch CLI gives installation guidance when the event skill is missing", () => {
+  const folder = join(dbRoot, "isolated", "orca-team-workflow-dispatch", "scripts");
+  mkdirSync(folder, { recursive: true });
+  const isolatedRunner = join(folder, "handoff.mjs");
+  copyFileSync(runner, isolatedRunner);
+  const result = spawnSync(process.execPath, [isolatedRunner, "prepare", "guide", "lab", "unused.json"], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Install orca-team-workflow-event beside orca-team-workflow-dispatch/);
+  assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND/);
+});
 function newRepo(key, mode, version = 1) {
   const repo = join(dbRoot, key);
   mkdirSync(join(repo, "docs/agents"), { recursive: true });

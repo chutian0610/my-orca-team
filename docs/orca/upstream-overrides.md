@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | setup 在找不到 `triage` 时跳过标签 | 标签必配；缺 skill 是安装失败 | `skills/orca-team-setup/SKILL.md` |
 | setup 可选 `CLAUDE.md` 或 `AGENTS.md` | `AGENTS.md` 唯一权威；已有 `CLAUDE.md` 只留指针 | `skills/orca-team-setup/SKILL.md` |
-| skill 内含 `agents/openai.yaml` 平台元数据 | 删除；Orca 只读 `SKILL.md` frontmatter | `skills/*/SKILL.md` |
+| skill 源文件内含平台调用配置 | 源技能用标准 `metadata.orca-team-invocation` 声明显式调用。安装时为 Codex 生成 `agents/openai.yaml`，为 Claude Code 生成带 `disable-model-invocation` 的入口文件 | `skills/*/SKILL.md`、`scripts/link-skills.mjs` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |
 | GitHub/GitLab 可作为 tracker 或 issue source | 仅支持 owner 显式选择的 `local` 或 GitHub 双模式；GitHub 只用 configured repo、固定 Orca labels 和 native relationships，不支持 GitLab/通用 source | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-github.md`、`skills/orca-team-triage/SKILL.md` |
 | 单代理可以调用其他 skill 或生成泛用子代理 | 固定七角色与 handoff 链权威 | `skills/orca-team-design/SKILL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |

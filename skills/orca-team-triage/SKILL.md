@@ -1,7 +1,8 @@
 ---
 name: "orca-team-triage"
-description: "Triage local Markdown or GitHub intake issues, categorise, verify, clarify, and write agent-ready briefs."
-disable-model-invocation: true
+description: "Triage local Markdown or GitHub intake issues, verify and clarify requests, and write agent-ready briefs. Use when guide receives a new request that needs intake or an existing issue that needs triage."
+metadata:
+  orca-team-invocation: "manual"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Feeds `design.requested` and `research.requested`. Supply the validated intake and the local request/question, when applicable.

@@ -13,7 +13,10 @@
   "scripts": {
     "check-frontmatter": "node scripts/check-frontmatter.mjs",
     "check-orca": "bash scripts/check-orca-adaptation.sh",
-    "check-formal": "node scripts/check-formal.mjs && node --test scripts/check-formal.test.mjs scripts/workflow-protocol.test.mjs",
+    "check-formal": "node scripts/check-formal.mjs && node --test scripts/check-formal.test.mjs scripts/workflow-protocol.test.mjs scripts/skill-install.test.mjs",
     "install:orca-bots": "bash scripts/install-orca-bots.sh"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
   }
 }

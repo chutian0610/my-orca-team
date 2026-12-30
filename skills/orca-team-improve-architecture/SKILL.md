@@ -1,7 +1,8 @@
 ---
 name: "orca-team-improve-architecture"
 description: "Scan an approved Orca repository for architectural deepening opportunities, present a visual temporary HTML report, then grill the owner-selected candidate into a normal spec/ticket flow. Use when architect receives an architecture-improvement request through guide."
-disable-model-invocation: true
+metadata:
+  orca-team-invocation: "manual"
 ---
 
 Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Use the `design.requested` context where present, and provide approved work to the regular spec and ticket flow for `implementation.requested`.

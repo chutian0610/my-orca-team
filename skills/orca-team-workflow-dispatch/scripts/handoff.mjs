@@ -1,14 +1,17 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { protocolVersion, validateMessage } from "../../orca-team-workflow-event/scripts/protocol.mjs";
+
+const protocolPath = new URL("../../orca-team-workflow-event/scripts/protocol.mjs", import.meta.url);
+const protocol = existsSync(protocolPath) ? await import(protocolPath) : null;
+const missingProtocol = "Install orca-team-workflow-event beside orca-team-workflow-dispatch (use scripts/link-skills.sh for the full bundle).";
 
 function need(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function verifyTarget(message) {
+function verifyTarget(message, protocolVersion) {
   const path = join(message.repo, "docs/agents/orca-setup.json");
   const gate = JSON.parse(readFileSync(path, "utf8"));
   need(gate.status === "complete" && gate.handoffProtocolVersion === protocolVersion,
@@ -20,10 +23,11 @@ function verifyTarget(message) {
 }
 
 export function prepareMessage(sender, room, message) {
-  const def = validateMessage(message);
+  need(protocol, missingProtocol);
+  const def = protocol.validateMessage(message);
   need(sender === def.from, `${def.type} requires sender ${def.from}`);
   need(message.originRoom === room, "origin room does not match the envelope");
-  verifyTarget(message);
+  verifyTarget(message, protocol.protocolVersion);
   return { to: `bot:${def.to}`, subject: `${def.type}:${message.eventId}`, body: message };
 }
 
@@ -65,6 +69,7 @@ function main([command, ...args]) {
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   try {
+    need(protocol, missingProtocol);
     console.log(JSON.stringify(main(process.argv.slice(2)), null, 2));
   } catch (error) {
     console.error(error.message);

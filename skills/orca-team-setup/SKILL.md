@@ -1,7 +1,8 @@
 ---
 name: "orca-team-setup"
-description: "Configure a repository for the Orca-adapted engineering skills: a local Markdown or GitHub issue tracker, mandatory triage labels, domain docs, team contract, and an atomic setup gate. Run once before first use."
-disable-model-invocation: true
+description: "Set up or upgrade an Orca Team repository with a local Markdown or GitHub tracker, mandatory triage labels, domain docs, and a verified setup gate. Use when guide needs to initialize, repair, or upgrade the setup gate."
+metadata:
+  orca-team-invocation: "manual"
 ---
 
 # Setup Orca-Adapted Skills
