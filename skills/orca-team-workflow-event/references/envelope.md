@@ -31,7 +31,7 @@
 | `correlationId` | 同一个 intake/交付链的稳定标识。Orca 实际 message ID 区分各次投递；终审另用 `payload.reviewId` 绑定本轮审查。 |
 | `repo`、`slug` | 仓库绝对根路径和需求键。 |
 | `originRoom` | 小队约定的来源房间标识，发送和接收时和 Orca 上下文核对。 |
-| `ack` | 固定为 `no-ack`。 |
+| `ack` | 固定为 `no-ack`，只约束本协议 handoff；普通 Orca ask/mail 按提问是否等待答复决定 reply。 |
 | `tracker` | local 为 `{ mode, intake }`，intake 是仓库内路径。GitHub 为 `{ mode, repository, intake }`，repository 是 setup 指定的 `owner/repo`，intake 为 issue number。 |
 | `payload` | 读取 `references/events/<type>.json` 获取具体定义。 |
 

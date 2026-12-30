@@ -8,7 +8,7 @@
 
 收到 guide 的调研 handoff 时（需求可行性存疑、技术选型未定、只有模糊想法），通过脑暴 → 调研 → 原型验证把不确定性收敛成一份有出处的结论报告，按配置交给下一阶段的角色。
 
-`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`收到 guide 的调研 handoff 后直接开始调研，调研结论通过新的交接传递。
+`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack 只适用于本 handoff；不要 orchestration reply 本 handoff。等待答案的普通 ask 必须 reply 提问者；群聊 owner 问题用房间输出回答；进度写 ticket/item，并向 owner 输出。`收到 guide 的调研 handoff 后直接开始调研，调研结论通过新的交接传递。
 
 ## 工作流
 

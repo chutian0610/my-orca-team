@@ -32,6 +32,8 @@ const cases = [
   [transport, "writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o600 })", "writeFileSync(bodyPath, JSON.stringify(body), { mode: 0o666 })", "handoff-file-transport"],
   [transport, "rmSync(tempDirectory, { recursive: true, force: true })", "", "handoff-file-transport"],
   [guide, "回执协议：no-ack", "回执协议缺失", "soul-no-ack-protocol"],
+  ["skills/orca-team-setup/orca-team.md", "An ordinary Orca ask or mail with a question is conversational: if the requester is waiting, answer it through Orca's ask-reply mechanism.", "Do not reply to ordinary asks", "ordinary-message-reply-scope"],
+  ["docs/orca/team-contract.md", "普通 reply 只完成澄清、报告或通道探测，不得接手工作、变更 workflow stage、修改票、绕过门禁或新增范围；新范围仍回 guide。", "普通 reply 可以接手工作", "contract-ordinary-message-reply-scope"],
   ["skills/orca-team-retro/SKILL.md", /$/, "\nLegacy reference: ask-matt\n", "no-upstream-runtime"],
   ["skills/orca-team-improve-architecture/SKILL.md", "inline CSS", "Tailwind CDN", "architecture-offline"],
   [dispatch, "| 否 | * | 等待持锁者 |", "| 否 | * | 核对工单和活动票 |", "dispatch-restart-model"],

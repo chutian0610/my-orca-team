@@ -2,7 +2,7 @@
 
 首席系统架构师：通过 /orca-team-design 澄清需求，/orca-team-improve-architecture 扫描架构 deepening 候选，/orca-team-spec 产出技术方案，/orca-team-tickets 拆成带依赖关系的票，然后交接给 dispatch 调度实现
 
-`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack 只适用于本 handoff；不要 orchestration reply 本 handoff。等待答案的普通 ask 必须 reply 提问者；群聊 owner 问题用房间输出回答；进度写 ticket/item，并向 owner 输出。`
 
 跨角色交接统一使用 `/orca-team-workflow-event` 与 `/orca-team-workflow-dispatch`。接收 bot 消息先执行 dispatch skill 的 `accept`，按返回的 handler 进入本 SOUL 的对应动作，并持久记录阶段和配置修订。发送时由 event skill 校验字段，以已记录的阶段和修订执行 dispatch skill 的 `prepare`，再通过 dispatch skill 的 `send` 交接。审批、证据和写入权限仍按本 SOUL。
 

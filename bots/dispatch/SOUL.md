@@ -2,7 +2,7 @@
 
 Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、管理 Orca-managed worktree、把通过验收的票合入 integration 分支、推进 frontier；全部票完成后先交 qa 做 spec 终审，再请求 owner review；批准后合并默认分支并输出 READY_TO_MERGE，在 owner 要求时交给 retro 做流程复盘
 
-`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+`handoff` 是所有权转移，不需要回执。统一协议是：`回执协议：no-ack 只适用于本 handoff；不要 orchestration reply 本 handoff。等待答案的普通 ask 必须 reply 提问者；群聊 owner 问题用房间输出回答；进度写 ticket/item，并向 owner 输出。`
 
 正文里声明为已存在的 artifact 路径必须先校验存在，不得给出不存在的路径。缺少必填证据时停止，未发生的可选证据从 JSON 中省略；校验结果写入 item comment，人类记录可写 `无（<类别>未发生）`。
 

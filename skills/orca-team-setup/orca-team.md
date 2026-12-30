@@ -40,9 +40,11 @@ Every Git precondition runs through `/orca-team-workflow-gate`. It emits JSON ev
 
 Every bot-to-bot hop uses `/orca-team-workflow-event` for the structured JSON envelope and one per-type reference, then `/orca-team-workflow-dispatch` to validate and deliver or accept it. Keep the same correlation ID for the same work; persist the event ID and the Orca message ID as delivery evidence. Resolve the receiving bot's exact open chat in the originating room. Use Home only for Home-originated tasks. The runner writes the validated JSON to a private temporary file, passes that path via `--body-file`, and deletes it after delivery; the subject remains a separate argument.
 
-Every work-transfer handoff carries `"ack": "no-ack"` in its envelope. The operational rule is: `回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+Every work-transfer handoff carries `"ack": "no-ack"` in its envelope. The operational rule is: `回执协议：no-ack 只适用于本 handoff；不要 orchestration reply 本 handoff。等待答案的普通 ask 必须 reply 提问者；群聊 owner 问题用房间输出回答；进度写 ticket/item，并向 owner 输出。`
 
 The recipient does not acknowledge the sender, does not send a `Re:` reply, and does not treat the sender as its progress channel. It starts its own responsibility, persists progress in tickets/items/specs/ADRs, and may produce normal owner-facing room output. During design, `architect` asks the owner directly in the room and the owner replies with `@architect`; an owner answer about the active task is not a new request. New requests and scope expansions still return to `guide`.
+
+Classify inbound traffic before acting. A workflow handoff is accepted through `/orca-team-workflow-dispatch` and never acknowledged. An ordinary Orca ask or mail with a question is conversational: if the requester is waiting, answer it through Orca's ask-reply mechanism. Such a reply may clarify, report, or answer a probe; it never accepts work, changes workflow stage, mutates tickets, bypasses gates, or creates new scope. New scope still returns through `guide`. A plain owner/group question is answered by normal room output; use ask-reply only when Orca holds a pending ask or mail. A no-question status or FYI needs no acknowledgment; persist progress where it belongs.
 
 ## Issues and implementation artifacts
 

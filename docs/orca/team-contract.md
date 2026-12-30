@@ -67,7 +67,9 @@ retro -> owner
 
 ## 消息与回执协议
 
-`handoff` 是工作所有权转移，不是请求确认。接收方不得对收到的 handoff 执行 `orchestration reply`，也不得发送 `Re:` 回执。统一标记是：`回执协议：no-ack；不要 orchestration reply 本 handoff；进度写 ticket/item，并向 owner 输出。`
+`handoff` 是工作所有权转移，不是请求确认。接收方不得对收到的 handoff 执行 `orchestration reply`，也不得发送 `Re:` 回执。统一标记是：`回执协议：no-ack 只适用于本 handoff；不要 orchestration reply 本 handoff。等待答案的普通 ask 必须 reply 提问者；群聊 owner 问题用房间输出回答；进度写 ticket/item，并向 owner 输出。`
+
+先判断消息类型：合同 handoff 不回执；等待答案的普通 ask/mail 必须按 Orca ask-reply 机制回复提问者；群聊 owner 问题用当前房间输出回答；无问题的状态/FYI 不需要 ack。普通 reply 只完成澄清、报告或通道探测，不得接手工作、变更 workflow stage、修改票、绕过门禁或新增范围；新范围仍回 guide。
 
 每跳先由 `orca-team-workflow-event` 校验 JSON，再由 `orca-team-workflow-dispatch` 解析配置中的下一阶段、绑定修订并核对实际角色、主题和房间。发送须显式定位收件人在来源房间的开放会话，群聊有歧义时交 owner 定位。经校验的正文写入 `0600` 临时文件后通过 `--body-file` 传入 Orca；运行器投递结束即清理，不使用 stdin 管道。
 
