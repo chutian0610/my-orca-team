@@ -1,0 +1,65 @@
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_c082ee9fb87951::t_23d40155683c63 108-109
+skills/orca-team-triage/scripts/external-intake.mjs
+  s_c082ee9fb87951::t_23d40155683c63 65-66,173
+scripts/status-mirror.test.mjs
+  s_c082ee9fb87951::t_27cc1077390ff2 266-268
+  s_c082ee9fb87951::t_52e3205460565d 254-256,258,260-263,271-272,279-280
+  s_c082ee9fb87951::t_cc838e93a9e186 105-108,190,194-207,237,243-253,257,259,264-265,269-270,273-278,281-318,322-336,364-376
+  s_c082ee9fb87951::t_351b6af24705a2 319-321
+  s_c082ee9fb87951::t_5b0d2f452c9b60 337-353,355-363,377
+  s_c082ee9fb87951::t_9f8a51640b9370 354
+  s_c082ee9fb87951::t_81d7a1e0a0499f 378
+docs/orca/team-contract.md
+  s_c082ee9fb87951::t_23d40155683c63 115
+scripts/check-formal.mjs
+  s_c082ee9fb87951::t_5b0d2f452c9b60 216-217,224
+  s_c082ee9fb87951::t_21742ffeaa9872 212-215,218,223,240-241,244,555-556,560
+skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs
+  s_c082ee9fb87951::t_5b0d2f452c9b60 15,290-295
+  s_c082ee9fb87951::t_21742ffeaa9872 158-159,348-349
+  s_c082ee9fb87951::t_0174916cdf7ba6 252,264
+  s_c082ee9fb87951::t_23d40155683c63 12,144-149,202-203,206,218,237,258-260,265,272,350
+  s_c082ee9fb87951::t_4a67c35c8c43f5 338-339
+  s_c082ee9fb87951::t_351b6af24705a2 284
+docs/usage.md
+  s_c082ee9fb87951::t_23d40155683c63 140
+bots/dispatch/SOUL.md
+  s_c082ee9fb87951::t_21742ffeaa9872 270
+scripts/external-intake.test.mjs
+  s_c082ee9fb87951::t_db527176206753 158-159
+  s_c082ee9fb87951::t_3d6b0922480ccf 155-157,160-177
+scripts/check-formal.test.mjs
+  s_c082ee9fb87951::t_5b0d2f452c9b60 125
+  s_c082ee9fb87951::t_21742ffeaa9872 124,126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "ae3e21b69677e37d5a8dfa1def3d7bceb13ad456",
+  "prompts": {},
+  "sessions": {
+    "s_c082ee9fb87951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca8c-5555-7582-83b6-26dff1d95934",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0174916cdf7ba6": 17,
+    "t_21742ffeaa9872": 17,
+    "t_23d40155683c63": 17,
+    "t_27cc1077390ff2": 17,
+    "t_351b6af24705a2": 17,
+    "t_3d6b0922480ccf": 17,
+    "t_4a67c35c8c43f5": 17,
+    "t_52e3205460565d": 17,
+    "t_5b0d2f452c9b60": 17,
+    "t_9f8a51640b9370": 17,
+    "t_cc838e93a9e186": 17,
+    "t_db527176206753": 17
+  }
+}
