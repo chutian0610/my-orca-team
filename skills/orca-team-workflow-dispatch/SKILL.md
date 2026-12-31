@@ -31,7 +31,9 @@ node <dispatch-skill>/scripts/ticket-state.mjs commit-status \
   --owner-approval <owner-approval-reference>
 ```
 
-The script first requires the complete protocol-5 `.orca/docs/orca-setup.json` with `issueTracker: local` at `HEAD`. It only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, owner-approved `done -> in-progress`, and owner-approved `blocked -> in-progress`. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`; the script binds the commit to the reviewed merge and recognizes its own retry after a lost reply. For `blocked -> in-progress`, pass `--owner-approval <owner-approval-reference>`; the reference is bound into the bookkeeping commit and returned as `ownerApproval`. Setup contracts, specs, ticket bodies, dependency edges, intake artifacts, ADRs, and business code still go through their normal owner or role gates.
+Hold the repository and slug dispatch lock across bookkeeping and item recovery. The script first requires the complete protocol-5 `.orca/docs/orca-setup.json` with `issueTracker: local` at `HEAD`. It only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, owner-approved `done -> in-progress`, and owner-approved `blocked -> in-progress`. Entry to `in-progress` requires zero other active tickets. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>` to bind the status change to the reviewed merge. For `blocked` or `done` reopening, pass `--owner-approval <owner-approval-reference>`. The bookkeeping commit binds that reference and a retry must supply the same reference. A new reopening requires a fresh approval.
+
+For owner rework, QA runs `ticket-state.mjs verify-reopen --repo <repository> --slug <slug> --ticket <ticket-file-token> --commit <reopenCommit> --owner-approval <approvalRef>`. It checks the integration ref, exact status change and approval reference without writing. At a count of three, an owner decision explicitly authorizing one more attempt lets QA send `ticket.rework-requested` with count three and the bound `reopenCommit`. The next failed review circuits again.
 
 ## Local ticket graph and frontier
 
@@ -50,19 +52,18 @@ The command reads the complete protocol-5 setup gate and tickets at `HEAD`, requ
 Before sending a prepared workflow handoff, persist its immutable route and body binding with [scripts/delivery-state.mjs](scripts/delivery-state.mjs) while holding the repository and slug lock:
 
 ```bash
-node <dispatch-skill>/scripts/delivery-state.mjs prepare \
-  --repo <repository> --slug <slug> \
+node <dispatch-skill>/scripts/delivery-state.mjs prepare <repository> <slug> \
   --event-id <event-id> --stage <stage> --workflow-revision <sha256> \
   --recipient bot:<role> --sender <sending-role> --origin-room <room-id> \
   --target-chat <chat-id> --body-file <prepared.json>
 
-node <dispatch-skill>/scripts/delivery-state.mjs mark-attempted ... REPO SLUG ...
-node <dispatch-skill>/scripts/delivery-state.mjs record-sent ... --orca-message-id <id>
-node <dispatch-skill>/scripts/delivery-state.mjs confirm-not-sent ... --evidence <reconciled-orca-record>
-node <dispatch-skill>/scripts/delivery-state.mjs inspect ... [--event-id <id>]
+node <dispatch-skill>/scripts/delivery-state.mjs mark-attempted <repository> <slug> <same binding options>
+node <dispatch-skill>/scripts/delivery-state.mjs record-sent <repository> <slug> <same binding options> --orca-message-id <id>
+node <dispatch-skill>/scripts/delivery-state.mjs confirm-not-sent <repository> <slug> <same binding options> --evidence <attempt-specific-orca-reconciliation>
+node <dispatch-skill>/scripts/delivery-state.mjs inspect <repository> <slug> [--event-id <id>]
 ```
 
-The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff. `prepared` becomes `attempt-unknown` before the transport call; the runner rejects `record-sent` and `confirm-not-sent` from any other state. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an attempt-unknown delivery `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
+The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff. `mark-attempted` moves `prepared` or `confirmed-undelivered` to `attempt-unknown`. Call the transport only after `action: marked`. An accepted send is `recorded` with the Orca message ID. Reconcile an unknown attempt in Orca before recording delivery or confirming non-delivery. After `confirm-not-sent`, retry the original event with the same body and route. The ledger retains prior reconciliation evidence and requires fresh evidence for a subsequent attempt. `recorded` is terminal.
 
 ## Orca worktree reconciliation
 
@@ -94,7 +95,7 @@ The runner binds both refs and HEAD, requires a clean checkout and in-progress t
 
 ## External status mirror
 
-When the local intake adopted a canonical GitHub pointer, use [scripts/status-mirror.mjs](scripts/status-mirror.mjs) under the same repository/slug dispatch lock to project one of two durable local outcomes. Run `prepare` while checked out at the bound local commit and with a clean worktree:
+When the local intake adopted a canonical GitHub pointer, use [scripts/status-mirror.mjs](scripts/status-mirror.mjs) under the same repository/slug dispatch lock to project one of two durable local outcomes. Run `prepare` while checked out at the bound local commit and with a clean worktree. The reviewed head must be the tip of `integrations/<slug>` and have exactly one canonical dated intake for the slug. Its metadata must contain the matching pointer. A `done` projection verifies the same intake at the merge commit too.
 
 ```bash
 node <dispatch-skill>/scripts/status-mirror.mjs prepare <repository> <slug> \

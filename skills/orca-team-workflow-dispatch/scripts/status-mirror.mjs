@@ -125,21 +125,35 @@ function requireClean(repo) {
   need(status === "", "status mirror preparation requires a clean worktree");
 }
 
-function assertPointerAtCommit(repo, commit, source) {
+function intakeAtReviewedHead(repo, commit, slug) {
+  const filename = new RegExp(`^\\.orca/intake/\\d{4}-\\d{2}-\\d{2}-${slug}\\.md$`);
   const paths = git(repo, ["ls-tree", "-r", "--name-only", commit, "--", ".orca/intake"])
-    .split(/\r?\n/).filter((path) => path.endsWith(".md"));
-  const found = paths.some((path) => git(repo, ["show", `${commit}:${path}`])
-    .split(/\r?\n/).some((line) => line.trim() === `External Source: ${source.source}`));
-  need(found, `no local intake at ${commit} contains External Source: ${source.source}`);
+    .split(/\r?\n/).filter((path) => filename.test(path));
+  need(paths.length === 1, `expected exactly one local intake for ${slug} at ${commit}`);
+  return paths[0];
 }
 
-function verifyBinding(repo, record, source, phase = "prepare") {
-  assertPointerAtCommit(repo, record.localCommit, source);
+function verifyBinding(repo, slug, record, source, phase = "prepare") {
+  const intake = intakeAtReviewedHead(repo, record.headSha, slug);
+  need(record.intake === undefined || record.intake === intake, "mirror intake differs from the prepared binding");
+  for (const commit of new Set([record.headSha, record.localCommit])) {
+    const content = gitStatus(repo, ["show", `${commit}:${intake}`]);
+    need(content.ok, `${intake} is missing or unreadable at ${commit}`);
+    const metadata = content.stdout.split(/^## /m, 1)[0];
+    const pointers = metadata.split(/\r?\n/).filter((line) => line.startsWith("External Source:"));
+    need(pointers.length === 1 && pointers[0].trimEnd() === `External Source: ${source.source}`,
+      `${intake} at ${commit} does not contain the bound External Source: ${source.source}`);
+  }
+  if (phase === "prepare" || record.intake === undefined) {
+    const integrationRef = `refs/heads/integrations/${slug}`;
+    const tip = gitStatus(repo, ["rev-parse", "--verify", "--quiet", `${integrationRef}^{commit}`]);
+    need(tip.ok && tip.stdout === record.headSha, `${integrationRef} does not point to the reviewed head`);
+  }
   const ancestor = gitStatus(repo, ["merge-base", "--is-ancestor", record.baseSha, record.headSha], [0, 1]);
   need(ancestor.ok && ancestor.code === 0, "base commit must be an ancestor of the reviewed head");
   const diff = gitStatus(repo, ["diff", "--quiet", `${record.baseSha}..${record.headSha}`], [0, 1]);
   need(diff.ok && diff.code === 1, "the reviewed commit pair must have a non-empty diff");
-  if (record.projection !== "done") return;
+  if (record.projection !== "done") return intake;
   const parents = git(repo, ["show", "-s", "--format=%P", record.localCommit]).split(/\s+/);
   need(parents.length === 2 && parents[0] === record.baseSha && parents[1] === record.headSha,
     "done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent");
@@ -149,15 +163,17 @@ function verifyBinding(repo, record, source, phase = "prepare") {
     need(tip.stdout === record.localCommit, "done projection merge commit is not the tip of the bound default branch");
     need(git(repo, ["symbolic-ref", "--quiet", "HEAD"]) === record.defaultRef,
       "done projection requires the bound default branch checkout");
-    return;
+    return intake;
   }
   const contained = gitStatus(repo, ["merge-base", "--is-ancestor", record.localCommit, record.defaultRef], [0, 1]);
   need(contained.ok && contained.code === 0,
     "done projection merge commit is no longer contained in the bound default branch");
+  return intake;
 }
 
 function validateRecord(record) {
   return record && typeof record.source === "string" && projections.includes(record.projection) &&
+    (record.intake === undefined || typeof record.intake === "string") &&
     statuses.includes(record.status) && tokenPattern.test(record.eventId) &&
     tokenPattern.test(record.reviewId) && shaPattern.test(record.baseSha) &&
     shaPattern.test(record.headSha) && shaPattern.test(record.localCommit) &&
@@ -203,6 +219,7 @@ function publish(file, records) {
 
 function immutableBinding(record, bindingValues) {
   return record.source === bindingValues.source && record.projection === bindingValues.projection &&
+    (record.intake === undefined || record.intake === bindingValues.intake) &&
     record.reviewId === bindingValues.reviewId && record.baseSha === bindingValues.baseSha &&
     record.headSha === bindingValues.headSha && record.localCommit === bindingValues.localCommit &&
     record.mergeCommit === bindingValues.mergeCommit && record.decisionRef === bindingValues.decisionRef &&
@@ -278,7 +295,7 @@ function prepareMirror(repository, slug, args) {
   const record = createRecord({ ...options, "--repo": repository }, source, projection, localCommit, mergeCommit, decisionRef, defaultRef);
   record.baseSha = baseSha;
   record.headSha = headSha;
-  verifyBinding(repo, record, source);
+  record.intake = verifyBinding(repo, slug, record, source);
 
   const file = ledgerFile(repo, slug);
   const records = readLedger(file);
@@ -287,7 +304,7 @@ function prepareMirror(repository, slug, args) {
     need(immutableBinding(current, {
       source: source.source, projection, reviewId: record.reviewId,
       baseSha, headSha, localCommit, mergeCommit, decisionRef,
-      defaultRef,
+      defaultRef, intake: record.intake,
     }), "mirror event is already bound to a different local projection");
     return { ok: true, command: "prepare", action: "existing", record: current };
   }
@@ -358,14 +375,14 @@ function syncMirror(repository, slug, args) {
   record.lastAttemptAt = new Date().toISOString();
   let result;
   try {
-    verifyBinding(repo, record, source, "sync");
+    record.intake = verifyBinding(repo, slug, record, source, "sync");
     result = providerResult(callProvider(repo, record, source, provider), record, source);
     record.status = "synced";
     record.providerEvidence = result.evidence;
     record.lastError = null;
   } catch (error) {
     record.status = "pending";
-    record.lastError = oneLine(error.message, "provider error", 1000);
+    record.lastError = error.message.replace(/[\x00-\x1f\x7f]+/g, " ").trim().slice(0, 1000);
     publish(file, records);
     throw error;
   }

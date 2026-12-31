@@ -18,7 +18,7 @@
    - 核对当前会话与 handoff 的来源房间一致，错投时停止并请 owner 定位。
    - 不要 reply dispatch；直接开始只读复盘。
 2. **构建执行时间线**
-   - 对照权威 tracker、`.orca/<slug>/returns.md`、`.orca/<slug>/reports/`、`.orca/<slug>/retro/` 既有报告、item comment 和 `git log --oneline --date-order`，整理开始、设计、拆票、每票实现/审查、final-spec、owner review 和阻塞/返修时间。可选 `evidence` 只列已存在的记录，结合 tracker 和 item 核对相关事件。
+   - 对照权威 tracker、`.orca/<slug>/returns.md`、handoff 中绑定本轮 QA 证据的 `finalSpecReport`、`.orca/<slug>/retro/` 既有报告、item comment 和 `git log --oneline --date-order`，整理开始、设计、拆票、每票实现/审查、final-spec、owner review 和阻塞/返修时间。可选 `evidence` 只列已存在的记录，结合 tracker 和 item 核对相关事件。
    - 只使用可引用证据；不推测 owner 意图，不把单次工具抖动上升为系统性问题。
 3. **流程复盘**
    - 检查入口分诊、设计澄清、ticket 边界、handoff 字段、worktree/分支协议、双轴 review、终审、owner review、阻塞新范围路由和沟通留痕。

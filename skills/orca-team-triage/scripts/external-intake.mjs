@@ -154,6 +154,8 @@ function providerIdentity(identity, source) {
   need(record.source === source.source && record.url === source.url, "provider output does not match the canonical pointer");
   const state = oneLine(record.state, "provider state", 40);
   need(state === "open" || state === "closed", "provider state must be open or closed");
+  need(typeof record.body === "string" && record.body.length <= 100000 && !record.body.includes("\0"),
+    "provider body must be text of at most 100000 characters without NUL bytes");
   return {
     source: source.source,
     url: source.url,
@@ -161,7 +163,7 @@ function providerIdentity(identity, source) {
     author: oneLine(record.author, "provider author", 200),
     state,
     updatedAt: isoTimestamp(record.updatedAt, "provider updatedAt"),
-    body: normalizedText(record.body, "provider body", 1, 100000, 2000),
+    body: record.body,
   };
 }
 

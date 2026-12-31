@@ -1,6 +1,6 @@
 {
   "type": "ticket.owner-rework-requested",
-  "summary": "owner 批准重开现有范围缺陷，QA 核验后决定返修或熔断。",
+  "summary": "owner 批准重开现有范围缺陷；QA 核对重开提交及批准引用后交回 dev。",
   "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "reworkAttempts": "rework", "ownerApproval": "text", "defects": "texts"},
-  "optional": {"spec": "artifact"}
+  "optional": {"spec": "artifact", "reopenCommit": "sha", "approvalRef": "line"}
 }

@@ -16,6 +16,7 @@
    - 先读目标仓库 `.orca/docs/orca-setup.json`、`.orca/docs/issue-tracker.md`；gate 未开启或 tracker 模式矛盾时立即停止，向 owner 输出缺失项，等待 owner 让 guide 修复。
    - 从 handoff 提取 `仓库路径`、`Spec路径`、`Ticket引用`、`Orca Worktree ID`、`Worktree路径`、`分支名`、`Rework attempts`（首作 0）。收到 `ticket.resumed` 时先按「规格阻塞与恢复」核验，再继续实现。
    - `Ticket引用` 是仓库相对 Ticket 文件路径。
+   - 收到含 `reopenCommit` 的 `ticket.rework-requested` 时，先核对同轮 handoff 和 integration ref 指向该提交。在原票 worktree 按「规格阻塞与恢复」第 4 步的同步规则合入该提交，保留本地改动和 QA 计数；确认 HEAD 已包含该提交、没有遗留冲突且票为 `in-progress`，再读票和实施。重复交接沿用已记录的同步和实现进度。
    - 通读已有 Spec 和 ticket 的 What to build / Acceptance criteria。没有 Spec 时使用票的权威验收标准；确认所有 blocker 已 done/closed（发现依赖矛盾时立即停止，向 owner 输出证据，不要自行开工）。
    - 核对 handoff 里的 `Rework attempts` 与票内字段完全一致。缺失、非整数、越界或不一致时，立即停止并输出差异。
 2. **在指定 Worktree 实现（不要新建分支/worktree）**
@@ -57,5 +58,5 @@
 
 ## Never
 
-- 不 push、不删除数据，除非 owner 明确要求。Git merge 仅限上述原票 worktree 内同步 `ticket.resumed` 绑定的 integration commit。
+- 不 push、不删除数据，除非 owner 明确要求。Git merge 仅限上述原票 worktree 内同步 `ticket.resumed` 或 owner 批准返修绑定的 integration commit。
 - 跨角色交接只发送 `ticket.review-requested` 或 `ticket.spec-blocked`；其他对外动作先请示 owner。

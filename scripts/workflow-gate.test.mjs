@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -193,4 +193,37 @@ test("fixed-point verifies refs, HEAD, clean tree, ancestry and diff", () => {
   const failed = gate("fixed-point", args);
   assert.equal(failed.status, 1);
   assert.equal(failed.output.failures.some((failure) => failure.id === "ref-binding"), true);
+});
+
+test("final-spec reports survive a fixed-point recheck and approved merge from a linked worktree", () => {
+  const repo = newRepo("final-report");
+  commitAll(repo, "base");
+  const base = git(repo, ["rev-parse", "HEAD"]).trim();
+  const integration = join(root, "linked-integration");
+  git(repo, ["worktree", "add", "-b", "integrations/example", integration]);
+  writeFileSync(join(integration, "implementation.txt"), "implementation\n");
+  commitAll(integration, "implemented feature");
+  const head = git(integration, ["rev-parse", "HEAD"]).trim();
+  const args = ["--repo", integration, "--base", base, "--head", head,
+    "--base-ref", "refs/heads/main", "--head-ref", "refs/heads/integrations/example"];
+  assert.equal(gate("fixed-point", args).status, 0);
+
+  const reportArgs = ["--slug", "example", "--review-id", "review-1"];
+  const report = gate("final-report-path", ["--repo", integration, ...reportArgs]);
+  assert.equal(report.status, 0, report.output.error);
+  assert.equal(report.output.path, gate("final-report-path", ["--repo", repo, ...reportArgs]).output.path);
+  assert.notEqual(report.output.path, gate("final-report-path", ["--repo", integration, ...reportArgs.slice(0, -1), "review-2"]).output.path);
+  mkdirSync(dirname(report.output.path), { recursive: true });
+  writeFileSync(report.output.path, `Base SHA: ${base}\nHead SHA: ${head}\n`);
+  assert.equal(gate("fixed-point", args).status, 0);
+
+  const extraFile = join(integration, "draft.txt");
+  writeFileSync(extraFile, "untracked work\n");
+  const dirty = gate("fixed-point", args);
+  assert.equal(dirty.status, 1);
+  assert.ok(dirty.output.failures.some(({ id }) => id === "clean-worktree"));
+  rmSync(extraFile);
+  git(repo, ["merge", "--no-ff", "-m", "owner-approved merge", head]);
+  assert.equal(git(repo, ["rev-parse", "HEAD^2"]).trim(), head);
+  assert.equal(git(repo, ["status", "--porcelain", "--untracked-files=all"]), "");
 });

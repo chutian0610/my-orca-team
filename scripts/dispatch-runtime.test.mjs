@@ -204,7 +204,28 @@ test("delivery state records prepared, attempted, sent and reconciled outcomes e
   assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]).status, 0);
   const confirmed = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...undelivered, "--evidence", "orca lookup: no message"]);
   assert.equal(confirmed.output.record.status, "confirmed-undelivered");
+  const confirmReplay = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...undelivered, "--evidence", "orca lookup: no message"]);
+  assert.equal(confirmReplay.output.action, "existing");
   assert.equal(run(deliveryRunner, ["record-sent", repo, "example", ...undelivered, "--orca-message-id", "orca-2"]).status, 1);
+  assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered, "--target-chat", "wrong-chat"]).status, 1);
+  const retried = run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]);
+  assert.equal(retried.output.action, "marked");
+  assert.equal(retried.output.record.status, "attempt-unknown");
+  assert.deepEqual(retried.output.record.priorReconciliations, [{
+    evidence: confirmed.output.record.evidence,
+    reconciledAt: confirmed.output.record.reconciledAt,
+  }]);
+  assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]).status, 1);
+  const staleEvidence = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...undelivered, "--evidence", "orca lookup: no message"]);
+  assert.equal(staleEvidence.status, 1);
+  assert.match(staleEvidence.output.error, /earlier attempt/);
+  const confirmedAgain = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...undelivered, "--evidence", "orca lookup after attempt 2: no message"]);
+  assert.equal(confirmedAgain.output.record.status, "confirmed-undelivered");
+  assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]).output.action, "marked");
+  const recovered = run(deliveryRunner, ["record-sent", repo, "example", ...undelivered, "--orca-message-id", "orca-2"]);
+  assert.equal(recovered.output.record.status, "recorded");
+  assert.equal(recovered.output.record.priorReconciliations.length, 2);
+  assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]).status, 1);
   rmSync(lock, { recursive: true, force: true });
 });
 

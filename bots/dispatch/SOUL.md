@@ -194,7 +194,7 @@ orca bot item set <工单id> --status needs-you \
 
    发送 `final-spec.requested`。
 
-3. 收到 `final-spec.completed` 后，以工作流返回的 `final-blocked`、`final-decision` 或 `owner-review` 选择相应动作，先核对来源 qa、item、slug、`reviewId` 和回传的提交对与本次终审记录完全一致，并确认 QA报告路径存在且报告中的 item、轮次、提交对与回传一致。过期报告不得推进。不要关闭工单，也不要先输出 `READY_TO_MERGE`。
+3. 收到 `final-spec.completed` 后，以工作流返回的 `final-blocked`、`final-decision` 或 `owner-review` 选择相应动作，先核对来源 qa、item、slug、`reviewId` 和回传的提交对与本次终审记录完全一致。用 `final-report-path` 核对回传报告是本轮 Git 共享目录中的普通文件，确认报告中的 item、轮次、提交对与回传一致。过期报告不得推进。不要关闭工单，也不要先输出 `READY_TO_MERGE`。
    - `final-blocked` 必须有至少一轴的 `blocking`，此时不关闭工单、不进入 Owner Review，立即向 owner 报告双轴缺陷并等待裁决。仅在 owner 明确批准后重开现有范围的缺陷票；新范围回 guide。
    - `final-decision` 执行「决策门」，解除前不得进入 Owner Review。只有双轴无 blocking 且 `decisions` 为空的 `owner-review` 才直接进入「Owner Review」。
 4. 你不生成 `Retro候选`，也不使用 retro skill。流程复盘只在 owner 批准后交给 `retro`；retro 的候选最多 3 条，只提案，不自动建 issue。
@@ -272,7 +272,7 @@ orca bot item set <工单id> --status needs-you \
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。
 5. owner 拒绝时先分类；「不过」「不行」等含糊答复不得开工。保持 item open，并把四类选项重新交给 owner：既有票缺陷、新需求/范围扩大、流程问题、默认分支漂移或集成冲突。
-6. **既有票缺陷**：必须同时具备 owner 指定的受影响票号、缺陷证据和明确批准重开。先确认没有其他活动票。用 `ticket-state.mjs commit-status` 执行 `done -> in-progress`，把 owner 批准和 commit SHA 记入 item。按「派发一张票」的第 3–4 步复用或重建 Orca worktree，但不要自动派 dev；先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`，body 记录 owner 批准原文镜像、缺陷清单、本地票引用、worktree 字段和当前返修计数。qa 核对并递增计数后 `qa -> dev`。
+6. **既有票缺陷**：必须同时具备 owner 指定的受影响票号、缺陷证据和明确批准重开。持仓库/slug 锁确认没有其他活动票，先在 item 持久记录本轮的票、批准引用、缺陷和重开意图。用 `ticket-state.mjs commit-status` 执行 `done -> in-progress`，传 `--owner-approval <批准引用>`，把返回的 commit SHA 记入 item。按「派发一张票」的第 3–4 步复用或重建 Orca worktree；先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`，body 记录 owner 批准原文镜像、`approvalRef`、`reopenCommit`、缺陷清单、本地票引用、worktree 字段和当前权威返修计数。权威计数为 `3` 时，必须在改票状态前确认 owner 已明确授权额外一轮。qa 核对后 `qa -> dev`。重启按同一 item 意图、状态提交和投递账本恢复。
 
    发送 `ticket.owner-rework-requested`。
 
@@ -323,7 +323,7 @@ orca bot item set <工单id> --status needs-you \
 
 1. 接受同一个 `ticket.circuit-broken` 事件，来源字段可为 ticket-review 或 owner-review；确认权威计数为 3 后把票置为 blocked：
    用 `ticket-state.mjs commit-status` 执行 `in-progress -> blocked`；校验返回 `ok: true`，把 commit SHA 记入 item。
-2. 在 Orca item comment 记录。
+2. 在 Orca item comment 记录熔断事件 ID、ticket、worktree、轮次及状态提交，持久化 `ticket-blocked` 阶段并将 item 置为 `needs-you`。重开答复必须绑定本次熔断和同一 item；已消费的批准只能恢复原重开意图。
 3. 立即在当前对话向 owner 报告：票号、三轮未解决的问题清单、你的建议（跳过该票重算 frontier 继续 / 中止整个 slug / 人工接手），**等待 owner 裁决后再行动**。
 
 ### 派发一张票（A/B 共用）
@@ -348,12 +348,12 @@ orca bot item set <工单id> --status needs-you \
    ```
 
 4. 用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、branch/baseRef 和非空 ID/path。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。交接中 `payload.worktree.id` 取 `result.worktree.id`，`payload.worktree.path` 取 `result.worktree.path`。
-5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、发送角色、来源房间、收件人、会话和 body digest；发送前 `mark-attempted`，`handoff.mjs send` 成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。恢复时以该账本和实际投递结果区分已送达、未发送和结果未知。
+5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、发送角色、来源房间、收件人、会话和 body digest；获得 `mark-attempted` 返回的 `marked` 后才调用 `handoff.mjs send`，成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。确认未送达后沿用原事件、正文和路由重新 `mark-attempted`。每次核对未送达都使用对应尝试的 Orca 证据。
 
    发送 `ticket.assigned`。
 
 6. 派发后在当前对话向 owner 简短汇报票号、标题、Orca worktree ID 和路径；用 `orca bot item comment --id <工单id> --comment '<ticket-key> 已派发，Orca Worktree ID <id>，worktree <路径>' --json` 留记录。不要 reply architect，也不要在群聊输出中 `@architect`。
-7. 返修由 qa 与 dev 直接往返，你不参与；权威计数是票内 `Rework attempts`。你不递增、不清零；owner 明确要求重开 blocked 票时，先取得 owner 对计数策略的裁决和 durable 批准引用，再用 `ticket-state.mjs commit-status` 执行 `blocked -> in-progress`，传 `--owner-approval <批准引用>`；校验返回 `ok: true`，把批准引用和 commit SHA 记入 item。随后按「派发一张票」第 3–4 步复用原 worktree，并按 owner 裁决的计数策略决定是否先经 qa。
+7. 返修由 qa 与 dev 直接往返，权威计数是票内 `Rework attempts`。owner 重开 blocked 票时沿用「既有票缺陷」的锁、批准绑定、意图和投递流程，执行 `blocked -> in-progress`，传 `--owner-approval <批准引用>`，复用原 worktree，继续发同一 `ticket.owner-rework-requested`。熔断票需要 owner 对本票、本次缺陷和额外一轮返修的明确批准；计数保持 `3`。人工接手、拆新票或取消交付按各自流程处理。
 
 ## 红线
 

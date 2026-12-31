@@ -30,7 +30,10 @@ function need(condition, message) {
 const kinds = {
   artifact,
   artifacts: (value) => Array.isArray(value) && value.every(artifact),
+  finalReport: (value) => artifact(value) || (absolute(value) && artifact(value.slice(1)) &&
+    /\/orca-final-reports\/[a-z0-9-]+\/[A-Za-z0-9._%-]+\.md$/.test(value)),
   boolean: (value) => typeof value === "boolean",
+  line: oneLine,
   text,
   texts: (value) => Array.isArray(value) && value.length > 0 && value.every(text),
   slug: (value) => matches(value, slug),
@@ -113,6 +116,13 @@ export function validateMessage(message, catalog = loadCatalog()) {
   }
   if (message.type === "research.completed" && payload.needsOwnerDecision) {
     need(Object.hasOwn(payload, "decisionReason"), "missing payload.decisionReason");
+  }
+  if (message.type === "ticket.owner-rework-requested") {
+    need(Object.hasOwn(payload, "reopenCommit") === Object.hasOwn(payload, "approvalRef"),
+      "provide reopenCommit together with approvalRef");
+  }
+  if (message.type === "ticket.rework-requested" && Object.hasOwn(payload, "reopenCommit")) {
+    need(payload.source === "owner-review", "reopenCommit requires an owner-review rework");
   }
   if (Object.hasOwn(payload, "decisions")) {
     const blocking = payload.standards.blocking + payload.spec.blocking;

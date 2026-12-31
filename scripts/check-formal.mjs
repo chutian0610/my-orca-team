@@ -1,5 +1,5 @@
 import { verifyHandoffs } from "./formal/handoffs.mjs";
-import { verifyDispatchContract } from "./formal/dispatch.mjs";
+import { verifyDispatchContract, verifyOwnerReworkContract } from "./formal/dispatch.mjs";
 import { protocolVersion } from "../skills/orca-team-workflow-event/scripts/protocol.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -90,7 +90,7 @@ invariant(
     dispatchSkill.includes("scripts/ticket-state.mjs") &&
     dispatchSkill.includes("Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, owner-approved `done -> in-progress`, and owner-approved `blocked -> in-progress`.") &&
     dispatchSkill.includes("For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`") &&
-    dispatchSkill.includes("For `blocked -> in-progress`, pass `--owner-approval <owner-approval-reference>`") &&
+    dispatchSkill.includes("For `blocked` or `done` reopening, pass `--owner-approval <owner-approval-reference>`") &&
     dispatchSkill.includes("complete protocol-5 `.orca/docs/orca-setup.json` with `issueTracker: local` at `HEAD`"),
   "dispatch-local-ticket-bookkeeping",
   "dispatch skill must define the exact local ticket status bookkeeping boundary",
@@ -105,7 +105,7 @@ invariant(
     ticketStateRunner.includes('value?.status !== "complete" || value?.handoffProtocolVersion !== protocolVersion') &&
     ticketStateRunner.includes('value?.issueTracker !== "local"') &&
     ticketStateRunner.includes('const tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
-    ticketStateRunner.includes("--owner-approval is required only for blocked -> in-progress") &&
+    ticketStateRunner.includes("--owner-approval is required only for blocked or done -> in-progress") &&
     ticketStateRunner.includes("integrations/${slug}") &&
     ticketStateRunner.includes('["commit", "-m", message, "--", path]') &&
     !ticketStateRunner.includes('"push"'),
@@ -149,7 +149,7 @@ invariant(
 invariant(
   JSON.stringify(ticketGraph.get("blocked")) === JSON.stringify(["in-progress"]) &&
     JSON.stringify(ticketGraph.get("done")) === JSON.stringify(["in-progress"]) &&
-    ticketStateRunner.includes("--owner-approval is required only for blocked -> in-progress") &&
+    ticketStateRunner.includes("--owner-approval is required only for blocked or done -> in-progress") &&
     ticketStateRunner.includes("--reviewed-head is required only for in-progress -> done"),
   "ticket-state-guarded-edges",
   "blocked and done reopen only into in-progress under bound evidence; done entry binds the reviewed head",
@@ -209,17 +209,18 @@ const deliveryModel = {
   prepared: ["attempt-unknown"],
   "attempt-unknown": ["recorded", "confirmed-undelivered"],
   recorded: [],
-  "confirmed-undelivered": [],
+  "confirmed-undelivered": ["attempt-unknown"],
 };
 invariant(
   JSON.stringify(deliveryStatusSource ? JSON.parse(deliveryStatusSource) : []) === JSON.stringify(Object.keys(deliveryModel)) &&
     JSON.stringify(Object.keys(deliveryModel).flatMap((from) => deliveryModel[from].map((to) => `${from}->${to}`)).sort()) ===
-      JSON.stringify(["attempt-unknown->confirmed-undelivered", "attempt-unknown->recorded", "prepared->attempt-unknown"]) &&
+      JSON.stringify(["attempt-unknown->confirmed-undelivered", "attempt-unknown->recorded", "confirmed-undelivered->attempt-unknown", "prepared->attempt-unknown"]) &&
+    deliveryRunner.includes('current.status === "recorded" || current.status === "attempt-unknown"') &&
     deliveryRunner.includes("cannot mark a ${current.status} delivery as attempted") &&
     deliveryRunner.includes('throw new Error("record-sent requires an attempt-unknown delivery; run mark-attempted before the transport")') &&
     deliveryRunner.includes('throw new Error("confirm-not-sent requires an attempt-unknown delivery; run mark-attempted before the transport")'),
   "delivery-state-model",
-  "delivery ledger must be prepared -> attempt-unknown -> {recorded | confirmed-undelivered} with both terminal states closed",
+  "confirmed non-delivery must allow another attempt; recorded is terminal",
 );
 invariant(
   dispatchSkill.includes("## Orca worktree reconciliation") &&
@@ -274,14 +275,14 @@ invariant(
     statusMirrorRunner.includes("done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent") &&
     statusMirrorRunner.includes("done projection merge commit is not the tip of the bound default branch") &&
     statusMirrorRunner.includes("done projection requires the bound default branch checkout") &&
-    statusMirrorRunner.includes('verifyBinding(repo, record, source, "sync");') &&
+    statusMirrorRunner.includes('verifyBinding(repo, slug, record, source, "sync");') &&
     statusMirrorRunner.includes("done projection merge commit is no longer contained in the bound default branch") &&
     statusMirrorRunner.includes("mirror projection is superseded by a newer local projection") &&
     statusMirrorRunner.includes('"done projection is terminal for the local source"') &&
     statusMirrorRunner.includes("projection is older than an already prepared local projection") &&
     statusMirrorRunner.includes("--provider-command must be a PATH command or an absolute executable path") &&
     statusMirrorRunner.includes('record.status = "pending"') &&
-    statusMirrorRunner.includes("no local intake at") &&
+    statusMirrorRunner.includes("expected exactly one local intake for") &&
     !/\[\s*["'](?:add|commit|push)["']\s*,/.test(statusMirrorRunner),
   "status-mirror-runner-boundary",
   "dispatch must mirror only bounded local outcomes through the ref-bound pending-safe runner",
@@ -761,7 +762,7 @@ invariant(
 );
 invariant(dispatch.includes("`done -> in-progress`"), "local-transition-done-to-progress", "local dispatch reopen transition");
 invariant(
-  dispatch.includes("`blocked -> in-progress`") && dispatch.includes("--owner-approval <批准引用>"),
+  dispatch.includes("执行 `blocked -> in-progress`，传 `--owner-approval <批准引用>`"),
   "local-transition-blocked-to-progress",
   "local dispatch must reopen a blocked ticket only through the owner-approved runner transition",
 );
@@ -975,7 +976,7 @@ invariant(
     dispatch.includes("发送 `final-spec.requested`") &&
     dispatch.includes("本次终审 `reviewId`") &&
     dispatch.includes("与本次终审记录完全一致") &&
-    dispatch.includes("QA报告路径存在") &&
+    dispatch.includes("用 `final-report-path` 核对回传报告") &&
     dispatch.includes("再执行「Owner Review」") &&
     dispatch.includes("不要关闭工单，也不要先输出 `READY_TO_MERGE`") &&
     dispatch.includes("`final-blocked` 必须有至少一轴的 `blocking`，此时不关闭工单、不进入 Owner Review"),
@@ -1033,7 +1034,7 @@ invariant(
 );
 invariant(
   dispatch.includes("先发 `dispatch -> qa` 的 `ticket.owner-rework-requested`") &&
-    dispatch.includes("qa 核对并递增计数后 `qa -> dev`"),
+    dispatch.includes("qa 核对后 `qa -> dev`"),
   "owner-defect-rework-route",
   "owner-approved existing-scope defects must route through qa before dev",
 );
@@ -1147,7 +1148,7 @@ invariant(
 );
 invariant(
   dispatch.includes("`done -> in-progress`") &&
-    dispatch.includes("把 owner 批准和 commit SHA 记入 item"),
+    dispatch.includes("持久记录本轮的票、批准引用、缺陷和重开意图"),
   "local-reopen", "reopen a local ticket through the scoped bookkeeping boundary",
 );
 invariant(
@@ -1178,9 +1179,9 @@ invariant(
   "a declared artifact path must exist; absent categories are written as 无",
 );
 invariant(
-  qa.includes("`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`") &&
-    qa.includes("写 `.orca/<slug>/reports/` 下的终审报告") &&
-    retro.includes("`.orca/<slug>/reports/`"),
+  qa.includes("的 `final-report-path` 以仓库、slug、`reviewId` 取得 Git 共享目录内的绝对路径") &&
+    qa.includes("写 `final-report-path` 返回的终审报告") &&
+    retro.includes("`finalSpecReport`"),
   "qa-report-artifact",
   "qa persists the final-spec report and retro reads it",
 );
@@ -1205,6 +1206,7 @@ invariant(
 );
 
 verifyDispatchContract(dispatch, invariant);
+verifyOwnerReworkContract(qa, invariant);
 
 const forbiddenRuntimePatterns = [
   "~/.agents/skills",
@@ -1232,7 +1234,7 @@ for (const path of [
   ".orca/<slug>/research/YYYY-MM-DD-<topic>.md",
   ".orca/<slug>/prototype/",
   ".orca/<slug>/returns.md",
-  ".orca/<slug>/reports/YYYY-MM-DD-final-spec.md",
+  "<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md",
 ]) {
   invariant(contract.includes(path), "unified-workspace-path", path);
 }
@@ -1259,10 +1261,10 @@ invariant(
   "maintainer contract defines owner review and rejection routing",
 );
 invariant(
-  contract.includes("dispatch 可做单向 status projection") &&
+  contract.includes("dispatch 可做单向状态投影") &&
     contract.includes("`awaiting-owner-review`") &&
     contract.includes("`done`") &&
-    contract.includes("外部失败只记 `pending`") &&
+    contract.includes("投影保持 `pending`，可用同一事件重试") &&
     contract.includes("合并未成功前不得投影 `done`"),
   "contract-status-mirror-boundary",
   "maintainer contract defines one-way bounded status projection",
@@ -1310,6 +1312,6 @@ console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
     `${edgeCount} directed handoff edges, ${variantCount} event variants, ` +
     `${[...ticketGraph.values()].reduce((total, targets) => total + targets.length, 0)} ticket transitions with every state reaching done, ` +
-    `prepared -> attempt-unknown -> terminal delivery ledger, 16 owner approval cases, 18 decision-gate cases, spec-revision lifecycle and delivery recovery, ` +
-    `8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `delivery ledger with reconciled retries, 16 owner approval cases, 18 decision-gate cases, spec-revision lifecycle and delivery recovery, ` +
+    `8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, ${maxReworks} automatic rework loops before circuit break.`,
 );

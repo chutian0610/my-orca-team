@@ -22,7 +22,7 @@ after(async () => {
 
 const runner = new URL("../skills/orca-team-triage/scripts/external-intake.mjs", import.meta.url).pathname;
 const source = "github:example/project#123";
-const externalBody = "External request body: enable dark mode";
+const externalBody = "## Steps to reproduce\n\n1. Open the settings panel.\n\n<!-- issue template comment -->\n\n" + "x".repeat(600);
 
 function git(repo, args) {
   return spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });

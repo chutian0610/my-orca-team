@@ -48,6 +48,8 @@
 | `decisions` | `{ question, tickets }` 数组，每条 decision-required finding 对应一项，tickets 使用当前 tracker 的票引用 |
 | `rework` / `retryRework` / `exhaustedRework` | 返修计数范围分别为 0–3、1–3、3 |
 | `returnCount` / `firstReturn` / `reviewSource` | handoff 调研退回计数 0–1；第一次退回计数 1；返修来源为 `ticket-review` 或 `owner-review` |
+| `finalReport` | `final-report-path` 返回的本轮终审报告绝对路径。历史报告可使用仓库相对路径 |
+| `line` | 非空、无控制字符的单行文本 |
 
 事件校验确认消息格式。投递前由 workflow-dispatch 根据目标仓库的工作流配置绑定阶段及修订标识，并校验角色、来源房间和投递证据。
 

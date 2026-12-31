@@ -70,7 +70,7 @@ function newRepo(key) {
     handoffProtocolVersion: 5,
     issueTracker: "local",
   }));
-  writeFileSync(join(repo, ".orca/intake/2026-12-31-dark-mode.md"), [
+  writeFileSync(join(repo, ".orca/intake/2026-12-31-example.md"), [
     "# intake",
     "",
     "Source: external:github",
@@ -139,6 +139,7 @@ test("awaiting-owner-review projection is prepared, synced and retried idempoten
   assert.equal(prepared.status, 0, JSON.stringify(prepared.output));
   assert.equal(prepared.output.action, "prepared");
   assert.equal(prepared.output.record.status, "prepared");
+  assert.equal(prepared.output.record.intake, ".orca/intake/2026-12-31-example.md");
   const preparedAgain = prepareAwaiting(repo, "final-spec-event-1", base, head);
   assert.equal(preparedAgain.output.action, "existing");
 
@@ -151,6 +152,38 @@ test("awaiting-owner-review projection is prepared, synced and retried idempoten
   assert.equal(retried.output.record.providerEvidence, synced.output.record.providerEvidence);
 });
 
+test("mirror rejects another feature's pointer and reviewed head before calling a provider", () => {
+  const repo = newRepo("cross-feature");
+  const otherSource = "github:example/project#456";
+  writeFileSync(join(repo, ".orca/intake/2026-12-31-other.md"), `# Other\n\nExternal Source: ${otherSource}\n`);
+  commitAll(repo, "adopt a separate feature");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["branch", "integrations/other", base]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "example implementation\n");
+  commitAll(repo, "review example feature");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  const options = ["--event-id", "cross-feature-event", "--projection", "awaiting-owner-review",
+    "--source", otherSource, "--review-id", "review-1", "--base-sha", base, "--head-sha", head];
+
+  const wrongPointer = lock(repo, "example", () => run(["prepare", repo, "example", ...options]));
+  assert.equal(wrongPointer.status, 1);
+  assert.match(wrongPointer.output.error, /2026-12-31-example\.md.*does not contain the bound External Source/);
+  const wrongHead = lock(repo, "other", () => run(["prepare", repo, "other", ...options]));
+  assert.equal(wrongHead.status, 1);
+  assert.match(wrongHead.output.error, /integrations\/other does not point to the reviewed head/);
+
+  const prepared = prepareAwaiting(repo, "legacy-mirror", base, head);
+  assert.equal(prepared.status, 0);
+  const { intake, ...legacyRecord } = prepared.output.record;
+  const ledger = join(repo, ".git/orca-status-mirrors/example.json");
+  writeFileSync(ledger, JSON.stringify([{ ...legacyRecord, source: otherSource }]));
+  const rejected = sync(repo, makeProvider("unneeded-provider"), legacyRecord.eventId);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /does not contain the bound External Source/);
+  assert.equal(JSON.parse(readFileSync(ledger, "utf8"))[0].status, "pending");
+});
+
 test("provider failure remains pending without changing local authority and can retry", () => {
   const repo = newRepo("pending");
   const base = git(repo, ["rev-parse", "HEAD"]);
@@ -159,7 +192,7 @@ test("provider failure remains pending without changing local authority and can 
   commitAll(repo, "final spec head");
   const head = git(repo, ["rev-parse", "HEAD"]);
   const provider = makeProvider("pending-provider");
-  const intake = join(repo, ".orca/intake/2026-12-31-dark-mode.md");
+  const intake = join(repo, ".orca/intake/2026-12-31-example.md");
   const intakeBefore = readFileSync(intake, "utf8");
 
   assert.equal(prepareAwaiting(repo, "final-spec-event-pending", base, head).status, 0);

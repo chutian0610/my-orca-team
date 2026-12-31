@@ -29,6 +29,27 @@ function expect(actual, wanted, context) {
 const yesNo = ["否", "是"];
 const flag = (value) => value ? "是" : "否";
 
+export function verifyOwnerReworkContract(soul, check) {
+  try {
+    const rows = readTable(soul, ["返修计数", "本轮重开证据", "Owner 返修动作"]);
+    const expected = [
+      ["0–2", "已核验", "递增并交 dev"],
+      ["0–2", "明确批准额外一轮", "递增并交 dev"],
+      ["0–2", "旧格式", "递增并交 dev"],
+      ["0–2", "无效", "停止"],
+      ["3", "已核验", "停止"],
+      ["3", "明确批准额外一轮", "保留计数并交 dev"],
+      ["3", "旧格式", "熔断"],
+      ["3", "无效", "停止"],
+    ];
+    for (const [count, approval, action] of expected) {
+      expect(lookup(rows, [count, approval], "停止"), action, `${count}/${approval}`);
+    }
+  } catch (error) {
+    check(false, "qa-owner-rework-table", error.message);
+  }
+}
+
 function verifyDispatch(soul) {
   const startup = readTable(soul, ["已取得仓库与 slug 的锁", "派发阶段", "启动动作"]);
   for (const [phase, action] of [

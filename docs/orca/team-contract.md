@@ -42,7 +42,7 @@ setup gate `complete` 只表示配置可读。所有前置检查统一由 `/orca
 
 已有 GitHub 权威仓库迁移时必须由 owner 确认 issue 映射，再逐个导入本地 intake/spec/tickets。owner 对话和粘贴文本都是采集会话：intake 只保存规范化请求、约束、验收标准、决策和来源元数据，不保存对话或粘贴原文。owner 粘贴的外部文本没有 canonical 外部对象引用时一律视为 local 来源；有引用且 owner 确认采纳时可记录 `Source: external:<system>`，本地只保留指针和最小定位元数据，不复制外部正文、评论、附件或内容 hash。
 
-GitHub external intake 由 guide 通过 `/orca-team-triage` 的 `external-intake.mjs` 执行：`resolve`/`inspect` 只做只读取证，provider 返回的正文只在会话内规范化；`adopt` 必须 durable 绑定 owner 批准证据，固定写入 `State: needs-triage`（不接受 state 参数），且不提交 Git。intake 入库并重新通过 setup gate 前，不得路由。
+GitHub external intake 由 guide 通过 `/orca-team-triage` 的 `external-intake.mjs` 执行。`resolve` 和 `inspect` 只读取证，正文按原文返回到会话。`adopt` 将规范化请求和 owner 批准证据写入 intake，初始状态固定为 `needs-triage`，由 owner 提交后重新通过 setup gate 才能路由。
 
 ## 默认 Handoff 链
 
@@ -112,9 +112,9 @@ owner review 是终审后的人工验收关，不是可省略的通知。owner �
 
 合并权在批准后归 dispatch。owner 批准后，dispatch 先按「合并默认分支」决策表核对 refs 等于终审提交对、工作树干净，在默认分支执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
 
-本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向 status projection：final-spec 通过并过决策门后投影 `awaiting-owner-review`；默认分支合并成功并核对 merge commit 第一/第二父后投影 `done`。projection 只由 dispatch 的受限 `status-mirror.mjs` 执行，ledger 绑定 source、event ID、review/approval reference、本地提交和默认分支 ref。每次 `sync`（含重试）前都重新核对绑定，merge commit 不再包含在默认分支时投影保持 `pending`。外部失败只记 `pending` 并可幂等重试，永远不回滚本地终审、合并或 item 状态；合并未成功前不得投影 `done`。
+本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向状态投影。final-spec 通过并过决策门后投影 `awaiting-owner-review`，默认分支合并成功并核对 merge commit 第一、第二父提交后投影 `done`。`status-mirror.mjs` 将账本绑定到当前 feature 的 integration tip、唯一已提交 intake、外部指针、event ID、review/approval reference 和默认分支 ref。每次 `sync`（含重试）前都重新核对提交证据。外部失败或 merge commit 从默认分支漂移时，投影保持 `pending`，可用同一事件重试。合并未成功前不得投影 `done`。
 
-- 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`；`qa` 递增权威 rework count。计数达到 3 时 QA 统一发 `票熔断:<ticket-key>`。修复后重新做单票 QA 和 final-spec review。
+- 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`。状态提交绑定 owner 批准引用，且同一 feature 只能有一张活动票。`qa` 核对重开提交与批准，计数低于 `3` 时递增；计数为 `3` 时，owner 可明确授权额外一轮，计数保持 `3`。dev 同步重开提交后修复并重新提测，失败时再次熔断；通过后重新做 final-spec review。
 - 新需求/范围扩大：不改旧 intake/spec/ticket 验收标准；由 `guide` 建独立 intake/spec/tickets。若必须阻塞当前交付，dispatch 把当前 Orca item 置为 `waiting`，note 显式记录 `blocked by` 新 intake/spec，并在新本地 intake 记录 `Blocks: <old-slug>`。
 - 流程问题：只作为 `Retro候选`，owner 批准后由 `guide` 建 intake。
 - 默认分支漂移/集成冲突：dispatch 机械更新 integration branch 后重新 final-spec review；复杂冲突交 owner。
@@ -140,11 +140,11 @@ owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘
 - Ticket 分支：`ticket/<NN>-<slug>`。
 - 票图的 `Blocked by` 只接受 `None` 或逗号分隔票 token；frontier 由 dispatch skill 的 `tickets` 脚本在 HEAD 上计算并回写结构化结果。
 - Ticket worktree：Orca-managed worktree；权威路径和 ID 以 `orca worktree create --json` 返回为准。
-- 活动票合入前由 dispatch skill 的 worktree runner 对账；合入后由其 remove runner 调用 Orca 清理。出站 handoff 的投递状态由 dispatch skill 的 delivery ledger 记账；票分支只通过 integration runner 做 `--no-ff` 合入。
+- 活动票合入前由 dispatch skill 的 worktree runner 对账；合入后由其 remove runner 调用 Orca 清理。出站 handoff 的投递状态由 delivery ledger 记账。确认未送达后可用原事件、正文和路由开启下一次尝试，结果未知时先回读 Orca 记录。票分支通过 integration runner 做 `--no-ff` 合入。
 - Ticket 状态：`ready-for-agent`、`in-progress`、`done`、`blocked`；只有 `dispatch` 可改。该字段变更由 dispatch 的受限 `ticket-state` 脚本在 HEAD 上校验完整 local setup gate 后单行提交到 `integrations/<slug>`，`done` 必须绑定 QA 已审 Head，`blocked -> in-progress` 必须绑定 owner 批准引用；脚本不得夹带其他内容，也不 push。
 - 返修计数：票内 `Rework attempts`。只有 `qa` 在审查失败后递增，熔断阈值为 `3`。
 - 调研退回计数：`.orca/<slug>/returns.md` 仅在发生退回时存在，持久保存 `Return attempts` 和每次退回理由；只有 `architect` 可追加，第 `2` 次退回后必须交 owner 裁决。未发生退回时 handoff 写 `无（未发生退回）`，不声明不存在的路径。
-- QA 终审报告：`.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`；只有 `qa` 可写，通过和不通过都要持久化，包含完整提交对、双轴结论、非阻塞遗留、逐条验收证据和命令结果。
+- QA 终审报告：`<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md`。只有 `qa` 可写，通过和不通过都要持久化，包含完整提交对、双轴结论、非阻塞遗留、逐条验收证据和命令结果。dispatch 核对本轮的绝对报告路径，合并门仍检查整个工作树。
 - 流程复盘报告：`.orca/<slug>/retro/YYYY-MM-DD-retro.md`；只有 `retro` 可写，owner 批准后由 `guide` 建 intake。
 
 ## Handoff 字段

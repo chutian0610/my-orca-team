@@ -1,6 +1,6 @@
 {
   "type": "retro.requested",
   "summary": "owner 批准复盘后提供已经存在的交付证据；复盘候选直接交 owner。",
-  "required": {"itemId": "id", "tickets": "tickets", "spec": "artifact", "finalSpecReport": "artifact", "finalSpecSummary": "text", "integrationRef": "ref", "ownerApproval": "text"},
+  "required": {"itemId": "id", "tickets": "tickets", "spec": "artifact", "finalSpecReport": "finalReport", "finalSpecSummary": "text", "integrationRef": "ref", "ownerApproval": "text"},
   "optional": {"evidence": "artifacts"}
 }

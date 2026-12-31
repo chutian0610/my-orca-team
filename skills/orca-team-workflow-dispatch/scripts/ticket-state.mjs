@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -93,23 +93,53 @@ function withStatus(content, status) {
   return lines.join(ticket.lineEnding);
 }
 
-function previousCommitChangesOnlyTicketStatus(repo, path, from, to) {
-  const files = git(repo, ["diff", "--name-only", "HEAD^..HEAD", "--", path]);
+function commitChangesOnlyTicketStatus(repo, commit, path, from, to) {
+  const parents = git(repo, ["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(/\s+/);
+  if (parents.length !== 2) return false;
+  const parent = parents[1];
+  const files = git(repo, ["diff", "--name-only", "-z", parent, commit]);
   if (!files.ok) throw new Error(`unable to inspect the previous status commit: ${files.stderr}`);
-  if (files.stdout.trim().split(/\r?\n/).filter(Boolean).join("/") !== path) return false;
+  if (files.stdout !== `${path}\0`) return false;
+  const metadata = git(repo, ["diff", "--summary", parent, commit, "--", path]);
+  if (!metadata.ok || metadata.stdout !== "") return false;
 
-  const counts = git(repo, ["diff", "--numstat", "HEAD^..HEAD", "--", path]);
-  if (!counts.ok) throw new Error(`unable to inspect the previous status commit: ${counts.stderr}`);
-  const [added, deleted] = counts.stdout.trim().split(/\t/);
-  if (added !== "1" || deleted !== "1") return false;
-
-  const previous = git(repo, ["show", `HEAD^:${path}`]);
-  const current = git(repo, ["show", `HEAD:${path}`]);
+  const previous = git(repo, ["show", `${parent}:${path}`]);
+  const current = git(repo, ["show", `${commit}:${path}`]);
   if (!previous.ok || !current.ok) {
     throw new Error(`unable to read the previous status commit: ${previous.stderr || current.stderr}`);
   }
-  return readTicket(previous.stdout, "HEAD^").status === `Status: ${from}` &&
-    readTicket(current.stdout, "HEAD").status === `Status: ${to}`;
+  return readTicket(previous.stdout, "parent").status === `Status: ${from}` &&
+    current.stdout === withStatus(previous.stdout, to);
+}
+
+function validateTicketKey(slug, ticket) {
+  if (!slugPattern.test(slug) || !tokenPattern.test(ticket)) {
+    throw new Error("--slug must be a kebab-case token and --ticket must be an NN-ticket-token");
+  }
+}
+
+function validateApproval(ownerApproval) {
+  if (!ownerApproval || ownerApproval.length > 200 || /[\x00-\x1f\x7f]/.test(ownerApproval)) {
+    throw new Error("--owner-approval must be a one-line owner approval reference of at most 200 characters");
+  }
+}
+
+function statusMessage(ticket, to, reviewedHead, ownerApproval) {
+  return `chore(orca): ticket ${ticket} ${to}` +
+    (reviewedHead === undefined ? "" : ` (merged ${reviewedHead.slice(0, 12)})`) +
+    (ownerApproval === undefined ? "" : ` (owner-approved ${ownerApproval})`);
+}
+
+function requireNoOtherActiveTicket(repo, slug, path) {
+  const tickets = git(repo, ["ls-tree", "-rz", "--name-only", "HEAD", "--", `.orca/${slug}/issues/`]);
+  if (!tickets.ok) throw new Error(`unable to inspect the ticket graph: ${tickets.stderr}`);
+  for (const other of tickets.stdout.split("\0").filter((name) => name !== path && name.endsWith(".md"))) {
+    const content = git(repo, ["show", `HEAD:${other}`]);
+    if (!content.ok) throw new Error(`unable to read ${other}: ${content.stderr}`);
+    if (readTicket(content.stdout, other).status === "Status: in-progress") {
+      throw new Error(`another ticket is already in-progress: ${other}`);
+    }
+  }
 }
 
 function validateIntegrationHead(repo, slug, reviewedHead) {
@@ -150,26 +180,23 @@ function commitStatus(args) {
   const to = options["--to"];
   const reviewedHead = options["--reviewed-head"];
   const ownerApproval = options["--owner-approval"]?.trim();
-  if (!slugPattern.test(slug) || !tokenPattern.test(ticket)) {
-    throw new Error("--slug must be a kebab-case token and --ticket must be an NN-ticket-token");
-  }
+  validateTicketKey(slug, ticket);
   if (!allowedTransitions.get(from)?.includes(to)) {
     throw new Error(`unsupported ticket status transition: ${from} -> ${to}`);
   }
   if ((from === "in-progress" && to === "done") !== (reviewedHead !== undefined)) {
     throw new Error("--reviewed-head is required only for in-progress -> done");
   }
-  if ((from === "blocked" && to === "in-progress") !== (ownerApproval !== undefined)) {
-    throw new Error("--owner-approval is required only for blocked -> in-progress");
+  if ((["blocked", "done"].includes(from) && to === "in-progress") !== (ownerApproval !== undefined)) {
+    throw new Error("--owner-approval is required only for blocked or done -> in-progress");
   }
-  if (ownerApproval !== undefined && (ownerApproval === "" || ownerApproval.length > 200 || /[\x00-\x1f\x7f]/.test(ownerApproval))) {
-    throw new Error("--owner-approval must be a one-line owner approval reference of at most 200 characters");
-  }
+  if (ownerApproval !== undefined) validateApproval(ownerApproval);
 
   readLocalSetup(repo);
   const path = `.orca/${slug}/issues/${ticket}.md`;
   if (isAbsolute(path) || path.includes("..")) throw new Error("ticket path escaped the repository");
   validateIntegrationHead(repo, slug, reviewedHead);
+  if (to === "in-progress") requireNoOtherActiveTicket(repo, slug, path);
   if (!git(repo, ["cat-file", "-e", `HEAD:${path}`]).ok) {
     throw new Error(`${path} is not tracked at HEAD`);
   }
@@ -184,18 +211,9 @@ function commitStatus(args) {
   }
 
   const absolutePath = resolve(repo, path);
-  if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) {
-    throw new Error(`${path} is missing from the working tree`);
+  if (!lstatSync(absolutePath, { throwIfNoEntry: false })?.isFile() || realpathSync(absolutePath) !== resolve(realpathSync(repo), path)) {
+    throw new Error(`${path} must be a regular file in the working tree`);
   }
-  const unstaged = git(repo, ["reset", "-q", "--", path]);
-  if (!unstaged.ok) throw new Error(`unable to inspect ${path} outside the index: ${unstaged.stderr}`);
-  const worktreeStatus = git(repo, ["status", "--porcelain=v1", "--untracked-files=all", "--", path]);
-  if (!worktreeStatus.ok) throw new Error(`unable to inspect ${path}: ${worktreeStatus.stderr}`);
-  const observedStatus = worktreeStatus.stdout.trimEnd();
-  if (observedStatus !== "" && observedStatus !== ` M ${path}`) {
-    throw new Error(`${path} has unexpected index or worktree state`);
-  }
-
   const workingContent = readFileSync(absolutePath, "utf8");
   const workingStatus = readTicket(workingContent, "working tree").status;
   if (workingStatus !== `Status: ${from}` && workingStatus !== `Status: ${to}`) {
@@ -203,10 +221,22 @@ function commitStatus(args) {
   }
 
   const desiredContent = withStatus(headContent, to);
+  const index = git(repo, ["show", `:${path}`]);
+  if (!index.ok || (index.stdout !== headContent && index.stdout !== desiredContent)) {
+    throw new Error(`${path} has unexpected index content`);
+  }
+  for (const comparison of [["HEAD"], ["--cached", "HEAD"]]) {
+    const metadata = git(repo, ["diff", "--summary", ...comparison, "--", path]);
+    if (!metadata.ok || metadata.stdout !== "") throw new Error(`${path} has unexpected file mode or type changes`);
+  }
+  const message = statusMessage(ticket, to, reviewedHead, ownerApproval);
   if (headStatus === `Status: ${to}`) {
     if (workingContent !== desiredContent) throw new Error(`${path} has drift unrelated to this ticket transition`);
-    const recovered = previousCommitChangesOnlyTicketStatus(repo, path, from, to);
+    const recovered = commitChangesOnlyTicketStatus(repo, head, path, from, to);
     if (!recovered) throw new Error(`HEAD already has ${to} but is not a recognizable ticket bookkeeping commit`);
+    if (git(repo, ["show", "-s", "--format=%s", head]).stdout.trimEnd() !== message) {
+      throw new Error("ticket bookkeeping retry differs from the committed transition or owner approval");
+    }
     return {
       ok: true,
       action: "already-committed",
@@ -223,14 +253,14 @@ function commitStatus(args) {
   if (workingContent !== headContent && workingContent !== desiredContent) {
     throw new Error(`${path} has drift unrelated to this ticket transition`);
   }
+  if (ownerApproval !== undefined) {
+    const prior = git(repo, ["log", "--format=%s", "--fixed-strings", `--grep=${message}`, "HEAD", "--", path]);
+    if (!prior.ok) throw new Error(`unable to verify prior ticket reopening approvals: ${prior.stderr}`);
+    if (prior.stdout.split(/\r?\n/).includes(message)) throw new Error("owner approval was already used to reopen this ticket");
+  }
   writeFileSync(absolutePath, desiredContent, { mode: 0o644 });
-  const added = git(repo, ["add", "--", path]);
-  if (!added.ok) throw new Error(`unable to stage ${path}: ${added.stderr}`);
-  const whitespace = git(repo, ["diff", "--check", "--cached", "--", path], { allowedCodes: [0, 2] });
+  const whitespace = git(repo, ["diff", "--check", "HEAD", "--", path]);
   if (!whitespace.ok) throw new Error(`ticket bookkeeping has whitespace errors: ${whitespace.stdout || whitespace.stderr}`);
-  const message = `chore(orca): ticket ${ticket} ${to}` +
-    (reviewedHead === undefined ? "" : ` (merged ${reviewedHead.slice(0, 12)})`) +
-    (ownerApproval === undefined ? "" : ` (owner-approved ${ownerApproval})`);
   const commit = git(repo, ["commit", "-m", message, "--", path]);
   if (!commit.ok) throw new Error(`unable to commit ${path}: ${commit.stderr}`);
 
@@ -253,10 +283,34 @@ function commitStatus(args) {
   };
 }
 
+function verifyReopen(args) {
+  const { "--repo": repo, "--slug": slug, "--ticket": ticket, "--commit": commit, "--owner-approval": ownerApproval } = parseArguments(args, [
+    { name: "--repo", required: true },
+    { name: "--slug", required: true },
+    { name: "--ticket", required: true },
+    { name: "--commit", required: true },
+    { name: "--owner-approval", required: true },
+  ]);
+  validateTicketKey(slug, ticket);
+  validateApproval(ownerApproval);
+  if (!shaPattern.test(commit)) throw new Error("--commit must be a full commit SHA");
+  readLocalSetup(repo);
+  const path = `.orca/${slug}/issues/${ticket}.md`;
+  const ref = `refs/heads/integrations/${slug}`;
+  if (git(repo, ["rev-parse", "--verify", `${ref}^{commit}`]).stdout.trim() !== commit ||
+      git(repo, ["show", "-s", "--format=%s", commit]).stdout.trimEnd() !== statusMessage(ticket, "in-progress", undefined, ownerApproval)) {
+    throw new Error("reopen commit or owner approval does not match the current integration tip");
+  }
+  const from = ["blocked", "done"].find((status) => commitChangesOnlyTicketStatus(repo, commit, path, status, "in-progress"));
+  if (!from) throw new Error("reopen commit must change only the specified ticket from blocked or done to in-progress");
+  return { ok: true, ticket: path, from, commit, ownerApproval };
+}
+
 function main(args) {
   const [command, ...rest] = args;
   if (command === "commit-status") return commitStatus(rest);
-  throw new Error("usage: ticket-state.mjs commit-status --repo REPO --slug SLUG --ticket TICKET --from STATUS --to STATUS [--reviewed-head SHA] [--owner-approval REF]");
+  if (command === "verify-reopen") return verifyReopen(rest);
+  throw new Error("usage: ticket-state.mjs commit-status --repo REPO --slug SLUG --ticket TICKET --from STATUS --to STATUS [--reviewed-head SHA] [--owner-approval REF] | verify-reopen --repo REPO --slug SLUG --ticket TICKET --commit SHA --owner-approval REF");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

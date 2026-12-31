@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -60,7 +60,7 @@ function parseArguments(args, definitions) {
 
 function commandDefinition(command, definitions) {
   if (!definitions) {
-    throw new Error("usage: gate.mjs setup-contract --repo REPO | implementation-workbench --repo REPO --spec PATH --slug SLUG [--tickets-dir PATH] [--path PATH]... | fixed-point --repo REPO --base SHA --head SHA [--base-ref REF] [--head-ref REF]");
+    throw new Error("usage: gate.mjs setup-contract --repo REPO | implementation-workbench --repo REPO --spec PATH --slug SLUG [--tickets-dir PATH] [--path PATH]... | fixed-point --repo REPO --base SHA --head SHA [--base-ref REF] [--head-ref REF] | final-report-path --repo REPO --slug SLUG --review-id ID");
   }
   return parseArguments(command, definitions);
 }
@@ -392,7 +392,29 @@ function main(args) {
   if (command === "setup-contract") return setupContract(rest);
   if (command === "implementation-workbench") return implementationWorkbench(rest);
   if (command === "fixed-point") return fixedPoint(rest);
+  if (command === "final-report-path") return finalReportPath(rest);
   return commandDefinition(command, undefined);
+}
+
+function finalReportPath(args) {
+  const { "--repo": repo, "--slug": slug, "--review-id": reviewId } = parseArguments(args, [
+    { name: "--repo", required: true },
+    { name: "--slug", required: true },
+    { name: "--review-id", required: true },
+  ]);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("--slug must be a kebab-case slug");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(reviewId)) throw new Error("--review-id must be an identifier token");
+  const common = git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  if (!common.ok) throw new Error("unable to resolve the shared Git directory");
+  const directory = realpathSync(common.stdout.trimEnd());
+  const path = join(directory, "orca-final-reports", slug, `${encodeURIComponent(reviewId)}.md`);
+  for (const candidate of [join(directory, "orca-final-reports"), join(path, "..")]) {
+    const entry = lstatSync(candidate, { throwIfNoEntry: false });
+    if (entry && !entry.isDirectory()) throw new Error(`invalid final-spec report directory: ${candidate}`);
+  }
+  const existing = lstatSync(path, { throwIfNoEntry: false });
+  if (existing && !existing.isFile()) throw new Error(`invalid final-spec report file: ${path}`);
+  return { ok: true, path };
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

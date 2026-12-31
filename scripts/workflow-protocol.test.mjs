@@ -41,7 +41,7 @@ function newRepo(key, version = protocolVersion) {
 const repo = newRepo("local workspace");
 
 const spec = ".orca/example/spec/example.md";
-const report = ".orca/example/pilot-001-final-spec.md";
+const report = "/tmp/unit-repo/.git/orca-final-reports/example/review-42.md";
 const ref = "refs/heads/integrations/example";
 const commits = { baseSha: "a".repeat(40), headSha: "b".repeat(40) };
 const br = { id: "wt-1", path: "/tmp/unit-worktree", branch: "refs/heads/ticket/01-example" };
@@ -148,6 +148,33 @@ test("a spec blocker during implementation or QA rework returns to the same impl
     assert.throws(() => prepareMessage("dispatch", "lab", "spec-blocked", revision, resume), /no workflow transition/);
     assert.throws(() => prepareMessage("dev", "lab", "implementation", revision, request), /no workflow transition/);
   }
+});
+
+test("owner-approved circuit recovery reaches dev at count three and returns to ordinary QA", () => {
+  const reopened = envelope("ticket.owner-rework-requested");
+  Object.assign(reopened.payload, { reworkAttempts: 3, reopenCommit: revisionSha, approvalRef: "orca-msg-42" });
+  const request = prepare("dispatch", "lab", reopened, "ticket-blocked");
+  assert.equal(request.transition.handler, "ticket-review");
+  const qa = acceptMessage("dispatch", "qa", request.subject, "lab", "msg-reopen", request.body);
+
+  const rework = envelope("ticket.rework-requested");
+  Object.assign(rework.payload, { reworkAttempts: 3, reopenCommit: revisionSha, source: "owner-review" });
+  const sent = prepare("qa", "lab", rework, qa.transition.stage);
+  const dev = acceptMessage("qa", "dev", sent.subject, "lab", "msg-rework", sent.body);
+  assert.equal(dev.transition.handler, "implementation");
+  assert.equal(dev.message.payload.reworkAttempts, 3);
+  assert.equal(dev.message.payload.reopenCommit, reopened.payload.reopenCommit);
+
+  const review = envelope("ticket.review-requested");
+  Object.assign(review.payload, { reworkAttempts: 3, baseSha: dev.message.payload.reopenCommit });
+  assert.equal(prepare("dev", "lab", review, dev.transition.stage).transition.handler, "ticket-review");
+  assert.equal(prepare("qa", "lab", envelope("ticket.circuit-broken"), "ticket-review").transition.handler, "ticket-blocked");
+  assert.equal(prepare("qa", "lab", envelope("ticket.review-passed"), "ticket-review").transition.handler, "frontier");
+
+  delete reopened.payload.approvalRef;
+  assert.throws(() => validateMessage(reopened), /reopenCommit together with approvalRef/);
+  rework.payload.source = "ticket-review";
+  assert.throws(() => validateMessage(rework), /requires an owner-review rework/);
 });
 
 test("existing workflow revisions without the optional spec revision routes still accept normal handoffs", () => {

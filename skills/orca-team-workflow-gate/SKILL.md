@@ -14,7 +14,10 @@ Run the CLI from the installed skill:
 node <gate-skill>/scripts/gate.mjs setup-contract --repo <repository> [--path <path>]...
 node <gate-skill>/scripts/gate.mjs implementation-workbench --repo <repository> --spec <path> --slug <slug> [--tickets-dir <path>] [--path <path>]...
 node <gate-skill>/scripts/gate.mjs fixed-point --repo <repository> --base <sha> --head <sha> [--base-ref <ref>] [--head-ref <ref>]
+node <gate-skill>/scripts/gate.mjs final-report-path --repo <repository> --slug <slug> --review-id <reviewId>
 ```
+
+`final-report-path` resolves the absolute `<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md` path for one final-spec review. QA writes the report there after review and tests. Dispatch uses the same command to check the handoff path. The Git shared directory keeps reports accessible from linked worktrees and lets `fixed-point` check the entire worktree before and after review.
 
 Every result is JSON. `ok: true` means only that the requested read-only gate passed; it never authorizes a role beyond its SOUL. On failure the CLI exits 1 and `failures` names the exact paths or Git invariant. Show those facts to the owner. A claim that a commit is done requires a fresh run; verbal confirmation is not evidence.
 

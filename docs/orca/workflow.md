@@ -99,7 +99,7 @@ architect 写设计产物前在仓库和 slug 的共用锁下核对请求、工�
 
 票图全部 `done` 后，`dispatch` 发送 `final-spec.requested` 进入终审。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，记录 default 与 integration 的完整 Base SHA、Head SHA，在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
 
-`qa` 把终审报告写到 `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传报告路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
+`qa` 把终审报告写到 `<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传绝对路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
 终审通过后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收；projection pending 不改变本地状态，但必须向 owner 可见。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两者都先按合并决策表把 `integrations/<slug>` 以 `git merge --no-ff <Head SHA>` 合入默认分支并记录 merge commit，核对第二父后投影 `done`，再输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败或出现复杂冲突时保持 item open 并交 owner；dispatch 不 push、不改写历史。
 
@@ -109,7 +109,7 @@ owner 拒绝时必须先分类：
 
 | 类别 | 动作 |
 | --- | --- |
-| 既有范围缺陷 | owner 明确批准重开票，三次上限统一走票熔断；`dispatch` 准备 worktree 后 `dispatch -> qa`；`qa` 递增权威 rework count 并 `qa -> dev`；修复后重跑单票 QA 和 final-spec |
+| 既有范围缺陷 | owner 明确批准重开票。`dispatch` 记账并准备 worktree，`qa` 核验批准与重开提交后交 dev。计数为 3 时须明确批准额外一轮并保留计数。修复后重跑单票 QA，失败时重新熔断，通过后重跑 final-spec |
 | 新需求 / 范围扩大 | 由 `guide` 建独立 intake/spec/tickets；不改旧验收标准。若必须阻塞本次交付，当前 item 用 `waiting` 加显式 `blocked by` note，新 intake 记录 `Blocks: <old-slug>` |
 | 流程问题 | 记录到 item comment；owner 批准交付后可交 retro 复盘，批准的候选由 `guide` 建 intake |
 | 默认分支漂移 / 集成冲突 | dispatch 机械更新 integration branch 后重新 final-spec；复杂冲突交 owner |

@@ -74,7 +74,9 @@ function validateRecord(record) {
     chatPattern.test(record.targetChat) &&
     /^[a-f0-9]{64}$/.test(record.bodyDigest) && statuses.includes(record.status) &&
     (record.orcaMessageId === undefined || typeof record.orcaMessageId === "string") &&
-    (record.evidence === undefined || typeof record.evidence === "string");
+    (record.evidence === undefined || typeof record.evidence === "string") &&
+    (record.priorReconciliations === undefined || (Array.isArray(record.priorReconciliations) &&
+      record.priorReconciliations.every((entry) => typeof entry?.evidence === "string" && typeof entry.reconciledAt === "string")));
 }
 
 function publish(file, state) {
@@ -162,17 +164,22 @@ function main([command, repository, slug, ...args]) {
   if (!binding(current, context)) throw new Error("prepared body or route differs from the delivery intent");
 
   if (command === "mark-attempted") {
-    if (current.status === "recorded" || current.status === "confirmed-undelivered") {
+    if (current.status === "recorded" || current.status === "attempt-unknown") {
       throw new Error(`cannot mark a ${current.status} delivery as attempted`);
     }
-    if (current.status === "attempt-unknown") return { ok: true, action: "existing", record: current };
+    if (current.status === "confirmed-undelivered") {
+      current.priorReconciliations ??= [];
+      current.priorReconciliations.push({ evidence: current.evidence, reconciledAt: current.reconciledAt });
+      delete current.evidence;
+      delete current.reconciledAt;
+    }
     current.status = "attempt-unknown";
     publish(file, state);
     return { ok: true, action: "marked", record: current };
   }
   if (command === "record-sent") {
-    const messageId = options["--orca-message-id"];
-    if (!messageId?.trim()) throw new Error("--orca-message-id is required");
+    const messageId = options["--orca-message-id"]?.trim();
+    if (!messageId) throw new Error("--orca-message-id is required");
     if (current.status === "recorded") {
       if (current.orcaMessageId !== messageId) throw new Error("delivery already has a different Orca message ID");
       return { ok: true, action: "existing", record: current };
@@ -182,24 +189,27 @@ function main([command, repository, slug, ...args]) {
       throw new Error("record-sent requires an attempt-unknown delivery; run mark-attempted before the transport");
     }
     current.status = "recorded";
-    current.orcaMessageId = messageId.trim();
+    current.orcaMessageId = messageId;
     current.recordedAt = new Date().toISOString();
     publish(file, state);
     return { ok: true, action: "recorded", record: current };
   }
   if (command === "confirm-not-sent") {
-    const evidence = options["--evidence"];
-    if (!evidence?.trim()) throw new Error("--evidence must identify the reconciled Orca record");
+    const evidence = options["--evidence"]?.trim();
+    if (!evidence) throw new Error("--evidence must identify the reconciled Orca record");
     if (current.status === "confirmed-undelivered") {
-      if (current.evidence !== evidence.trim()) throw new Error("non-delivery evidence differs from the recorded reconciliation");
+      if (current.evidence !== evidence) throw new Error("non-delivery evidence differs from the recorded reconciliation");
       return { ok: true, action: "existing", record: current };
     }
     if (current.status === "recorded") throw new Error("a recorded delivery cannot become a non-delivery");
     if (current.status !== "attempt-unknown") {
       throw new Error("confirm-not-sent requires an attempt-unknown delivery; run mark-attempted before the transport");
     }
+    if (current.priorReconciliations?.some((entry) => entry.evidence === evidence)) {
+      throw new Error("non-delivery evidence belongs to an earlier attempt");
+    }
     current.status = "confirmed-undelivered";
-    current.evidence = evidence.trim();
+    current.evidence = evidence;
     current.reconciledAt = new Date().toISOString();
     publish(file, state);
     return { ok: true, action: "confirmed", record: current };

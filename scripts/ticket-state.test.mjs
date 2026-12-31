@@ -56,8 +56,8 @@ function newRepo(key) {
   return repo;
 }
 
-function ticketState(repo, args) {
-  const result = spawnSync(process.execPath, [runner, "commit-status", ...args], { encoding: "utf8" });
+function ticketState(repo, args, command = "commit-status") {
+  const result = spawnSync(process.execPath, [runner, command, ...args], { encoding: "utf8" });
   const output = result.stdout.trim() || result.stderr.trim();
   return { status: result.status, output: JSON.parse(output) };
 }
@@ -89,14 +89,14 @@ test("ticket bookkeeping claims, closes, retries and blocks one exact status lin
   assert.equal(retry.output.action, "already-committed");
   assert.equal(retry.output.commit, closed.output.commit);
 
-  const reopened = ticketState(repo, statusArgs(repo, "done", "in-progress"));
+  const reopened = ticketState(repo, statusArgs(repo, "done", "in-progress", ["--owner-approval", "orca-msg-30"]));
   assert.equal(reopened.status, 0);
   const blocked = ticketState(repo, statusArgs(repo, "in-progress", "blocked"));
   assert.equal(blocked.status, 0);
 
   const unapproved = ticketState(repo, statusArgs(repo, "blocked", "in-progress"));
   assert.equal(unapproved.status, 1);
-  assert.match(unapproved.output.error, /--owner-approval is required only for blocked -> in-progress/);
+  assert.match(unapproved.output.error, /--owner-approval is required only for blocked or done -> in-progress/);
   assert.equal(readFileSync(join(repo, ".orca/example/issues/01-example.md"), "utf8").match(/Status: (\S+)/)[1], "blocked");
   const resumed = ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "orca-msg-42"]));
   assert.equal(resumed.status, 0);
@@ -106,10 +106,45 @@ test("ticket bookkeeping claims, closes, retries and blocks one exact status lin
   const resumedRetry = ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "orca-msg-42"]));
   assert.equal(resumedRetry.status, 0);
   assert.equal(resumedRetry.output.action, "already-committed");
+  const differentApproval = ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "different-msg"]));
+  assert.equal(differentApproval.status, 1);
+  assert.match(differentApproval.output.error, /retry differs/);
   const misplacedApproval = ticketState(repo, statusArgs(repo, "in-progress", "blocked", ["--owner-approval", "orca-msg-42"]));
   assert.equal(misplacedApproval.status, 1);
-  assert.match(misplacedApproval.output.error, /--owner-approval is required only for blocked -> in-progress/);
+  assert.match(misplacedApproval.output.error, /--owner-approval is required only for blocked or done -> in-progress/);
   assertClean(repo);
+});
+
+test("a circuit reopen preserves the exhausted count and binds one owner decision", () => {
+  const repo = newRepo("circuit-reopen");
+  const ticket = join(repo, ".orca/example/issues/01-example.md");
+  const competitor = join(repo, ".orca/example/issues/02-other.md");
+  writeFileSync(ticket, "# 01\nStatus: blocked\nRework attempts: 3\n");
+  writeFileSync(competitor, "# 02\nStatus: in-progress\nRework attempts: 0\n");
+  commitAll(repo, "blocked ticket with another active ticket");
+  const args = statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "message-1"]);
+  const rejected = ticketState(repo, args);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /another ticket is already in-progress/);
+  assert.match(readFileSync(ticket, "utf8"), /Status: blocked/);
+
+  writeFileSync(competitor, "# 02\nStatus: done\nRework attempts: 0\n");
+  commitAll(repo, "other ticket complete");
+  const reopened = ticketState(repo, args);
+  assert.equal(reopened.status, 0, reopened.output.error);
+  assert.equal(readFileSync(ticket, "utf8"), "# 01\nStatus: in-progress\nRework attempts: 3\n");
+  const verifyArgs = ["--repo", repo, "--slug", "example", "--ticket", "01-example", "--commit", reopened.output.commit];
+  const verified = ticketState(repo, [...verifyArgs, "--owner-approval", "message-1"], "verify-reopen");
+  assert.equal(verified.status, 0, verified.output.error);
+  assert.equal(verified.output.from, "blocked");
+  assert.equal(ticketState(repo, [...verifyArgs, "--owner-approval", "message-2"], "verify-reopen").status, 1);
+
+  assert.equal(ticketState(repo, statusArgs(repo, "in-progress", "blocked")).status, 0);
+  assert.equal(ticketState(repo, [...verifyArgs, "--owner-approval", "message-1"], "verify-reopen").status, 1);
+  const reused = ticketState(repo, args);
+  assert.equal(reused.status, 1);
+  assert.match(reused.output.error, /approval was already used/);
+  assert.equal(ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "message-2"])).status, 0);
 });
 
 test("ticket bookkeeping requires a complete committed local setup gate", () => {
