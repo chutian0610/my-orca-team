@@ -130,9 +130,17 @@ invariant(
   "tickets runner must select from committed local tokens without agent discretion",
 );
 invariant(
+  ticketsRunner.includes('tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
+    ticketsRunner.includes("duplicate ticket numbers") &&
+    ticketsRunner.includes("statuses.has(statusLine)") &&
+    ticketsRunner.includes('reworkRaw.match(/^([0-3])$/)'),
+  "tickets-machine-format-boundary",
+  "tickets runner must require exact local machine-readable fields",
+);
+invariant(
   dispatchSkill.includes("## Delivery ledger") &&
     dispatchSkill.includes("scripts/delivery-state.mjs") &&
-    dispatchSkill.includes("The body digest binds retries to the exact prepared body"),
+    dispatchSkill.includes("The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff"),
   "dispatch-delivery-ledger",
   "dispatch skill must define the durable delivery ledger boundary",
 );
@@ -142,19 +150,31 @@ invariant(
     deliveryRunner.includes('current.status = "recorded"') &&
     deliveryRunner.includes('current.status = "confirmed-undelivered"') &&
     deliveryRunner.includes('throw new Error("a recorded delivery cannot become a non-delivery")') &&
-    deliveryRunner.includes('throw new Error("delivery event is already bound to a different body or route")'),
+    deliveryRunner.includes('throw new Error("delivery event is already bound to a different body or route")') &&
+    deliveryRunner.includes('record.sender === options["--sender"]') &&
+    deliveryRunner.includes('record.originRoom === options["--origin-room"]') &&
+    deliveryRunner.includes('{ name: "--sender", required: true }') &&
+    deliveryRunner.includes('{ name: "--origin-room", required: true }'),
   "delivery-state-script-boundary",
   "delivery runner must enforce the idempotent delivery state machine",
 );
 invariant(
   dispatchSkill.includes("## Orca worktree reconciliation") &&
     dispatchSkill.includes("scripts/worktree.mjs") &&
-    dispatchSkill.includes("It does not create worktrees"),
+    dispatchSkill.includes("does not create worktrees") &&
+    dispatchSkill.includes("--worktree-id <id> --worktree-path <path>"),
   "dispatch-worktree-reconciler",
   "dispatch skill must define the managed worktree reconciliation boundary",
 );
 invariant(
   worktreeRunner.includes('setup?.issueTracker !== "local"') &&
+    worktreeRunner.includes('gate?.status !== "complete"') &&
+    worktreeRunner.includes('gate?.handoffProtocolVersion !== protocolVersion') &&
+    worktreeRunner.includes('tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
+    worktreeRunner.includes('{ name: "--worktree-id", required: true }') &&
+    worktreeRunner.includes('{ name: "--worktree-path", required: true }') &&
+    worktreeRunner.includes('worktree.baseRef !== `refs/heads/integrations/${slug}`') &&
+    worktreeRunner.includes('branchDeleteOutcome !== "preserved"') &&
     worktreeRunner.includes("expected exactly one Orca worktree") &&
     worktreeRunner.includes('worktree.hostId !== "local"') &&
     worktreeRunner.includes("result.removed !== true") &&
@@ -174,6 +194,9 @@ invariant(
     integrationRunner.includes('throw new Error("setup gate is not a complete local tracker gate")') &&
     integrationRunner.includes('throw new Error("integration worktree is not clean")') &&
     integrationRunner.includes("is not in-progress at the integration base") &&
+    integrationRunner.includes('tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
+    integrationRunner.includes('const ticketRef = `ticket/${ticket}-${slug}`') &&
+    integrationRunner.includes('git(repo, ["symbolic-ref", "--quiet", "HEAD"], { allowedCodes: [0, 1] }).stdout') &&
     integrationRunner.includes('git(repo, ["merge", "--no-ff", "-m", message, head])') &&
     integrationRunner.includes("merge commit does not have the expected integration and ticket parents") &&
     !integrationRunner.includes('"push"'),
@@ -187,6 +210,16 @@ invariant(
     souls.get("dispatch").includes("票分支合入只能由 `integration.mjs merge-ticket` 执行"),
   "dispatch-runtime-soul",
   "dispatch SOUL must route local frontier, delivery, worktree and ticket merge actions through scoped runners",
+);
+invariant(
+  read("skills/orca-team-setup/issue-tracker-local.md").includes("Normalize the request, outcome, constraints, acceptance criteria, owner decisions, origin room and time into the local issue.") &&
+    read("skills/orca-team-setup/issue-tracker-local.md").includes("without that pointer the claimed platform is not authoritative") &&
+    souls.get("guide").includes("不保留对话原文或粘贴原文") &&
+    souls.get("guide").includes("本地只保留指针和最小定位元数据") &&
+    read("docs/orca/team-contract.md").includes("owner 对话和粘贴文本都是采集会话") &&
+    read("docs/orca/team-contract.md").includes("不复制外部正文、评论、附件或内容 hash"),
+  "intake-persistence-authority",
+  "local intake must normalize conversation input and preserve only canonical external references",
 );
 const skillOwners = new Map([
   ["guide", new Set(["setup", "triage"])],
@@ -476,8 +509,8 @@ invariant(
 const trackerSeed = read("skills/orca-team-setup/issue-tracker-local.md");
 invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tracker-seed-local-only", "tracker seed");
 invariant(trackerSeed.includes(".orca/intake/YYYY-MM-DD-<slug>.md"), "tracker-seed-path", "tracker seed");
-invariant(trackerSeed.includes("Source:` is always `local`"), "tracker-seed-local-source", "tracker seed");
-invariant(trackerSeed.includes("Do not connect to, read from, or write to the other platform"), "tracker-seed-no-network", "tracker seed");
+invariant(trackerSeed.includes("Do not persist conversation transcripts or pasted text as intake evidence"), "tracker-seed-normalized-intake", "tracker seed");
+invariant(trackerSeed.includes("without that pointer the claimed platform is not authoritative"), "tracker-seed-canonical-external-reference", "tracker seed");
 
 const githubTrackerSeed = read("skills/orca-team-setup/issue-tracker-github.md");
 invariant(

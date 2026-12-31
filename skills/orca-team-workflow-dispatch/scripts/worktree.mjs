@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { realpathSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const tokenPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const tokenPattern = /^\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const protocolVersion = 5;
 
 function git(repo, args) {
   return execFileSync("git", ["-C", repo, ...args], {
@@ -36,7 +37,11 @@ function parseArguments(args, definitions) {
 
 function readSetup(repo) {
   try {
-    return JSON.parse(git(repo, ["show", "HEAD:.orca/docs/orca-setup.json"]));
+    const gate = JSON.parse(git(repo, ["show", "HEAD:.orca/docs/orca-setup.json"]));
+    if (gate?.status !== "complete" || gate?.handoffProtocolVersion !== protocolVersion) {
+      throw new Error("setup gate is incomplete or requires the current handoff protocol");
+    }
+    return gate;
   } catch (error) {
     throw new Error(`unable to read the setup gate at HEAD: ${error.message}`, { cause: error });
   }
@@ -66,12 +71,16 @@ function reconcile(args, { cleanup = false } = {}) {
     { name: "--repo", required: true },
     { name: "--slug", required: true },
     { name: "--ticket", required: true },
-    { name: "--worktree-id" },
-    { name: "--worktree-path" },
+    { name: "--worktree-id", required: true },
+    { name: "--worktree-path", required: true },
   ]);
   const { "--repo": repository, "--slug": slug, "--ticket": ticket } = options;
-  if (!slugPattern.test(slug) || !tokenPattern.test(ticket)) {
-    throw new Error("--slug and --ticket must be workflow tokens");
+  if (!slugPattern.test(slug)) throw new Error("--slug must be a kebab-case slug");
+  if (!tokenPattern.test(ticket)) throw new Error("--ticket must be an NN-ticket-token");
+  const common = git(resolve(repository), ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const lock = join(common, `orca-dispatch-${slug}.lock`);
+  if (!statSync(lock, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error("hold the repository and slug dispatch lock before accessing worktree state");
   }
   const setup = readSetup(resolve(repository));
   if (setup?.issueTracker !== "local") {
@@ -86,15 +95,13 @@ function reconcile(args, { cleanup = false } = {}) {
   }
   const worktree = matches[0];
   if (worktree.hostId !== "local") throw new Error(`Orca worktree host must be local, got ${worktree.hostId}`);
-  if (worktree.baseRef !== undefined && worktree.baseRef !== `refs/heads/integrations/${slug}` &&
-    worktree.baseRef !== `integrations/${slug}`) {
+  if (worktree.baseRef !== `refs/heads/integrations/${slug}`) {
     throw new Error(`Orca worktree base is ${worktree.baseRef}, expected integrations/${slug}`);
   }
-  if (options["--worktree-id"] !== undefined && worktree.id !== options["--worktree-id"]) {
+  if (worktree.id !== options["--worktree-id"]) {
     throw new Error("Orca worktree ID differs from the handoff record");
   }
-  if (options["--worktree-path"] !== undefined &&
-    resolve(worktree.path) !== resolve(options["--worktree-path"])) {
+  if (resolve(worktree.path) !== resolve(options["--worktree-path"])) {
     throw new Error("Orca worktree path differs from the handoff record");
   }
   if (!cleanup) {
@@ -123,6 +130,10 @@ function reconcile(args, { cleanup = false } = {}) {
   } catch {
     branchStillExists = "";
   }
+  const branchDeleteOutcome = result.branchDeleteOutcome ?? "deleted";
+  if (branchStillExists !== "" && branchDeleteOutcome !== "preserved") {
+    throw new Error(`Orca left ticket branch ${expectedBranch} without a preserved outcome`);
+  }
   return {
     ok: true,
     action: "removed",
@@ -130,7 +141,7 @@ function reconcile(args, { cleanup = false } = {}) {
     ticket,
     branch: `refs/heads/${expectedBranch}`,
     removedWorktree: worktree,
-    branchDeleteOutcome: result.branchDeleteOutcome ?? "deleted",
+    branchDeleteOutcome,
     branchStillExists: branchStillExists !== "",
   };
 }
@@ -138,7 +149,7 @@ function reconcile(args, { cleanup = false } = {}) {
 function main([command, ...args]) {
   if (command === "reconcile") return reconcile(args);
   if (command === "remove") return reconcile(args, { cleanup: true });
-  throw new Error("usage: worktree.mjs reconcile|remove --repo REPO --slug SLUG --ticket TICKET [--worktree-id ID] [--worktree-path PATH]");
+  throw new Error("usage: worktree.mjs reconcile|remove --repo REPO --slug SLUG --ticket TICKET --worktree-id ID --worktree-path PATH");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

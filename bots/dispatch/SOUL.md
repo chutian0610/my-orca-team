@@ -370,7 +370,7 @@ orca bot item set <工单id> --status needs-you \
    ```
 
 4. 用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、branch/baseRef 和非空 ID/path。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。交接中 `payload.worktree.id` 取 `result.worktree.id`，`payload.worktree.path` 取 `result.worktree.path`。
-5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、收件人、会话和 body digest；发送前 `mark-attempted`，`handoff.mjs send` 成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。恢复时以该账本和实际投递结果区分已送达、未发送和结果未知。
+5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、发送角色、来源房间、收件人、会话和 body digest；发送前 `mark-attempted`，`handoff.mjs send` 成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。恢复时以该账本和实际投递结果区分已送达、未发送和结果未知。
 
    发送 `ticket.assigned`。
 

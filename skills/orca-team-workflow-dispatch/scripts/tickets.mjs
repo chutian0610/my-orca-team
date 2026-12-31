@@ -83,8 +83,9 @@ function parseTicket(path, content) {
   if (!id || !tokenPattern.test(id)) throw new Error(`invalid ticket file token: ${path}`);
   const lineEnding = content.includes("\r\n") ? "\r\n" : "\n";
   const lines = content.split(lineEnding).map((line) => line.trim()).filter(Boolean);
-  const status = field(lines, "Status", id).replaceAll("Status: ", "");
-  if (!statuses.has(status)) throw new Error(`${id} has invalid status ${status}`);
+  const statusLine = field(lines, "Status", id);
+  if (!statuses.has(statusLine)) throw new Error(`${id} has invalid status: ${statusLine}`);
+  const status = statusLine;
 
   const blockedRaw = field(lines, "Blocked by", id);
   const blockedBy = blockedRaw === "None" ? [] : blockedRaw
@@ -99,10 +100,9 @@ function parseTicket(path, content) {
   }
 
   const reworkRaw = field(lines, "Rework attempts", id);
-  const reworkAttempts = Number(reworkRaw);
-  if (!Number.isInteger(reworkAttempts) || reworkAttempts < 0 || reworkAttempts > 3) {
-    throw new Error(`${id} has invalid Rework attempts: ${reworkRaw}`);
-  }
+  const reworkMatch = reworkRaw.match(/^([0-3])$/);
+  if (!reworkMatch) throw new Error(`${id} has invalid Rework attempts: ${reworkRaw}`);
+  const reworkAttempts = Number(reworkMatch[1]);
 
   return { id, path, status, reworkAttempts, blockedBy };
 }

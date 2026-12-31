@@ -119,7 +119,7 @@ test("delivery state records prepared, attempted, sent and reconciled outcomes e
     "--event-id", "event-1", "--stage", "frontier", "--workflow-revision", revision,
     "--recipient", "bot:dev", "--body-file", body,
   ];
-  const withChat = [...base, "--target-chat", "chat-1"];
+  const withChat = [...base, "--sender", "dispatch", "--origin-room", "room-1", "--target-chat", "chat-1"];
   const unprepared = run(deliveryRunner, ["inspect", repo, "example", "--event-id", "event-1"]);
   assert.equal(unprepared.status, 0, unprepared.output.error);
   assert.deepEqual(unprepared.output.records, []);
@@ -134,6 +134,11 @@ test("delivery state records prepared, attempted, sent and reconciled outcomes e
   assert.equal(drift.status, 1);
   assert.match(drift.output.error, /body or route differs/);
   writeFileSync(body, JSON.stringify({ eventId: "event-1" }));
+
+  const routeDrift = run(deliveryRunner, ["mark-attempted", repo, "example", ...withChat,
+    "--sender", "qa"]);
+  assert.equal(routeDrift.status, 1);
+  assert.match(routeDrift.output.error, /body or route differs/);
 
   const attempted = run(deliveryRunner, ["mark-attempted", repo, "example", ...withChat]);
   assert.equal(attempted.output.record.status, "attempt-unknown");
@@ -167,6 +172,8 @@ if (args.startsWith("worktree list")) {
 
 test("Orca worktree reconcile accepts one matching local worktree and validates removal", () => {
   const repo = newRepo("worktree");
+  const lock = join(repo, ".git", "orca-dispatch-example.lock");
+  mkdirSync(lock);
   const command = join(root, "fake-orca.cjs");
   const worktree = {
     id: "wt-1",
@@ -185,17 +192,20 @@ test("Orca worktree reconcile accepts one matching local worktree and validates 
   assert.equal(reconciled.output.worktree.id, "wt-1");
 
   const wrongId = run(worktreeRunner, [
-    "reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base", "--worktree-id", "wt-2",
+    "reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--worktree-id", "wt-2", "--worktree-path", worktree.path,
   ], env);
   assert.equal(wrongId.status, 1);
   assert.match(wrongId.output.error, /ID differs/);
 
   const removed = run(worktreeRunner, [
-    "remove", "--repo", repo, "--slug", "example", "--ticket", "01-base", "--worktree-id", "wt-1",
+    "remove", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--worktree-id", "wt-1", "--worktree-path", worktree.path,
   ], env);
   assert.equal(removed.status, 0, removed.output.error);
   assert.equal(removed.output.action, "removed");
   assert.equal(removed.output.branchStillExists, false);
+  rmSync(lock, { recursive: true, force: true });
 });
 
 test("integration runner performs only the bound no-ff ticket merge", () => {
@@ -235,6 +245,16 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
   assert.equal(parents.length, 3);
   assert.equal(parents[1], integration);
   assert.equal(parents[2], head);
+
+  const detached = git(repo, ["checkout", "--detach", integration]);
+  assert.equal(detached.status, 0);
+  const wrongCheckout = run(integrationRunner, [
+    "merge-ticket", "--repo", repo, "--slug", "example", "--ticket", "02-dependent",
+    "--base", mergeCommit, "--head", mergeCommit,
+  ]);
+  assert.equal(wrongCheckout.status, 1);
+  assert.match(wrongCheckout.output.error, /integration branch checkout/);
+  git(repo, ["checkout", "integrations/example"]);
 
   const done = ticketState(repo, [
     "--ticket", "01-base", "--from", "in-progress", "--to", "done",

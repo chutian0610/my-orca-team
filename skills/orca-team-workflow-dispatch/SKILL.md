@@ -35,7 +35,7 @@ node <dispatch-skill>/scripts/tickets.mjs select \
   --slug <slug>
 ```
 
-The command reads the setup gate and tickets at `HEAD`, requires `issueTracker: local`, validates exact `Status`, `Blocked by`, and `Rework attempts` fields, rejects missing or cyclic dependencies, and enforces the serial in-progress invariant. `Blocked by` must be `None` or comma-separated ticket tokens such as `01-auth,02-schema`; titles are not dependency authority. `inspect` returns the graph and hash; `select` returns one `selectedTicket` with an `assign`, `wait-active`, `wait-dependencies`, `blocked`, or `final-review` action. Dispatch must not override a returned selection and must record the JSON result on the item.
+The command reads the complete protocol-5 setup gate and tickets at `HEAD`, requires `issueTracker: local`, validates exact `Status`, `Blocked by`, and `Rework attempts` fields, rejects missing or cyclic dependencies, and enforces the serial in-progress invariant. Ticket tokens use `NN-<token>`. `Blocked by` must be `None` or comma-separated ticket tokens such as `01-auth,02-schema`; titles are not dependency authority. `inspect` returns the graph and hash; `select` returns one `selectedTicket` with an `assign`, `wait-active`, `wait-dependencies`, `blocked`, or `final-review` action. Dispatch must not override a returned selection and must record the JSON result on the item.
 
 ## Delivery ledger
 
@@ -45,7 +45,8 @@ Before sending a prepared workflow handoff, persist its immutable route and body
 node <dispatch-skill>/scripts/delivery-state.mjs prepare \
   --repo <repository> --slug <slug> \
   --event-id <event-id> --stage <stage> --workflow-revision <sha256> \
-  --recipient bot:<role> --target-chat <chat-id> --body-file <prepared.json>
+  --recipient bot:<role> --sender <sending-role> --origin-room <room-id> \
+  --target-chat <chat-id> --body-file <prepared.json>
 
 node <dispatch-skill>/scripts/delivery-state.mjs mark-attempted ... REPO SLUG ...
 node <dispatch-skill>/scripts/delivery-state.mjs record-sent ... --orca-message-id <id>
@@ -53,7 +54,7 @@ node <dispatch-skill>/scripts/delivery-state.mjs confirm-not-sent ... --evidence
 node <dispatch-skill>/scripts/delivery-state.mjs inspect ... [--event-id <id>]
 ```
 
-The body digest binds retries to the exact prepared body. `prepared` becomes `attempt-unknown` before the transport call. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an unrecorded attempt `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
+The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff. `prepared` becomes `attempt-unknown` before the transport call. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an unrecorded attempt `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
 
 ## Orca worktree reconciliation
 
@@ -65,10 +66,11 @@ node <dispatch-skill>/scripts/worktree.mjs reconcile \
   --worktree-id <id> --worktree-path <path>
 
 node <dispatch-skill>/scripts/worktree.mjs remove \
-  --repo <repository> --slug <slug> --ticket <ticket-file-token> --worktree-id <id>
+  --repo <repository> --slug <slug> --ticket <ticket-file-token> \
+  --worktree-id <id> --worktree-path <path>
 ```
 
-`reconcile` requires exactly one local-host worktree for `ticket/<ticket-file-token>-<slug>`, verifies its base and handoff binding, and returns the JSON record. It does not create worktrees. `remove` calls `orca worktree rm --delete-branch`, requires `removed: true`, and reports whether the ticket branch remains.
+Both commands require the dispatch lock, a complete protocol-5 local setup gate, an `NN-token` ticket, and exactly one local-host worktree for `ticket/<NN-token>-<slug>` bound to the handoff ID/path and `integrations/<slug>` base. `reconcile` returns the JSON record and does not create worktrees. `remove` calls `orca worktree rm --delete-branch`, requires `removed: true`, verifies the Orca listing, and accepts an existing branch only when Orca reports `branchDeleteOutcome: preserved`.
 
 ## Ticket integration merge
 

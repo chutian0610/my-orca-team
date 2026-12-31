@@ -13,6 +13,7 @@ const stagePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const revisionPattern = /^[a-f0-9]{64}$/;
 const recipientPattern = /^bot:[a-z][a-z0-9-]*$/;
 const chatPattern = /^[A-Za-z0-9][\w:-]*$/;
+const rolePattern = /^[a-z][a-z0-9-]*$/;
 
 function git(repo, args) {
   return execFileSync("git", ["-C", repo, ...args], {
@@ -65,10 +66,12 @@ function readState(file) {
 function validateRecord(record) {
   return record && [
     record.eventId, record.stage, record.workflowRevision, record.recipient,
-    record.bodyDigest,
+    record.bodyDigest, record.sender, record.originRoom, record.targetChat,
   ].every((value) => typeof value === "string") &&
     tokenPattern.test(record.eventId) && stagePattern.test(record.stage) &&
     revisionPattern.test(record.workflowRevision) && recipientPattern.test(record.recipient) &&
+    rolePattern.test(record.sender) && typeof record.originRoom === "string" && record.originRoom !== "" &&
+    chatPattern.test(record.targetChat) &&
     /^[a-f0-9]{64}$/.test(record.bodyDigest) && statuses.includes(record.status) &&
     (record.orcaMessageId === undefined || typeof record.orcaMessageId === "string") &&
     (record.evidence === undefined || typeof record.evidence === "string");
@@ -90,10 +93,11 @@ function publish(file, state) {
 function binding(record, options) {
   return record.stage === options["--stage"] && record.workflowRevision === options["--workflow-revision"] &&
     record.recipient === options["--recipient"] && record.bodyDigest === options.bodyDigest &&
-    (options["--target-chat"] === undefined || record.targetChat === options["--target-chat"]);
+    record.sender === options["--sender"] && record.originRoom === options["--origin-room"] &&
+    record.targetChat === options["--target-chat"];
 }
 
-async function main([command, repository, slug, ...args]) {
+function main([command, repository, slug, ...args]) {
   if (!repository || !slug || !slugPattern.test(slug)) {
     throw new Error("usage: delivery-state.mjs COMMAND REPO SLUG --event-id ID [...]; see the workflow-dispatch skill");
   }
@@ -116,6 +120,8 @@ async function main([command, repository, slug, ...args]) {
     { name: "--stage", required: true },
     { name: "--workflow-revision", required: true },
     { name: "--recipient", required: true },
+    { name: "--sender", required: true },
+    { name: "--origin-room", required: true },
     { name: "--body-file", required: true },
     { name: "--target-chat", required: true },
     { name: "--orca-message-id" },
@@ -124,6 +130,8 @@ async function main([command, repository, slug, ...args]) {
   if (!stagePattern.test(options["--stage"])) throw new Error("--stage must be a kebab-case workflow stage");
   if (!revisionPattern.test(options["--workflow-revision"])) throw new Error("--workflow-revision must be a SHA-256 revision");
   if (!recipientPattern.test(options["--recipient"])) throw new Error("--recipient must be bot:<role>");
+  if (!rolePattern.test(options["--sender"])) throw new Error("--sender must be the sending role");
+  if (!options["--origin-room"]) throw new Error("--origin-room is required");
   if (!chatPattern.test(options["--target-chat"])) throw new Error("--target-chat is required");
   const body = readFileSync(resolve(options["--body-file"]), { encoding: "utf8" });
   const bodyDigest = createHash("sha256").update(body).digest("hex");
@@ -140,6 +148,8 @@ async function main([command, repository, slug, ...args]) {
       stage: options["--stage"],
       workflowRevision: options["--workflow-revision"],
       recipient: options["--recipient"],
+      sender: options["--sender"],
+      originRoom: options["--origin-room"],
       targetChat: options["--target-chat"],
       bodyDigest,
       status: "prepared",

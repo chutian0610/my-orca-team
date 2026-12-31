@@ -43,7 +43,7 @@ Setup 必须显式选择且只选择一个权威 tracker 模式：
 - `local`：唯一 tracker 是本地 Markdown `.orca/intake/` 和 `.orca/<slug>/issues/`。
 - `github`：唯一 tracker 是配置仓库 `<owner>/<repo>` 的 GitHub Issues，覆盖 intake 和实现票。所有 `gh` 操作显式 `-R`；不访问 GitLab/Jira/Linear/其他队列。
 
-不得混合两种 ticket 权威。切换模式必须重跑 setup 并由 owner 明确处理既有记录；GitHub 旧 issue 只能逐个、经 owner 确认后采纳，不得批量改写。
+不得混合两种 ticket 权威。切换模式必须重跑 setup 并由 owner 明确处理既有记录；GitHub 旧 issue 只能逐个、经 owner 确认后采纳，不得批量改写。在 local 权威模式下，owner 对话和粘贴文本都是采集会话：intake 只保存规范化请求、约束、验收标准、决策和来源元数据，不保存对话或粘贴原文。owner 粘贴的外部文本没有 canonical 外部对象引用时一律视为 local 来源；有引用且 owner 确认采纳时可记录 `Source: external:<system>`，本地只保留指针和最小定位元数据，不复制外部正文、评论、附件或内容 hash。
 
 ## 默认 Handoff 链
 

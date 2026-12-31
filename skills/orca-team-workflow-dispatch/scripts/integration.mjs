@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 
 const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const tokenPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const tokenPattern = /^\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 function git(repo, args, { allowedCodes = [0], captureError = false } = {}) {
   try {
@@ -73,17 +73,14 @@ function mergeTicket(args) {
     { name: "--ticket", required: true },
     { name: "--base", required: true },
     { name: "--head", required: true },
-    { name: "--ticket-ref" },
   ]);
   const { "--repo": repository, "--slug": slug, "--ticket": ticket } = options;
   const base = options["--base"].toLowerCase();
   const head = options["--head"].toLowerCase();
-  if (!slugPattern.test(slug) || !tokenPattern.test(ticket)) {
-    throw new Error("--slug and --ticket must be workflow tokens");
-  }
+  if (!slugPattern.test(slug)) throw new Error("--slug must be a kebab-case slug");
+  if (!tokenPattern.test(ticket)) throw new Error("--ticket must be an NN-ticket-token");
   if (!shaPattern.test(base) || !shaPattern.test(head)) throw new Error("--base and --head must be full commit SHAs");
-  const ticketRef = options["--ticket-ref"] ?? `ticket/${ticket}-${slug}`;
-  if (!/^ticket\/[A-Za-z0-9][A-Za-z0-9/._-]*$/.test(ticketRef)) throw new Error("--ticket-ref has an invalid shape");
+  const ticketRef = `ticket/${ticket}-${slug}`;
 
   const repo = realpathSync(resolve(repository));
   requireLock(repo, slug);
@@ -96,6 +93,11 @@ function mergeTicket(args) {
     checks.push({ label, ref, commit: actual });
   };
   bind("integration", integrationRef, base);
+  const currentBranch = git(repo, ["symbolic-ref", "--quiet", "HEAD"], { allowedCodes: [0, 1] }).stdout;
+  if (currentBranch !== integrationRef) {
+    throw new Error("ticket merge requires the integration branch checkout");
+  }
+  checks.push({ label: "integration-checkout", ref: integrationRef });
   bind("ticket", ticketRef, head);
   bind("HEAD", "HEAD", base);
   if (git(repo, ["status", "--porcelain=v1", "--untracked-files=all"]).stdout.trim() !== "") {
@@ -140,7 +142,7 @@ function mergeTicket(args) {
 
 function main([command, ...args]) {
   if (command !== "merge-ticket") {
-    throw new Error("usage: integration.mjs merge-ticket --repo REPO --slug SLUG --ticket TICKET --base SHA --head SHA [--ticket-ref REF]");
+    throw new Error("usage: integration.mjs merge-ticket --repo REPO --slug SLUG --ticket TICKET --base SHA --head SHA");
   }
   return mergeTicket(args);
 }
