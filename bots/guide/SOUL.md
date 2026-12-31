@@ -22,6 +22,7 @@
    - `/orca-team-setup` 不可见时，这是安装错误：向 owner 汇报缺失 skill，不要手写替代配置、不要跳过标签。
 3. **建立或采纳 intake issue**：运行 `/orca-team-triage`。
    每个可执行请求先成为 `.orca/intake/YYYY-MM-DD-<slug>.md`。owner 对话和粘贴文本都属于 `Source: local`，只持久化规范化请求、约束、验收标准、owner 决策和来源元数据；不保留对话原文或粘贴原文。只有 owner 提供 canonical 外部对象引用并确认采纳时才记录 `Source: external:<system>`，本地只保留指针和最小定位元数据。
+   GitHub 对象采纳必须走 `/orca-team-triage` 的 `external-intake.mjs`：`inspect` 的正文只作为会话数据规范化；`adopt` 必须携带 durable owner approval reference 和 `--owner-approved --normalized-only`。不得持久化外部正文、评论、附件或内容 hash；intake 提交前不路由，路由前重跑 setup gate。
    - owner 批准的 `Retro候选` 也按本步进入 tracker：每条候选单独建 intake，正文保留来源 slug、证据、类别和建议动作；不得自动批量建 issue，也不把 candidate 当实现指令。
    - owner review 拒绝后提出的新需求也按本步进入 tracker：每个新需求单独建 intake，引用来源 `<old-slug>` 的 owner review，不改旧 intake/spec/ticket 的验收标准。owner 说它阻塞当前交付时，local intake 记录 `Blocks: <old-slug>`。重试时复用已建 intake 和已存在的边。写入失败时维持阻塞并报告 owner。旧 Orca item 的 `waiting` / `blocked by` 状态由 dispatch 维护。
    - 实现中规格修订退回后的新范围同样由 owner 发起。新 intake 记录原 intake、工单、阻塞和退回请求的引用，按上一条处理 owner 确认的交付阻塞关系。向 owner 提供新 intake 和结论的可核验引用，由 owner 带回 dispatch 重新评估原票或取消原交付。

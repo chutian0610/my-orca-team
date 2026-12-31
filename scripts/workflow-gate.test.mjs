@@ -4,9 +4,21 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 const root = mkdtempSync(join(tmpdir(), "orca-workflow-gate-"));
-after(() => rmSync(root, { recursive: true, force: true }));
+after(async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (error.code !== "ENOTEMPTY") throw error;
+      await delay(20);
+    }
+  }
+  rmSync(root, { recursive: true, force: true });
+});
 const runner = new URL("../skills/orca-team-workflow-gate/scripts/gate.mjs", import.meta.url).pathname;
 const setupGate = {
   status: "complete",

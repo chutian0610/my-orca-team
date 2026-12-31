@@ -42,6 +42,8 @@ setup gate `complete` 只表示配置可读。所有前置检查统一由 `/orca
 
 已有 GitHub 权威仓库迁移时必须由 owner 确认 issue 映射，再逐个导入本地 intake/spec/tickets。owner 对话和粘贴文本都是采集会话：intake 只保存规范化请求、约束、验收标准、决策和来源元数据，不保存对话或粘贴原文。owner 粘贴的外部文本没有 canonical 外部对象引用时一律视为 local 来源；有引用且 owner 确认采纳时可记录 `Source: external:<system>`，本地只保留指针和最小定位元数据，不复制外部正文、评论、附件或内容 hash。
 
+GitHub external intake 由 guide 通过 `/orca-team-triage` 的 `external-intake.mjs` 执行：`resolve`/`inspect` 只做只读取证，provider 返回的正文只在会话内规范化；`adopt` 必须 durable 绑定 owner 批准证据，且不提交 Git。intake 入库并重新通过 setup gate 前，不得路由。
+
 ## 默认 Handoff 链
 
 以下是 setup 安装的默认路由。运行时由目标仓库配置选择已支持的阶段和角色。

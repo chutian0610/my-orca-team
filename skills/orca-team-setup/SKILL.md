@@ -18,6 +18,7 @@ This skill is self-contained at runtime. The maintainer-facing team contract is 
 
 - The only issue tracker is local Markdown under `.orca/intake/`. Do not make GitHub or any hosted queue a ticket authority.
 - Owner conversation and pasted text are normalized into local intake. Only an owner-confirmed canonical external object reference may be recorded as `Source: external:<system>`; its body remains owned by the external system.
+- Setup does not configure a GitHub provider. Later triage asks the owner for an external-intake provider executable; its output remains session-only and adoption binds to local Markdown.
 - `triage-labels.md` is mandatory. A missing or hidden `orca-team-triage` skill is an installation failure; never skip its configuration.
 - `AGENTS.md` is canonical. If `CLAUDE.md` also exists, replace its body with a pointer to `AGENTS.md`; do not maintain duplicate instructions.
 - `.orca/docs/adr/` is the only Orca-managed ADR authority. Existing `docs/adr/` is a migration source, never a live second authority.
@@ -55,7 +56,7 @@ The tracker contract defines:
 - integration branch `integrations/<slug>`;
 - Orca-managed worktrees created, validated, and removed only by `dispatch`.
 
-If the owner supplies a request copied from elsewhere, classify it as `Source: local` unless they also supply a canonical external object reference and explicitly confirm adoption. Setup does not configure a status mirror; later external intake and mirror support must bind to the owner-approved local intake.
+If the owner supplies a request copied from elsewhere, classify it as `Source: local` unless they also supply a canonical external object reference and explicitly confirm adoption. Setup does not configure an external provider or status mirror; later external intake and mirror support must bind to the owner-approved local intake.
 
 ## 3. Confirm the draft
 

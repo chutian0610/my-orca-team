@@ -506,18 +506,35 @@ invariant(trackerSeed.includes("local Markdown as its only issue tracker"), "tra
 invariant(trackerSeed.includes(".orca/intake/YYYY-MM-DD-<slug>.md"), "tracker-seed-path", "tracker seed");
 invariant(trackerSeed.includes("Do not persist conversation transcripts or pasted text as intake evidence"), "tracker-seed-normalized-intake", "tracker seed");
 invariant(trackerSeed.includes("without that pointer the claimed platform is not authoritative"), "tracker-seed-canonical-external-reference", "tracker seed");
+const externalIntakeRunner = read("skills/orca-team-triage/scripts/external-intake.mjs");
+invariant(
+  externalIntakeRunner.includes('["source", "url", "title", "author", "state", "updatedAt", "body"]') &&
+    externalIntakeRunner.includes('"github:<owner>/<repo>#<number>"') &&
+    externalIntakeRunner.includes('"--owner-approved", flag: true') &&
+    externalIntakeRunner.includes('"--normalized-only", flag: true') &&
+    externalIntakeRunner.includes("external source is already adopted") &&
+    !/\[\s*["'](?:add|commit|push)["']\s*,/.test(externalIntakeRunner),
+  "external-intake-runner-boundary",
+  "guide must adopt GitHub objects through the scoped normalized intake runner",
+);
 
 const triageLocalSeed = read("skills/orca-team-setup/triage-labels-local.md");
 invariant(triageLocalSeed.includes("Local label"), "triage-local-seed", "local triage labels");
 invariant(
   skills.get("triage").includes("Source: github:<owner>/<repo>#123") &&
+    skills.get("triage").includes("provider is a separate executable") &&
+    skills.get("triage").includes("--owner-approved --normalized-only") &&
+    skills.get("triage").includes("never copy the body, comments, attachments or content hash") &&
     skills.get("triage").includes("Persist the pointer and minimal locating metadata") &&
-    skills.get("triage").includes("never copy the body, comments, attachments or content hash"),
+    skills.get("triage").includes("The runner writes `Source: external:github`") &&
+    skills.get("triage").includes("never commits"),
   "issue-intake-boundary",
   "guide must import external objects as normalized local intake pointers",
 );
 invariant(
   souls.get("guide").includes("每个可执行请求先成为 `.orca/intake/YYYY-MM-DD-<slug>.md`") &&
+    souls.get("guide").includes("`external-intake.mjs`") &&
+    souls.get("guide").includes("`--owner-approved --normalized-only`") &&
     souls.get("guide").includes("不保留对话原文或粘贴原文") &&
     souls.get("guide").includes("本地只保留指针和最小定位元数据"),
   "local-intake-guide-only",

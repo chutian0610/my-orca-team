@@ -50,6 +50,8 @@ Classify inbound traffic before acting. A workflow handoff is accepted through `
 
 The issue tracker is configured by `.orca/docs/issue-tracker.md` and `.orca/docs/orca-setup.json`. Local Markdown is the only ticket authority. A canonical external reference may identify an intake's origin, but the external system is never a second ticket queue.
 
+External GitHub intake uses the triage external-intake runner. Guide may inspect the referenced object through an owner-configured provider, but persists only the canonical pointer, minimal metadata, normalized request and durable owner approval. Do not persist the external body, comments, attachments or content hash.
+
 - Intake issue: `.orca/intake/YYYY-MM-DD-<slug>.md`
 - Implementation tickets: `.orca/<slug>/issues/NN-<slug>.md`, numbered from `01`
 - Ticket branch: `ticket/<NN>-<slug>`

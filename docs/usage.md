@@ -89,7 +89,7 @@ flowchart LR
 | Skill | 阶段 | 用途 |
 | --- | --- | --- |
 | [`orca-team-setup`](../skills/orca-team-setup/SKILL.md) | 初始化 | 写入 tracker、标签映射、领域文档、运行时合同和完成 gate |
-| [`orca-team-triage`](../skills/orca-team-triage/SKILL.md) | 接入 | 分诊本地 Markdown intake，规范外部对象引用，并生成 agent brief |
+| [`orca-team-triage`](../skills/orca-team-triage/SKILL.md) | 接入 | 分诊本地 Markdown intake，通过 external-intake runner 采纳外部对象引用，并生成 agent brief |
 | [`orca-team-clarify`](../skills/orca-team-clarify/SKILL.md) | 澄清 | 按轮次追问，事实查证，决策由 owner 确认 |
 | [`orca-team-design`](../skills/orca-team-design/SKILL.md) | 设计 | architect 入口，串联澄清与领域沉淀 |
 | [`orca-team-domain`](../skills/orca-team-domain/SKILL.md) | 设计 | 维护术语表与 ADR |
@@ -136,6 +136,7 @@ npm run check-formal
 `check-formal` 读取结构化事件定义、SOUL 交接入口和 dispatch 决策表，验证以下性质。
 
 - 结构化事件验证 local 正文，检查角色、事件名、tracker 和必填字段。通过模拟 Orca CLI 验证实际发送入口。
+- GitHub intake 只能经 owner 批准进入本地 Markdown：canonical 指针和最小元数据入库，外部正文/评论不持久化。
 - 实现中的规格阻塞支持修订、转 guide、重新评估与取消。检查覆盖配置闭环、旧请求、失配的提交或审批、重复回传、丢失回执，以及 local 返修计数保存在工作树时的 Git 同步与冲突保留。
 - 在同一仓库、同一 slug、两张就绪票的模型中，重复启动、发送失败或回执丢失后仍能按投递证据恢复。结果未知时等待核实。
 - 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。

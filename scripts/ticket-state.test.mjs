@@ -9,7 +9,18 @@ import { setTimeout as delay } from "node:timers/promises";
 import { defaultWorkflow, workflowPath } from "../skills/orca-team-workflow-dispatch/scripts/workflow.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "orca-ticket-state-"));
-after(() => rmSync(root, { recursive: true, force: true }));
+after(async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (error.code !== "ENOTEMPTY") throw error;
+      await delay(20);
+    }
+  }
+  rmSync(root, { recursive: true, force: true });
+});
 const runner = new URL("../skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs", import.meta.url).pathname;
 const revisionRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/revision-state.mjs", import.meta.url).pathname;
 const revisionMerge = ["merge", "--autostash", "--no-overwrite-ignore", "--no-edit"];

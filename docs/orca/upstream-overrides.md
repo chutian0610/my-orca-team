@@ -12,7 +12,7 @@
 | setup 完成后可继续受理需求 | guide 在分诊和交接前核对 setup 文件是否已提交。待提交时列出路径，请 owner 提交后恢复原需求 | `bots/guide/SOUL.md`、`skills/orca-team-setup/SKILL.md` |
 | 手动 skill 平台策略分散在执行器字段 | 源技能直接带 `disable-model-invocation: true`、`metadata.opencode/autoinvoke: "false"` 和 `agents/openai.yaml`；skills CLI 原样安装，不做安装后改写。skills-ref 校验前临时剥离 Claude 扩展字段 | `skills/*/SKILL.md`、`skills/*/agents/openai.yaml`、`.github/workflows/check.yml` |
 | skill 调用名使用冒号命名空间 | 目录名和调用名统一使用 `orca-team-` 前缀；不使用冒号 | `skills/*/SKILL.md`、`scripts/check-frontmatter.mjs`、`scripts/check-formal.mjs` |
-| GitHub/GitLab 可作为 tracker 或 issue source | 只支持本地 Markdown ticket authority；外部系统不是 queue，owner 确认的 canonical 对象只能作为 `Source: external:<system>` 指针和最小定位元数据 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-local.md`、`skills/orca-team-triage/SKILL.md` |
+| GitHub/GitLab 可作为 tracker 或 issue source | 只支持本地 Markdown ticket authority；外部系统不是 queue，owner 确认的 canonical GitHub 对象必须经 triage 的 `external-intake.mjs` 导入，本地只留指针、最小元数据和规范化请求 | `skills/orca-team-setup/SKILL.md`、`skills/orca-team-setup/issue-tracker-local.md`、`skills/orca-team-triage/SKILL.md`、`skills/orca-team-triage/scripts/external-intake.mjs` |
 | `code-review` 并行运行 Standards 和 Spec 子代理 | 固定角色 `qa` 先核对同一完整提交对，再在当前会话分别直接执行 Standards 和 Spec pass，负责复核、测试和双轴结论 | `bots/qa/SOUL.md`、`skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md` |
 | 通过自由文本向下游代理交接 | 固定角色使用共用信封和逐事件定义。workflow-event 校验字段，workflow-dispatch 统一校验发送与接收 | `skills/orca-team-workflow-event/`、`skills/orca-team-workflow-dispatch/` |
 | 角色指令内固定跨角色交接路线 | setup 安装目标仓库的 `orca-workflow.json`，workflow-dispatch 执行阶段、事件、条件和目标角色配置。事件定义只描述消息；角色 SOUL 约束授权和写入动作 | `skills/orca-team-workflow-dispatch/`、`skills/orca-team-setup/SKILL.md` |

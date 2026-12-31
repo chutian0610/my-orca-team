@@ -3,7 +3,7 @@
 [![Checks](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml/badge.svg)](https://github.com/chutian0610/my-orca-team/actions/workflows/check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-一组面向 Orca 的固定角色工程技能包。`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`、`retro` 七个角色负责需求接入、澄清、调研、设计、拆票、实现、审查、合入和流程复盘；setup 时选择本地 Markdown 或 GitHub Issues 作为唯一权威 tracker。
+一组面向 Orca 的固定角色工程技能包。`guide`、`research`、`architect`、`dispatch`、`dev`、`qa`、`retro` 七个角色负责需求接入、澄清、调研、设计、拆票、实现、审查、合入和流程复盘；本地 Markdown 是唯一权威 tracker，外部系统只能作为 owner 确认后的 intake 指针来源。
 
 ## 快速开始
 

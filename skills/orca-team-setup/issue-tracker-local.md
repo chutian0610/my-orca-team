@@ -20,10 +20,13 @@ Read `.orca/docs/triage-labels.md` before changing `Category` or `State`; the co
 
 - **Create**: write one local intake issue with `Source: local`.
 - **Fetch**: read the referenced file or resolve a local issue path under `.orca/intake/`.
+- **External intake**: use the triage external-intake runner to inspect a canonical GitHub pointer and, after explicit owner approval, adopt only normalized local content plus pointer and minimal metadata.
 - **Comment**: append to `## Comments`; prefix AI-generated notes with the triage disclaimer.
 - **Close locally**: set `State: wontfix` when appropriate.
 
 If the owner pastes text originally written on another platform, classify it as `Source: local` and normalize it. Only a canonical external object reference, supplied by the owner and confirmed during triage, may be classified as `external:<system>`; without that pointer the claimed platform is not authoritative.
+
+The current external object type is `github:<owner>/<repo>#<number>`. Local intake records the pointer, URL, title, author, external state at import, external update time, import time, origin metadata and a durable owner approval reference. It never records the external body, comments, attachments or content hash; those remain owned by GitHub.
 
 ## Implementation workbench
 
