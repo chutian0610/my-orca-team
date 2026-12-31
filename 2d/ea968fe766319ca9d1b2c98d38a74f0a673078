@@ -1,0 +1,152 @@
+scripts/dispatch-runtime.test.mjs
+  s_ef9d071c2fc1eb::t_8c05821a44a787 207-208,222-224,227
+  s_ef9d071c2fc1eb::t_558edc44c7b794 210-221,225-226,228
+scripts/check-formal.test.mjs
+  s_ef9d071c2fc1eb::t_ba5f048caac398 83
+  s_ef9d071c2fc1eb::t_fca79a4bb8e1ba 36
+  s_ef9d071c2fc1eb::t_a88d6442c58af5 76,84,134-135,145
+  s_ef9d071c2fc1eb::t_0601445fe54897 86,133
+skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs
+  s_ef9d071c2fc1eb::t_1b29535fa46877 77-79,167,170-175,181-182,192,198-199,201,208-210,212
+scripts/status-mirror.test.mjs
+  s_ef9d071c2fc1eb::t_f62caf88e7d282 73,195
+  s_ef9d071c2fc1eb::t_603daf6ae9781a 142,155-184
+  s_95f2fa667f4916::t_3dd1ae6f225271 185-186
+scripts/formal/dispatch.mjs
+  s_ef9d071c2fc1eb::t_fca79a4bb8e1ba 32-52
+skills/orca-team-triage/scripts/external-intake.mjs
+  s_ef9d071c2fc1eb::t_1b29535fa46877 157-158,166
+bots/qa/SOUL.md
+  s_ef9d071c2fc1eb::t_fca79a4bb8e1ba 55-65
+  s_ef9d071c2fc1eb::t_11013199e76280 47,69
+  s_ef9d071c2fc1eb::t_ba5f048caac398 53-54
+scripts/workflow-gate.test.mjs
+  s_ef9d071c2fc1eb::t_d7a815fe92ea9b 5,197-228
+  s_4948b022c16b80::t_30e5a1769e4624 229
+skills/orca-team-workflow-event/references/events/final-spec.completed.json
+  s_ef9d071c2fc1eb::t_db7acc9fd22fa9 4
+scripts/check-formal.mjs
+  s_ef9d071c2fc1eb::t_558edc44c7b794 212,217-218,223,285,979,1151
+  s_ef9d071c2fc1eb::t_a88d6442c58af5 93,108,152,278,1037,1183-1184,1237
+  s_ef9d071c2fc1eb::t_ffe6e1e64f425c 1264,1267
+  s_ef9d071c2fc1eb::t_fca79a4bb8e1ba 2,1209
+  s_ef9d071c2fc1eb::t_0601445fe54897 765,1182,1315-1316
+skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs
+  s_ef9d071c2fc1eb::t_e441ff10e66daf 128-129,131-133,136-139,143-151,156,166,171,176,222,298,307,378
+  s_ef9d071c2fc1eb::t_83e70757b8480d 140-142,385
+scripts/ticket-state.test.mjs
+  s_ef9d071c2fc1eb::t_558edc44c7b794 59-60,92,99,109-111,114,118-147
+  s_ef9d071c2fc1eb::t_06d7826f76c619 148-149
+AGENTS.md
+  s_ef9d071c2fc1eb::t_1b29535fa46877 9
+skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs
+  s_ef9d071c2fc1eb::t_d75fe661e57118 96-100,102,106-107,111-142,183,190-191,193,199,224-226,231-232,235,237-239,256-260,262,286-308,312-313
+  s_ef9d071c2fc1eb::t_83e70757b8480d 103-104
+  s_ef9d071c2fc1eb::t_a1abab1344fbc0 4,214-215,227-230
+skills/orca-team-triage/SKILL.md
+  s_ef9d071c2fc1eb::t_83e70757b8480d 79
+bots/dispatch/SOUL.md
+  s_ef9d071c2fc1eb::t_5c0d2e6352cd3f 326,351
+  s_ef9d071c2fc1eb::t_11013199e76280 197,275,356
+skills/orca-team-workflow-event/scripts/protocol.mjs
+  s_ef9d071c2fc1eb::t_24af3f59a5033f 33-34
+  s_ef9d071c2fc1eb::t_a1abab1344fbc0 36,120-126
+bots/dev/SOUL.md
+  s_ef9d071c2fc1eb::t_11013199e76280 19,61
+skills/orca-team-workflow-gate/scripts/gate.mjs
+  s_ef9d071c2fc1eb::t_24af3f59a5033f 63,395,399-410,417
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 4,411-416
+  s_80a86277586ce9::t_3fbf4a8ceeead0 418-419
+docs/orca/team-contract.md
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 117,147
+  s_ef9d071c2fc1eb::t_8c05821a44a787 115,143
+  s_ef9d071c2fc1eb::t_ba5f048caac398 45
+bots/retro/SOUL.md
+  s_ef9d071c2fc1eb::t_11013199e76280 21
+skills/orca-team-workflow-event/references/envelope.md
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 51-52
+scripts/workflow-protocol.test.mjs
+  s_ef9d071c2fc1eb::t_d7a815fe92ea9b 44,153-177
+  s_4948b022c16b80::t_51ea55e188a061 178-179
+skills/orca-team-workflow-gate/SKILL.md
+  s_ef9d071c2fc1eb::t_5c0d2e6352cd3f 17
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 20-21
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_ef9d071c2fc1eb::t_5c0d2e6352cd3f 34-36,55,60-63,66,98
+docs/orca/upstream-overrides.md
+  s_ef9d071c2fc1eb::t_0601445fe54897 20,26-29
+docs/orca/workflow.md
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 102,112
+skills/orca-team-workflow-event/references/events/ticket.owner-rework-requested.json
+  s_ef9d071c2fc1eb::t_a1abab1344fbc0 3,5
+skills/orca-team-workflow-event/references/events/ticket.rework-requested.json
+  s_ef9d071c2fc1eb::t_a1abab1344fbc0 3,5
+skills/orca-team-setup/orca-team.md
+  s_ef9d071c2fc1eb::t_1afbb5e2681c6a 85,89
+scripts/external-intake.test.mjs
+  s_ef9d071c2fc1eb::t_d7a815fe92ea9b 25
+skills/orca-team-workflow-event/references/events/retro.requested.json
+  s_ef9d071c2fc1eb::t_92a148433d5fa9 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "2dea968fe766319ca9d1b2c98d38a74f0a673078",
+  "prompts": {},
+  "sessions": {
+    "s_4948b022c16b80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c3-7357-7e40-8d39-00e58918caae",
+        "model": "minimax-cn/MiniMax-M3.1-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "deepseek/deepseek-flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_95f2fa667f4916": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb6b-bce4-7c91-a14b-d4efc5dd8613",
+        "model": "minimax-cn/MiniMax-M3.1-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_ef9d071c2fc1eb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb64-661a-7321-9210-74566f101d48",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0601445fe54897": 1,
+    "t_11013199e76280": 1,
+    "t_1afbb5e2681c6a": 1,
+    "t_1b29535fa46877": 1,
+    "t_24af3f59a5033f": 1,
+    "t_558edc44c7b794": 1,
+    "t_5c0d2e6352cd3f": 1,
+    "t_603daf6ae9781a": 1,
+    "t_83e70757b8480d": 1,
+    "t_8c05821a44a787": 1,
+    "t_a1abab1344fbc0": 1,
+    "t_a88d6442c58af5": 1,
+    "t_ba5f048caac398": 1,
+    "t_d75fe661e57118": 1,
+    "t_d7a815fe92ea9b": 1,
+    "t_db7acc9fd22fa9": 1,
+    "t_e441ff10e66daf": 1,
+    "t_f62caf88e7d282": 1,
+    "t_fca79a4bb8e1ba": 1,
+    "t_ffe6e1e64f425c": 1
+  }
+}
