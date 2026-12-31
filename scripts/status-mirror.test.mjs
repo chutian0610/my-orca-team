@@ -210,6 +210,30 @@ test("provider failure remains pending without changing local authority and can 
   assert.equal(retried.output.record.attempts, 2);
 });
 
+test("a pending owner-review projection cannot sync after the integration tip advances", () => {
+  const repo = newRepo("awaiting-drift");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "reviewed implementation\n");
+  commitAll(repo, "first review head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  const provider = makeProvider("awaiting-drift-provider");
+  const eventId = "final-spec-before-drift";
+  assert.equal(prepareAwaiting(repo, eventId, base, head).status, 0);
+  assert.equal(sync(repo, provider, eventId, { STATUS_MIRROR_PROVIDER_FAIL: "1" }).status, 1);
+
+  writeFileSync(join(repo, "feature.txt"), "updated implementation\n");
+  commitAll(repo, "new review required");
+  const retried = sync(repo, provider, eventId);
+  assert.equal(retried.status, 1);
+  assert.match(retried.output.error, /integrations\/example does not point to the reviewed head/);
+  const record = lock(repo, "example", () =>
+    run(["inspect", repo, "example", "--event-id", eventId])).output.records[0];
+  assert.equal(record.status, "pending");
+  assert.equal(record.providerEvidence, null);
+  assert.equal(record.attempts, 2);
+});
+
 test("done projection binds a verified default-branch merge and approval", () => {
   const repo = newRepo("done");
   const base = git(repo, ["rev-parse", "HEAD"]);

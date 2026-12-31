@@ -93,7 +93,7 @@ function withStatus(content, status) {
   return lines.join(ticket.lineEnding);
 }
 
-function commitChangesOnlyTicketStatus(repo, commit, path, from, to) {
+export function commitChangesOnlyTicketStatus(repo, commit, path, from, to) {
   const parents = git(repo, ["rev-list", "--parents", "-n", "1", commit]).stdout.trim().split(/\s+/);
   if (parents.length !== 2) return false;
   const parent = parents[1];

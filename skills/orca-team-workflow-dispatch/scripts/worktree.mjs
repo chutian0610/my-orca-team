@@ -4,9 +4,9 @@ import { execFileSync } from "node:child_process";
 import { realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { localTicketBranches, ticketBranches, tokenPattern } from "./ticket-branch.mjs";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const tokenPattern = /^\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const protocolVersion = 5;
 
 function git(repo, args) {
@@ -71,10 +71,18 @@ function reconcile(args, { cleanup = false } = {}) {
     { name: "--repo", required: true },
     { name: "--slug", required: true },
     { name: "--ticket", required: true },
-    { name: "--worktree-id", required: true },
-    { name: "--worktree-path", required: true },
+    { name: "--worktree-id" },
+    { name: "--worktree-path" },
   ]);
-  const { "--repo": repository, "--slug": slug, "--ticket": ticket } = options;
+  const {
+    "--repo": repository, "--slug": slug, "--ticket": ticket,
+    "--worktree-id": worktreeId, "--worktree-path": worktreePath,
+  } = options;
+  if ((worktreeId === undefined) !== (worktreePath === undefined) ||
+      (worktreeId !== undefined && (!worktreeId.trim() || !worktreePath.trim())) ||
+      (cleanup && worktreeId === undefined)) {
+    throw new Error("provide --worktree-id and --worktree-path together; both are required for removal");
+  }
   if (!slugPattern.test(slug)) throw new Error("--slug must be a kebab-case slug");
   if (!tokenPattern.test(ticket)) throw new Error("--ticket must be an NN-ticket-token");
   const common = git(resolve(repository), ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
@@ -87,21 +95,45 @@ function reconcile(args, { cleanup = false } = {}) {
     throw new Error("worktree.mjs currently requires the local tracker");
   }
   const repo = realpathSync(resolve(repository));
-  const expectedBranch = `ticket/${ticket}-${slug}`;
+  const branches = ticketBranches(slug, ticket);
+  const localBranches = localTicketBranches(repo, branches);
   const all = listWorktrees(repo);
-  const matches = all.filter((worktree) => normalizeBranch(worktree.branch) === expectedBranch);
-  if (matches.length !== 1) {
-    throw new Error(`expected exactly one Orca worktree for ${expectedBranch}, found ${matches.length}`);
+  const matches = all.filter((worktree) => branches.includes(normalizeBranch(worktree.branch)));
+  const knownBranches = new Set([...localBranches, ...matches.map((worktree) => normalizeBranch(worktree.branch))]);
+  if (matches.length > 1 || knownBranches.size > 1) {
+    throw new Error(`expected exactly one Orca worktree and branch for ${ticket}; canonical and legacy candidates are ambiguous`);
+  }
+  const branch = knownBranches.values().next().value ?? branches[0];
+  const branchRef = `refs/heads/${branch}`;
+  if (matches.length === 0) {
+    if (worktreeId && all.some((entry) => entry.id === worktreeId ||
+        (typeof entry.path === "string" && resolve(entry.path) === resolve(worktreePath)))) {
+      throw new Error("recorded Orca worktree ID or path now belongs to another branch");
+    }
+    if (cleanup) {
+      return {
+        ok: true, action: "already-removed", slug, ticket, branch: branchRef,
+        branchDeleteOutcome: localBranches.length ? "preserved" : "deleted",
+        branchStillExists: localBranches.length > 0,
+      };
+    }
+    if (localBranches.length) throw new Error(`local branch ${branch} has no registered Orca worktree`);
+    if (worktreeId) throw new Error("recorded Orca worktree is missing");
+    return { ok: true, action: "available", slug, ticket, branch: branchRef };
   }
   const worktree = matches[0];
   if (worktree.hostId !== "local") throw new Error(`Orca worktree host must be local, got ${worktree.hostId}`);
   if (worktree.baseRef !== `refs/heads/integrations/${slug}`) {
     throw new Error(`Orca worktree base is ${worktree.baseRef}, expected integrations/${slug}`);
   }
-  if (worktree.id !== options["--worktree-id"]) {
+  if (typeof worktree.id !== "string" || !worktree.id.trim() ||
+      typeof worktree.path !== "string" || !worktree.path.trim()) {
+    throw new Error("Orca worktree must have an ID and path");
+  }
+  if (worktreeId !== undefined && worktree.id !== worktreeId) {
     throw new Error("Orca worktree ID differs from the handoff record");
   }
-  if (resolve(worktree.path) !== resolve(options["--worktree-path"])) {
+  if (worktreePath !== undefined && resolve(worktree.path) !== resolve(worktreePath)) {
     throw new Error("Orca worktree path differs from the handoff record");
   }
   if (!cleanup) {
@@ -110,7 +142,7 @@ function reconcile(args, { cleanup = false } = {}) {
       action: "reconciled",
       slug,
       ticket,
-      branch: `refs/heads/${expectedBranch}`,
+      branch: branchRef,
       worktree,
     };
   }
@@ -119,37 +151,30 @@ function reconcile(args, { cleanup = false } = {}) {
   if (result.removed !== true) {
     throw new Error(`Orca did not confirm worktree removal: ${JSON.stringify(result)}`);
   }
-  const remaining = listWorktrees(repo).filter((entry) => normalizeBranch(entry.branch) === expectedBranch);
+  const remaining = listWorktrees(repo).filter((entry) =>
+    entry.id === worktree.id || branches.includes(normalizeBranch(entry.branch)));
   if (remaining.length !== 0) throw new Error("Orca still lists the removed worktree");
-  let branchStillExists = "";
-  try {
-    branchStillExists = execFileSync("git", ["-C", repo, "rev-parse", "--verify", "--quiet", expectedBranch], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    branchStillExists = "";
-  }
+  const branchStillExists = localTicketBranches(repo, branches).length > 0;
   const branchDeleteOutcome = result.branchDeleteOutcome ?? "deleted";
-  if (branchStillExists !== "" && branchDeleteOutcome !== "preserved") {
-    throw new Error(`Orca left ticket branch ${expectedBranch} without a preserved outcome`);
+  if (branchStillExists && branchDeleteOutcome !== "preserved") {
+    throw new Error(`Orca left ticket branch ${branch} without a preserved outcome`);
   }
   return {
     ok: true,
     action: "removed",
     slug,
     ticket,
-    branch: `refs/heads/${expectedBranch}`,
+    branch: branchRef,
     removedWorktree: worktree,
     branchDeleteOutcome,
-    branchStillExists: branchStillExists !== "",
+    branchStillExists,
   };
 }
 
 function main([command, ...args]) {
   if (command === "reconcile") return reconcile(args);
   if (command === "remove") return reconcile(args, { cleanup: true });
-  throw new Error("usage: worktree.mjs reconcile|remove --repo REPO --slug SLUG --ticket TICKET --worktree-id ID --worktree-path PATH");
+  throw new Error("usage: worktree.mjs reconcile|remove --repo REPO --slug SLUG --ticket TICKET [--worktree-id ID --worktree-path PATH]");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

@@ -255,12 +255,15 @@ test("Orca worktree reconcile accepts one matching local worktree and validates 
   const worktree = {
     id: "wt-1",
     path: join(root, "wt-1"),
-    branch: "refs/heads/ticket/01-base-example",
+    branch: "refs/heads/ticket/01-example",
     baseRef: "refs/heads/integrations/example",
     hostId: "local",
   };
   fakeOrcaScript(command, worktree);
   const env = { ORCA_CLI_COMMAND: command };
+  const located = run(worktreeRunner, ["reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base"], env);
+  assert.equal(located.status, 0, located.output.error);
+  assert.equal(located.output.branch, worktree.branch);
   const reconciled = run(worktreeRunner, [
     "reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base",
     "--worktree-id", "wt-1", "--worktree-path", worktree.path,
@@ -282,7 +285,44 @@ test("Orca worktree reconcile accepts one matching local worktree and validates 
   assert.equal(removed.status, 0, removed.output.error);
   assert.equal(removed.output.action, "removed");
   assert.equal(removed.output.branchStillExists, false);
+  const retried = run(worktreeRunner, [
+    "remove", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--worktree-id", "wt-1", "--worktree-path", worktree.path,
+  ], env);
+  assert.equal(retried.status, 0, retried.output.error);
+  assert.equal(retried.output.action, "already-removed");
   rmSync(lock, { recursive: true, force: true });
+});
+
+test("worktree reconcile reuses a legacy branch and rejects ambiguous branch names", () => {
+  const repo = newRepo("legacy-worktree");
+  mkdirSync(join(repo, ".git", "orca-dispatch-example.lock"));
+  const command = join(root, "legacy-orca.cjs");
+  const worktree = {
+    id: "wt-legacy",
+    path: join(root, "wt-legacy"),
+    branch: "refs/heads/ticket/01-base-example",
+    baseRef: "refs/heads/integrations/example",
+    hostId: "local",
+  };
+  fakeOrcaScript(command, worktree);
+  const args = ["reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base"];
+  const env = { ORCA_CLI_COMMAND: command };
+  git(repo, ["branch", "ticket/01-base-example"]);
+  const legacy = run(worktreeRunner, args, env);
+  assert.equal(legacy.status, 0, legacy.output.error);
+  assert.equal(legacy.output.branch, worktree.branch);
+  git(repo, ["branch", "ticket/01-example"]);
+  const ambiguous = run(worktreeRunner, args, env);
+  assert.equal(ambiguous.status, 1);
+  assert.match(ambiguous.output.error, /ambiguous/);
+
+  git(repo, ["branch", "-D", "ticket/01-example", "ticket/01-base-example"]);
+  writeFileSync(`${command}.removed`, "");
+  const available = run(worktreeRunner, args, env);
+  assert.equal(available.status, 0, available.output.error);
+  assert.equal(available.output.action, "available");
+  assert.equal(available.output.branch, "refs/heads/ticket/01-example");
 });
 
 test("integration runner performs only the bound no-ff ticket merge", () => {
@@ -293,7 +333,7 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
     "--ticket", "01-base", "--from", "ready-for-agent", "--to", "in-progress",
   ]);
   assert.equal(claim.status, 0, JSON.stringify(claim.output));
-  git(repo, ["checkout", "-b", "ticket/01-base-example"]);
+  git(repo, ["checkout", "-b", "ticket/01-example"]);
   writeFileSync(join(repo, "code.txt"), "implemented\n");
   commitAll(repo, "feat(example): ticket 01");
   const head = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
@@ -312,16 +352,25 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
   rmSync(noLock, { recursive: true, force: true });
   mkdirSync(lock);
 
-  const merged = run(integrationRunner, [
-    "merge-ticket", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+  const mergeArgs = [
+    "--repo", repo, "--slug", "example", "--ticket", "01-base",
     "--base", integration, "--head", head,
-  ]);
+  ];
+  const ready = run(integrationRunner, ["inspect-ticket-merge", ...mergeArgs]);
+  assert.equal(ready.status, 0, ready.output.error);
+  assert.equal(ready.output.action, "ready");
+  assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), integration);
+  const merged = run(integrationRunner, ["merge-ticket", ...mergeArgs]);
   assert.equal(merged.status, 0, merged.output.error);
   const mergeCommit = merged.output.mergeCommit;
   const parents = git(repo, ["rev-list", "--parents", "-n", "1", mergeCommit]).stdout.trim().split(/\s+/);
   assert.equal(parents.length, 3);
   assert.equal(parents[1], integration);
   assert.equal(parents[2], head);
+  const retried = run(integrationRunner, ["merge-ticket", ...mergeArgs]);
+  assert.equal(retried.status, 0, retried.output.error);
+  assert.equal(retried.output.action, "already-merged");
+  assert.equal(retried.output.mergeCommit, mergeCommit);
 
   const detached = git(repo, ["checkout", "--detach", integration]);
   assert.equal(detached.status, 0);
@@ -333,14 +382,60 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
   assert.match(wrongCheckout.output.error, /integration branch checkout/);
   git(repo, ["checkout", "integrations/example"]);
 
+  assert.equal(git(repo, ["branch", "-d", "ticket/01-example"]).status, 0);
+  const cleaned = run(integrationRunner, ["inspect-ticket-merge", ...mergeArgs]);
+  assert.equal(cleaned.status, 0, cleaned.output.error);
+  assert.equal(cleaned.output.action, "already-merged");
+  assert.equal(cleaned.output.mergeCommit, mergeCommit);
+
   const done = ticketState(repo, [
     "--ticket", "01-base", "--from", "in-progress", "--to", "done",
     "--reviewed-head", head,
   ]);
   assert.equal(done.status, 0, done.output.error);
+  const booked = run(integrationRunner, ["inspect-ticket-merge", ...mergeArgs]);
+  assert.equal(booked.status, 0, booked.output.error);
+  assert.equal(booked.output.action, "already-done");
+  assert.equal(booked.output.statusCommit, done.output.commit);
   const next = run(ticketsRunner, ["select", "--repo", repo, "--slug", "example"]);
   assert.equal(next.output.action, "assign");
   assert.equal(next.output.selectedTicket, "02-dependent");
   assert.equal(next.output.readyTickets.includes("03-queued"), false);
+
+  git(repo, ["commit", "--allow-empty", "-m", "advance integration"]);
+  const drifted = run(integrationRunner, ["inspect-ticket-merge", ...mergeArgs]);
+  assert.equal(drifted.status, 1);
+  assert.match(drifted.output.error, /does not point at.*or a recognized result/);
   rmSync(lock, { recursive: true, force: true });
+});
+
+test("default merge binds the approved local base even when origin is behind", () => {
+  const repo = newRepo("default-merge");
+  mkdirSync(join(repo, ".git", "orca-dispatch-example.lock"));
+  const remoteTip = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+  git(repo, ["update-ref", "refs/remotes/origin/main", remoteTip]);
+  git(repo, ["checkout", "-b", "main"]);
+  writeFileSync(join(repo, "previous.txt"), "already delivered locally\n");
+  commitAll(repo, "previous delivery");
+  const localTip = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+  git(repo, ["checkout", "integrations/example"]);
+  assert.equal(git(repo, ["merge", "--ff-only", "main"]).status, 0);
+  writeFileSync(join(repo, "code.txt"), "next delivery\n");
+  commitAll(repo, "next delivery");
+  const head = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+  git(repo, ["checkout", "main"]);
+  const args = ["merge-default", "--repo", repo, "--slug", "example", "--head", head];
+
+  const remote = run(integrationRunner, [...args, "--default-ref", "refs/remotes/origin/main", "--base", remoteTip]);
+  assert.equal(remote.status, 1);
+  assert.match(remote.output.error, /local default branch/);
+  const stale = run(integrationRunner, [...args, "--default-ref", "refs/heads/main", "--base", remoteTip]);
+  assert.equal(stale.status, 1);
+  assert.match(stale.output.error, /does not point at the approved base/);
+  assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), localTip);
+
+  const merged = run(integrationRunner, [...args, "--default-ref", "refs/heads/main", "--base", localTip]);
+  assert.equal(merged.status, 0, merged.output.error);
+  assert.equal(git(repo, ["show", "-s", "--format=%P", merged.output.mergeCommit]).stdout.trim(), `${localTip} ${head}`);
+  assert.equal(git(repo, ["rev-parse", "refs/remotes/origin/main"]).stdout.trim(), remoteTip);
 });

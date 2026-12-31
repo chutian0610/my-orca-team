@@ -234,9 +234,8 @@ invariant(
   worktreeRunner.includes('setup?.issueTracker !== "local"') &&
     worktreeRunner.includes('gate?.status !== "complete"') &&
     worktreeRunner.includes('gate?.handoffProtocolVersion !== protocolVersion') &&
-    worktreeRunner.includes('tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
-    worktreeRunner.includes('{ name: "--worktree-id", required: true }') &&
-    worktreeRunner.includes('{ name: "--worktree-path", required: true }') &&
+    worktreeRunner.includes('ticketBranches(slug, ticket)') &&
+    worktreeRunner.includes('cleanup && worktreeId === undefined') &&
     worktreeRunner.includes('worktree.baseRef !== `refs/heads/integrations/${slug}`') &&
     worktreeRunner.includes('branchDeleteOutcome !== "preserved"') &&
     worktreeRunner.includes("expected exactly one Orca worktree") &&
@@ -249,23 +248,24 @@ invariant(
 invariant(
   dispatchSkill.includes("## Ticket integration merge") &&
     dispatchSkill.includes("scripts/integration.mjs") &&
-    dispatchSkill.includes("never pushes, resolves conflicts, or merges the default branch"),
+    dispatchSkill.includes("The read-only inspection reports `ready`, `already-merged`, or `already-done`") &&
+    dispatchSkill.includes("## Owner-approved default merge"),
   "dispatch-integration-merge-runtime",
   "dispatch skill must define the ticket integration merge boundary",
 );
 invariant(
-  integrationRunner.includes("hold the repository and slug dispatch lock before merging a ticket") &&
+  integrationRunner.includes("hold the repository and slug dispatch lock before inspecting or merging") &&
     integrationRunner.includes('throw new Error("setup gate is not a complete local tracker gate")') &&
     integrationRunner.includes('throw new Error("integration worktree is not clean")') &&
     integrationRunner.includes("is not in-progress at the integration base") &&
-    integrationRunner.includes('tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
-    integrationRunner.includes('const ticketRef = `ticket/${ticket}-${slug}`') &&
+    integrationRunner.includes('localTicketBranches(repo, ticketBranches(slug, ticket))') &&
     integrationRunner.includes('git(repo, ["symbolic-ref", "--quiet", "HEAD"], { allowedCodes: [0, 1] }).stdout') &&
     integrationRunner.includes('git(repo, ["merge", "--no-ff", "-m", message, head])') &&
-    integrationRunner.includes("merge commit does not have the expected integration and ticket parents") &&
+    integrationRunner.includes("parents.length === 2 && parents[0] === base && parents[1] === head") &&
+    integrationRunner.includes('commitAt(repo, defaultRef) !== base') &&
     !integrationRunner.includes('"push"'),
   "integration-script-boundary",
-  "integration runner must bind evidence and perform only the ticket no-ff merge",
+  "integration runner must bind refs and verify both parents for ticket and default branch merges",
 );
 invariant(
   statusMirrorRunner.includes('const statuses = ["prepared", "pending", "synced"]') &&
@@ -276,6 +276,7 @@ invariant(
     statusMirrorRunner.includes("done projection merge commit is not the tip of the bound default branch") &&
     statusMirrorRunner.includes("done projection requires the bound default branch checkout") &&
     statusMirrorRunner.includes('verifyBinding(repo, slug, record, source, "sync");') &&
+    statusMirrorRunner.includes('phase === "prepare" || record.projection === "awaiting-owner-review"') &&
     statusMirrorRunner.includes("done projection merge commit is no longer contained in the bound default branch") &&
     statusMirrorRunner.includes("mirror projection is superseded by a newer local projection") &&
     statusMirrorRunner.includes('"done projection is terminal for the local source"') &&
@@ -766,17 +767,25 @@ invariant(
   "local-transition-blocked-to-progress",
   "local dispatch must reopen a blocked ticket only through the owner-approved runner transition",
 );
-invariant(dispatch.includes("orca worktree list --repo 'path:<仓库绝对路径>' --json"), "worktree-idempotent-lookup", "dispatch must resolve managed worktrees");
+invariant(
+  dispatch.includes("以完整票 token 运行 `/orca-team-workflow-dispatch` 的 `worktree.mjs reconcile`") &&
+    worktreeRunner.includes('orca(["worktree", "list", "--repo", `path:${repo}`, "--json"])'),
+  "worktree-idempotent-lookup", "dispatch must resolve managed worktrees through the reconciliation runner",
+);
 invariant(dispatch.includes("orca worktree create"), "worktree-managed-create", "dispatch must create Orca-managed worktrees");
 invariant(dispatch.includes("--parent-worktree 'path:<仓库绝对路径>'"), "worktree-explicit-parent", "dispatch must set the target repo parent");
 invariant(dispatch.includes("--branch 'ticket/<ticket-key>-<slug>'"), "worktree-ticket-branch", "dispatch must request the canonical ticket branch");
 invariant(dispatch.includes("--base-branch 'integrations/<slug>'"), "worktree-integration-base", "dispatch must use the integration branch as base");
 invariant(dispatch.includes("--setup skip"), "worktree-no-hook-side-effects", "dispatch must skip repository hooks during worktree creation");
 invariant(dispatch.includes("不得传 `--agent`"), "worktree-no-agent-launch", "worktree creation must not launch an agent");
-invariant(dispatch.includes("hostId` 是 `local`"), "worktree-local-host", "managed worktrees must be validated as local");
+invariant(dispatch.includes("result.worktree.hostId == local"), "worktree-local-host", "managed worktrees must be validated as local");
 invariant(dispatch.includes("`payload.worktree.id` 取 `result.worktree.id`"), "worktree-id-handoff", "dispatch must hand off the Orca worktree ID");
 invariant(dispatch.includes("`payload.worktree.path` 取 `result.worktree.path`"), "worktree-path-handoff", "dispatch must hand off the managed worktree path");
-invariant(dispatch.includes("orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json"), "worktree-managed-cleanup", "dispatch must clean up managed worktrees");
+invariant(
+  dispatch.includes("node <dispatch-skill>/scripts/worktree.mjs remove") &&
+    worktreeRunner.includes('orca(["worktree", "rm", "--worktree", `id:${worktree.id}`, "--delete-branch", "--json"])'),
+  "worktree-managed-cleanup", "dispatch must clean up managed worktrees through the reconciliation runner",
+);
 
 const ticketSkill = skills.get("tickets");
 const qa = souls.get("qa");
@@ -1264,7 +1273,7 @@ invariant(
   contract.includes("dispatch 可做单向状态投影") &&
     contract.includes("`awaiting-owner-review`") &&
     contract.includes("`done`") &&
-    contract.includes("投影保持 `pending`，可用同一事件重试") &&
+    contract.includes("失败保持 `pending`，证据仍有效时沿用同一事件重试") &&
     contract.includes("合并未成功前不得投影 `done`"),
   "contract-status-mirror-boundary",
   "maintainer contract defines one-way bounded status projection",

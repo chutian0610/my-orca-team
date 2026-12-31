@@ -110,9 +110,9 @@ QA 的 finding 必须分类为 `blocking`、`decision-required` 或 `non-blockin
 
 owner review 是终审后的人工验收关，不是可省略的通知。owner 拒绝必须分类为：既有范围缺陷、新需求/范围扩大、流程问题、默认分支漂移/集成冲突；含糊拒绝时当前角色必须先请 owner 分类。
 
-合并权在批准后归 dispatch。owner 批准后，dispatch 先按「合并默认分支」决策表核对 refs 等于终审提交对、工作树干净，在默认分支执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
+合并权在批准后归 dispatch。终审 Base 固定为实际合并目标的本地默认分支 tip。有 origin 时先 fetch，并确认远端默认分支 tip 已包含在本地目标中。owner 批准后，dispatch 在 integration 上复核终审提交对，再检出本地默认分支，通过 `integration.mjs merge-default` 执行 `git merge --no-ff <Head SHA>`。runner 重验 refs 和干净工作树；合并提交的第一父为已审 Base，第二父为已审 Head。记录 merge commit 后才输出 `READY_TO_MERGE`。未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
 
-本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向状态投影。final-spec 通过并过决策门后投影 `awaiting-owner-review`，默认分支合并成功并核对 merge commit 第一、第二父提交后投影 `done`。`status-mirror.mjs` 将账本绑定到当前 feature 的 integration tip、唯一已提交 intake、外部指针、event ID、review/approval reference 和默认分支 ref。每次 `sync`（含重试）前都重新核对提交证据。外部失败或 merge commit 从默认分支漂移时，投影保持 `pending`，可用同一事件重试。合并未成功前不得投影 `done`。
+本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向状态投影。final-spec 通过并过决策门后投影 `awaiting-owner-review`。合并未成功前不得投影 `done`。`status-mirror.mjs` 将账本绑定到 feature、唯一已提交 intake、外部指针、event ID 和 review/approval reference。每次外部调用前，`awaiting-owner-review` 重验 integration tip 仍等于已审 Head，`done` 重验 merge commit 的两父和它是否仍包含于绑定的本地默认分支。失败保持 `pending`，证据仍有效时沿用同一事件重试。
 
 - 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`。状态提交绑定 owner 批准引用，且同一 feature 只能有一张活动票。`qa` 核对重开提交与批准，计数低于 `3` 时递增；计数为 `3` 时，owner 可明确授权额外一轮，计数保持 `3`。dev 同步重开提交后修复并重新提测，失败时再次熔断；通过后重新做 final-spec review。
 - 新需求/范围扩大：不改旧 intake/spec/ticket 验收标准；由 `guide` 建独立 intake/spec/tickets。若必须阻塞当前交付，dispatch 把当前 Orca item 置为 `waiting`，note 显式记录 `blocked by` 新 intake/spec，并在新本地 intake 记录 `Blocks: <old-slug>`。
@@ -137,10 +137,10 @@ owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘
 - 调研报告：`.orca/<slug>/research/YYYY-MM-DD-<topic>.md`
 - 原型：`.orca/<slug>/prototype/`
 - Integration 分支：`integrations/<slug>`
-- Ticket 分支：`ticket/<NN>-<slug>`。
+- Ticket 分支：新建用 `ticket/<NN>-<slug>`；唯一匹配的在途旧式分支 `ticket/<完整票 token>-<slug>` 可沿用。
 - 票图的 `Blocked by` 只接受 `None` 或逗号分隔票 token；frontier 由 dispatch skill 的 `tickets` 脚本在 HEAD 上计算并回写结构化结果。
 - Ticket worktree：Orca-managed worktree；权威路径和 ID 以 `orca worktree create --json` 返回为准。
-- 活动票合入前由 dispatch skill 的 worktree runner 对账；合入后由其 remove runner 调用 Orca 清理。出站 handoff 的投递状态由 delivery ledger 记账。确认未送达后可用原事件、正文和路由开启下一次尝试，结果未知时先回读 Orca 记录。票分支通过 integration runner 做 `--no-ff` 合入。
+- 活动票通过 worktree runner 对账和清理，通过 integration runner 做 `--no-ff` 合入。合入前在 item 保存已接受的 QA 事件和后续动作，重试按原提交对识别已完成的 merge 与状态提交，再补未完成步骤。出站 handoff 的投递状态由 delivery ledger 记账。确认未送达后可用原事件、正文和路由开启下一次尝试，结果未知时先回读 Orca 记录。
 - Ticket 状态：`ready-for-agent`、`in-progress`、`done`、`blocked`；只有 `dispatch` 可改。该字段变更由 dispatch 的受限 `ticket-state` 脚本在 HEAD 上校验完整 local setup gate 后单行提交到 `integrations/<slug>`，`done` 必须绑定 QA 已审 Head，`blocked -> in-progress` 必须绑定 owner 批准引用；脚本不得夹带其他内容，也不 push。
 - 返修计数：票内 `Rework attempts`。只有 `qa` 在审查失败后递增，熔断阈值为 `3`。
 - 调研退回计数：`.orca/<slug>/returns.md` 仅在发生退回时存在，持久保存 `Return attempts` 和每次退回理由；只有 `architect` 可追加，第 `2` 次退回后必须交 owner 裁决。未发生退回时 handoff 写 `无（未发生退回）`，不声明不存在的路径。

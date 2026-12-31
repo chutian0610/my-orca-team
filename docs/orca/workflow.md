@@ -60,7 +60,7 @@ spec 必须包含 `## External wiring ownership`，为每个外部触发点（cr
 
 ## 5. 实现与审查循环
 
-`dispatch` 根据票图选择 frontier 票，建立或确认 `integrations/<slug>`；票分支是 `ticket/<NN>-<slug>`。
+`dispatch` 根据票图选择 frontier 票，建立或确认 `integrations/<slug>`。新票分支用 `ticket/<NN>-<slug>`，已登记的唯一旧式分支和 worktree 可以沿用。
 
 选择第一张 frontier 票前，dispatch 执行三个门禁：setup 合同入库门、implementation workbench 入库门和外部接线归属门。前两个由 `/orca-team-workflow-gate` 执行；任一门失败都不创建工单、不占用票、不建 worktree；票图或新范围修复必须回到 `guide -> architect`。
 
@@ -97,11 +97,11 @@ architect 写设计产物前在仓库和 slug 的共用锁下核对请求、工�
 
 ## 6. Spec 终审与复盘
 
-票图全部 `done` 后，`dispatch` 发送 `final-spec.requested` 进入终审。`qa` 用 `/orca-team-review` 的 `final-spec` 模式，记录 default 与 integration 的完整 Base SHA、Head SHA，在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
+票图全部 `done` 后，`dispatch` 发送 `final-spec.requested` 进入终审。以本地默认分支 tip 为 Base，以 integration tip 为 Head。有 origin 时先 fetch，并核对远端默认分支 tip 已包含在本地默认分支中。`qa` 用 `/orca-team-review` 的 `final-spec` 模式在干净工作树上审查这对提交，对照完整 spec 检查全部验收标准和跨票契约、状态流转、持久化、交互与累积回归。
 
 `qa` 把终审报告写到 `<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传绝对路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
-终审通过后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收；projection pending 不改变本地状态，但必须向 owner 可见。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两者都先按合并决策表把 `integrations/<slug>` 以 `git merge --no-ff <Head SHA>` 合入默认分支并记录 merge commit，核对第二父后投影 `done`，再输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败或出现复杂冲突时保持 item open 并交 owner；dispatch 不 push、不改写历史。
+终审通过后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。投影时重验 integration tip，pending 向 owner 报告。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两种批准均由 `integration.mjs merge-default` 复核本地默认分支和 integration refs，按批准的提交对合并，记录两父正确的 merge commit 后投影 `done` 并输出 `READY_TO_MERGE`。前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败时保持 item open 并交 owner。
 
 `retro` 只复盘协作流程，不评审代码或架构。它写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md`，最多提出 3 条有证据的流程候选；候选只提案，不自动建 issue。owner 批准哪条后，由 `guide` 在 local tracker 逐条创建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，dispatch 才关闭 item。
 
@@ -118,7 +118,7 @@ owner 拒绝时必须先分类：
 
 ## 7. 合入
 
-单票通过后，`dispatch` 管理票分支向 `integrations/<slug>` 的合入，并处理跨票冲突和 frontier 更新；`guide`、`dev` 和 `qa` 不得合入。`main` 的合入只在 owner 批准后由 `dispatch` 执行：合并前核对 refs 等于终审提交对且工作树干净，合并后核对 merge commit 的第二父提交等于已审 Head SHA 并记录；有 GitHub external pointer 时才允许投影 `done`。
+单票通过后，`dispatch` 先把 QA 回报中的提交对、worktree 和待裁决问题记入 item，再合入 `integrations/<slug>`、清理 worktree 并提交票状态。中断后按原提交对识别已合入或已记账的票，补未完成的步骤。若 QA 有待裁决问题，进入决策门后才结清合入意图。默认分支合并由 `dispatch` 在 owner 批准后用 `integration.mjs merge-default` 执行，核对合并提交的第一父是 Base、第二父是 Head。
 
 集成完成后，`dispatch -> owner` 汇报结果、剩余票、阻塞项和需要 owner 关注的风险。
 

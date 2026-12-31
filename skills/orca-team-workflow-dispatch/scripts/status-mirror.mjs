@@ -144,7 +144,7 @@ function verifyBinding(repo, slug, record, source, phase = "prepare") {
     need(pointers.length === 1 && pointers[0].trimEnd() === `External Source: ${source.source}`,
       `${intake} at ${commit} does not contain the bound External Source: ${source.source}`);
   }
-  if (phase === "prepare" || record.intake === undefined) {
+  if (phase === "prepare" || record.projection === "awaiting-owner-review" || record.intake === undefined) {
     const integrationRef = `refs/heads/integrations/${slug}`;
     const tip = gitStatus(repo, ["rev-parse", "--verify", "--quiet", `${integrationRef}^{commit}`]);
     need(tip.ok && tip.stdout === record.headSha, `${integrationRef} does not point to the reviewed head`);

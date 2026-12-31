@@ -79,19 +79,37 @@ node <dispatch-skill>/scripts/worktree.mjs remove \
   --worktree-id <id> --worktree-path <path>
 ```
 
-Both commands require the dispatch lock, a complete protocol-5 local setup gate, an `NN-token` ticket, and exactly one local-host worktree for `ticket/<NN-token>-<slug>` bound to the handoff ID/path and `integrations/<slug>` base. `reconcile` returns the JSON record and does not create worktrees. `remove` calls `orca worktree rm --delete-branch`, requires `removed: true`, verifies the Orca listing, and accepts an existing branch only when Orca reports `branchDeleteOutcome: preserved`.
+Both commands require the dispatch lock, a complete protocol-5 local setup gate, and the full `NN-token` filename token. The branch for new work is `ticket/<NN>-<slug>`. Reuse a sole existing legacy `ticket/<NN-token>-<slug>` branch and its worktree. Report ambiguous branches or worktree matches to the owner. `reconcile` returns the JSON record and does not create worktrees. Before creation omit both ID and path; `available` returns the canonical branch when neither branch nor worktree exists. With a recorded ID and path, both must match the sole local worktree on the expected integration base.
+
+Run `remove` with the recorded ID and path after verifying the ticket merge. It calls `orca worktree rm --delete-branch`, requires `removed: true`, and verifies the Orca listing and Git branch. On retry, `already-removed` means the worktree is absent from the authoritative listing. A surviving branch is reported as `preserved`; do not delete it separately.
 
 ## Ticket integration merge
 
-After QA review and the fixed-point gate pass, use [scripts/integration.mjs](scripts/integration.mjs) under the same dispatch lock to merge one ticket branch into `integrations/<slug>`:
+Persist the accepted QA event, worktree, decisions and reviewed pair on the item before attempting the merge. Use [scripts/integration.mjs](scripts/integration.mjs) from the integration checkout under the same dispatch lock:
 
 ```bash
+node <dispatch-skill>/scripts/integration.mjs inspect-ticket-merge \
+  --repo <repository> --slug <slug> --ticket <ticket-file-token> \
+  --base <integration-head-sha> --head <reviewed-ticket-head-sha>
+
 node <dispatch-skill>/scripts/integration.mjs merge-ticket \
   --repo <repository> --slug <slug> --ticket <ticket-file-token> \
   --base <integration-head-sha> --head <reviewed-ticket-head-sha>
 ```
 
-The runner binds both refs and HEAD, requires a clean checkout and in-progress ticket, checks ancestry and a non-empty reviewed diff, then executes only `git merge --no-ff` and verifies the second parent. It never pushes, resolves conflicts, or merges the default branch.
+The read-only inspection reports `ready`, `already-merged`, or `already-done`. For `ready`, reconcile the worktree and run `fixed-point` on the ticket checkout with the actual ticket ref before calling `merge-ticket`. The merge runner verifies both refs, the integration checkout, a clean worktree and the reviewed diff, then executes `git merge --no-ff`. A retry recognizes the original merge by both parents and its tree, even after the ticket ref was removed. `already-done` also verifies the exact one-line status commit. Continue unfinished cleanup, status bookkeeping or decision handling from the original item intent before entering the frontier.
+
+## Owner-approved default merge
+
+During final-spec review use the local default branch ref and its tip as the reviewed base. Fetch origin when configured, and verify its default tip is contained in the local default branch before requesting review or consuming approval. If it is missing from local history, ask the owner to synchronize the local default branch. On approval, rebind the reviewed local and integration refs using `fixed-point` from the integration checkout. Then check out the approved local default branch and run under the slug lock:
+
+```bash
+node <dispatch-skill>/scripts/integration.mjs merge-default \
+  --repo <repository> --slug <slug> --default-ref refs/heads/<default-branch> \
+  --base <approved-base-sha> --head <approved-head-sha>
+```
+
+The runner serializes default merges across slugs, verifies the checkout and both refs again, and verifies that the first and second merge parents match the approved pair. Its shared lock is `<git-common-dir>/orca-dispatch-default-merge.lock`; reconcile any interrupted merge and verify the holder has exited before clearing a stale lock. Record the returned merge commit before `READY_TO_MERGE`. The runner performs local merges only and does not push or resolve conflicts.
 
 ## External status mirror
 
@@ -126,7 +144,7 @@ node <dispatch-skill>/scripts/status-mirror.mjs sync <repository> <slug> \
   --provider-command <owner-configured-provider>
 ```
 
-The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. Before every `sync` attempt, including a retry, the runner re-verifies the binding: the intake pointer at the bound commit, the reviewed pair, the merge parents, and that the bound merge commit is still contained in the default branch. A failed re-verification or provider failure leaves the projection `pending`, changes no local ticket/intake authority, and is retried with the same event ID. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
+The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. Before every provider call, the runner re-verifies the intake pointer and reviewed pair. For `awaiting-owner-review`, the integration tip must still equal the reviewed Head. For `done`, check both merge parents and that the merge commit is still contained in the default branch. A failed re-verification or provider failure leaves the projection `pending`. Retry provider failures with the same event ID while the local evidence still holds; after integration drift, use the next accepted final review. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
 
 ## Workflow context
 

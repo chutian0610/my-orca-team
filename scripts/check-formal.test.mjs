@@ -100,7 +100,7 @@ const cases = [
   [gateRunner, 'throw new Error(`--tickets-dir must be ${issuesDirectory}; got ${ticketsDirectory}`);', "", "workflow-gate-workbench-slug-binding"],
   [gateRunner, 'gate.value?.workflowConfig !== ".orca/docs/orca-workflow.json"', "false", "workflow-gate-workbench-slug-binding"],
   [worktreeRunner, "expected exactly one Orca worktree", "expected any Orca worktrees", "worktree-script-boundary"],
-  [worktreeRunner, '{ name: "--worktree-path", required: true }', '{ name: "--worktree-path" }', "worktree-script-boundary"],
+  [worktreeRunner, 'cleanup && worktreeId === undefined', 'false', "worktree-script-boundary"],
   [integrationRunner, 'git(repo, ["merge", "--no-ff", "-m", message, head])', 'git(repo, ["merge", "--ff-only", "-m", message, head])', "integration-script-boundary"],
   [integrationRunner, 'git(repo, ["symbolic-ref", "--quiet", "HEAD"], { allowedCodes: [0, 1] }).stdout', '""', "integration-script-boundary"],
   [dispatch, "从 `ready-for-agent` 提交为 `in-progress`", "手动改为 in-progress", "transition-ready-to-progress"],

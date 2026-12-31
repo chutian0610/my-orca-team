@@ -19,11 +19,12 @@
 | 各角色重复推断 Git 前置条件 | workflow-gate 统一只读校验 setup contract、implementation workbench、review fixed point 和 merge refs；负责角色解释结果并执行唯一授权动作 | `skills/orca-team-workflow-gate/`、`bots/guide/SOUL.md`、`bots/architect/SOUL.md`、`bots/dispatch/SOUL.md`、`bots/qa/SOUL.md` |
 | local 票状态变更留在工作树，由 owner 手动收尾 | `dispatch` 用 `ticket-state` 单行提交 `Status`。进入 `in-progress` 前检查其他活动票。`done` 绑定已审票头，重开及重试绑定原批准引用。计数为 `3` 时，QA 核验显式批准后可放行额外一轮，并保留计数 | `skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs`、`bots/dispatch/SOUL.md`、`bots/qa/SOUL.md` |
 | local frontier、投递恢复、worktree 状态和票分支合入由角色自由推断 | dispatch skill 用 `tickets`、`delivery-state`、`worktree` 和 `integration` 脚本分别计算、记账、对账和合入；脚本返回结构化结果，SOUL 只消费并记录 | `skills/orca-team-workflow-dispatch/scripts/`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dispatch/SOUL.md` |
+| 派票、对账和重试各自推断票分支及合入进度 | 新分支统一为 `ticket/<NN>-<slug>`，复用唯一匹配的旧式 worktree。合入前持久记录 QA 意图，重试核对原提交对和单行状态提交，从已完成动作之后恢复 | `skills/orca-team-workflow-dispatch/scripts/`、`bots/dispatch/SOUL.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只发布本地 Markdown 票 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
 | `implement` 以既有 spec 和 ticket 为输入 | 规格冲突或缺失的验收决定走 `dev -> dispatch -> architect -> dispatch -> dev`。写入绑定工作流修订和 integration 基线，并与撤销共用派发锁。取消意图在争锁前持久化。恢复保留原 worktree 改动和 QA 计数，范围变化交回 guide | `skills/orca-team-implement/SKILL.md`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dev/SOUL.md`、`bots/dispatch/SOUL.md`、`bots/architect/SOUL.md`、`bots/guide/SOUL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |
-| 外部 issue 可作为状态权威或自由写入面 | `status-mirror.mjs` 将状态投影绑定到当前 feature 的 integration tip、已提交 intake 和外部指针。`done` 同时核对默认分支 merge，`sync` 重验本地绑定，失败保持 `pending` 可重试 | `skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dispatch/SOUL.md` |
+| 外部 issue 可作为状态权威或自由写入面 | `status-mirror.mjs` 将状态投影绑定到已提交 intake 和外部指针。每次外部调用时，`awaiting-owner-review` 重验 integration tip，`done` 重验本地默认分支上的已批准 merge。失败保持 `pending` | `skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dispatch/SOUL.md` |
 | 读取外部 issue 与写入本地 intake 共用正文校验 | `inspect` 原样返回会话内正文，`adopt` 对写入的规范化字段继续校验 Markdown 结构 | `skills/orca-team-triage/scripts/external-intake.mjs`、`skills/orca-team-triage/SKILL.md` |
 | 终审报告写在 integration 工作树 | QA 用 `final-report-path` 将每轮报告写入 Git 共享目录，dispatch 核对轮次与绝对路径，合并前继续核验整个工作树 | `skills/orca-team-workflow-gate/`、`bots/qa/SOUL.md`、`bots/dispatch/SOUL.md` |
 | 投递账本确认未送达后终止 | 核实未送达后，沿用原事件、正文和路由开启下次尝试。下一次核对使用该次尝试的证据，已送达记录为终态 | `skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs`、`bots/dispatch/SOUL.md` |
@@ -33,6 +34,6 @@
 | 长验证可放后台后结束回合，等待通知续跑 | review/handoff 必需的验证命令必须前台完成或在同一会话轮询到退出并记录结果；不得带未完成后台任务结束回合 | `skills/orca-team-review/SKILL.md`、`skills/orca-team-setup/orca-team.md`、`bots/qa/SOUL.md` |
 | 机器验收可直接宣布完成 | 单票与终审只审查固定 SHA 对上的已提交内容，批准前校验完整提交对。final-spec 后必须进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`；owner 批准后才有 `READY_TO_MERGE`，拒绝按四类路由 | `bots/dispatch/SOUL.md`、`bots/qa/SOUL.md`、`skills/orca-team-setup/orca-team.md` |
 | review finding 只有通过/失败观察 | QA finding 分为 `blocking`、`decision-required`、`non-blocking`；`decision-required` 必须进入 dispatch 持久决策门，owner 未绑定答复前阻塞受影响派发和 Owner Review | `bots/qa/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-review/SKILL.md`、`scripts/formal/dispatch.mjs` |
-| owner 批准后由调度器合并默认分支 | 合并权在批准后归 dispatch：批准后先按合并决策表执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准不合并，不 push、不改写历史。答复以选项标签为规范词，裸批准映射到推荐项并先复述映射 | `bots/dispatch/SOUL.md`、`scripts/check-formal.mjs` |
+| owner 批准后由调度器合并默认分支 | 终审和批准绑定本地默认分支 tip。dispatch 在批准后用 `integration.mjs merge-default` 核对 refs、执行 `git merge --no-ff <Head SHA>` 并验证两个父提交，记录 merge 后再输出 `READY_TO_MERGE`。答复以选项标签为规范词，裸批准映射到推荐项并先复述映射 | `bots/dispatch/SOUL.md`、`skills/orca-team-workflow-dispatch/scripts/integration.mjs` |
 
 维护时不要复制其他技能仓库的目录结构覆盖这里的扁平命名，也不要把本仓库 `docs/orca/` 当作 skill 运行时依赖。

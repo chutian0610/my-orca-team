@@ -32,8 +32,10 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 4. 同一仓库和 slug 的启动、返修、合入与派发串行处理。
    - 在 `git rev-parse --path-format=absolute --git-common-dir` 返回的共享目录下，用原子 mkdir 创建 `orca-dispatch-<slug>.lock`（slug 仅含小写字母、数字和连字符）。持锁覆盖读取状态、创建、投递和保存回执，完成后释放。普通启动遇到已有锁就停止本次处理；规格修订的取消先按该节保存，再有界等待锁。异常遗留先核实持有者已退出，再恢复。
    - 持锁后用 `orca bot item list --bot dispatch --all --json` 查全分页，以仓库绝对路径和 slug 匹配。旧单缺少路径时核对历史派发、票和分支；无法唯一归属就停止。所有状态变更按同一把锁处理，等待 QA 或 owner 期间释放锁。
+   - 已关闭的 item 直接结束。
    - 有未完成的规格修订或取消意图时，先按「实现中的规格修订」恢复记录、核对投递或处理绑定的 owner 决定。持锁从当前请求读取 `pending-cancel`，即使工单尚未记入取消意图也要优先核验该记录。此时不得进入普通派发。
-   - 已关闭的 item 直接结束。处于 waiting、needs-you 或终审阶段的 item 恢复原阶段后结束本次启动处理。其余进入下一步，若 integration 分支不存在，从默认分支创建。
+   - 有未完成的单票合入意图时，先按 B 恢复同一条 QA 回报、合入、清理、状态记账和决策门，再判断能否进入 frontier。
+   - 处于 waiting、needs-you 或终审阶段的 item 恢复原阶段后结束本次启动处理。其余进入下一步，若 integration 分支不存在，从默认分支创建。
 5. 已有工单时复用 item ID，跳过创建。仅在查无匹配且确认没有旧派发记录时**创建本 feature 的唯一工单**（你是团队里唯一允许建 item 的角色）。在 item 中保存共同的 `correlationId`、tracker intake 引用、来源房间、阶段和工作流修订，后续派发从这份记录恢复上下文。
 
    ```bash
@@ -84,20 +86,26 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 ### B. 收到 qa 的「ticket.review-passed」
 
-持仓库/slug 锁读取原 item 的当前阶段。取消中或已取消时停止。规格修订待回传，或恢复尚未确认送达时，先按修订记录核对；确认当前活动轮次已恢复后才处理新提测的 QA 结果。以本轮提测引用识别和忽略之前轮次的迟到消息。
+持仓库/slug 锁读取原 item 的当前阶段。取消中或已关闭时停止。规格修订待回传，或恢复尚未确认送达时，先按修订记录核对；确认当前活动轮次已恢复后才处理新提测的 QA 结果。以本轮提测引用识别和忽略之前轮次的迟到消息。
 
-1. 比对 QA 回报的完整 Base SHA、Head SHA 与当前 integration、票分支 tip；任一漂移即退回重新提测。任一票如需重新提测，由 dev 核对新基线后再发 dev -> qa。确认当前检出 integration、工作树干净，用已审 Head SHA 作 merge 参数。先用 `worktree.mjs reconcile` 复核当前票 worktree，再用 `/orca-team-workflow-dispatch` 的 `integration.mjs merge-ticket` 把该票分支合入 `integrations/<slug>`，记录返回 merge commit。冲突尽量机械解决；复杂冲突停下来向 owner 上报。
-   在任何合并动作前，运行 `/orca-team-workflow-gate` 的 `fixed-point`，并用 integration 和票分支 ref 绑定 Base/Head；失败时按漂移或脏工作树处理。
+1. 持锁在原 item 保存已接受的 QA 事件 ID、提测引用、票、worktree ID/path、完整 Base/Head SHA 和 `decisions`，作为合入意图。检出 integration，先用 `integration.mjs inspect-ticket-merge` 读回进度。
+   - `ready`：用 `worktree.mjs reconcile` 核对原 worktree 和实际票分支。在已审 Head 的票 worktree 运行 `/orca-team-workflow-gate` 的 `fixed-point`，绑定 integration 和实际票分支 ref。通过后在干净的 integration 工作树用 `integration.mjs merge-ticket`，用已审 Head SHA 作 merge 参数。
+   - `already-merged`：沿用核验过的 merge commit，从第 2 步继续，即使票分支已清理也可恢复。
+   - `already-done`：沿用核验过的 merge commit 和状态提交，从第 4 步恢复。
+   - 无法匹配上述进度时按 refs 漂移、冲突或脏工作树处理。需要重新提测时由 dev 核对新基线后再发 dev -> qa。
+   记录本轮 merge commit。重复 handoff 只恢复原意图。
 2. 合入成功后清理该 Orca-managed worktree；用 `worktree.mjs remove`：
 
    ```bash
-   orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json
+   node <dispatch-skill>/scripts/worktree.mjs remove \
+     --repo <仓库路径> --slug <slug> --ticket <完整票 token> \
+     --worktree-id <Orca Worktree ID> --worktree-path <Worktree路径>
    ```
 
-   校验 `removed` 为 `true`。`branchDeleteOutcome` 为 `preserved` 时继续推进，但必须向 owner 报告分支未删；命令失败则停止并交 owner 裁决。
+   接受 `removed` 或 `already-removed`。后者表示 Orca 列表已无原票工作区。先记录清理结果再提交票状态。`branchDeleteOutcome` 为 `preserved` 时继续推进，但必须向 owner 报告分支未删；命令失败则停止并交 owner 裁决。
 3. 合入与清理成功后，用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 执行 `in-progress -> done`，传 `--reviewed-head <Head SHA>` 绑定刚核验的已审票头；校验返回 `ok: true` 并把 status commit SHA 记入 item。
-4. 在 Orca item comment 一条合入记录。
-5. 读取 QA handoff 的 `decisions`（Owner 决策需求） 并执行「决策门」；未解除前不得继续本节第 6 步。
+4. 在 Orca item 按本轮 QA 事件 ID 记录合入和状态提交。重试时复用已有记录。
+5. 从合入意图中回读 QA 的 `decisions`（Owner 决策需求）。执行「决策门」并持久记录待裁决状态后才可结清合入意图；无待裁决时记录票已完成后结清。决策门未解除前不得继续本节第 6 步。
 6. 决策门放行后，按 A 第 6 步重读活动票并重算 frontier：
    - 还有就绪票 → 执行「派发一张票」。
    - 图已空（全部 done）→ 先执行「Spec 终审」，再执行「Owner Review」。
@@ -187,8 +195,8 @@ orca bot item set <工单id> --status needs-you \
 
 ### D. Spec 终审（图已空后必做）
 
-1. 解析仓库默认分支：优先 `git symbolic-ref refs/remotes/origin/HEAD`；无 origin 时用存在的 `main` 或 `master`。两个都存在或无法确定时交 owner 裁决。
-2. 有 origin 时先 fetch 并取远端默认分支 tip，无 origin 取本地默认分支 tip，记为 Base SHA；integration tip 记为 Head SHA。把完整提交对、本次终审 `reviewId`（首次启动用 event skill 生成并持久化）和默认分支完整 ref 写入 item，重复启动时复用已有终审阶段。用 `/orca-team-workflow-gate` 的 `fixed-point` 绑定默认与 integration ref；通过后确认所有实现票 `done`、没有 `in-progress`/`blocked`，然后向 qa 发终审 handoff（不创建新 worktree；qa 在 integration 分支的仓库路径审查）：
+1. 解析合并目标：有 origin 时先 fetch，用 `git symbolic-ref refs/remotes/origin/HEAD` 得到远端默认分支名并映射到同名本地 `refs/heads/<默认分支>`；无 origin 时用唯一存在的本地 `main` 或 `master`。无法确定或本地分支不存在时交 owner 裁决。若远端默认分支 tip 尚未包含在本地合并目标中，等待 owner 同步本地默认分支。
+2. 读取本地默认分支 tip 为 Base SHA，integration tip 为 Head SHA。若 integration 尚未包含 Base，按「默认分支漂移 / 集成冲突」更新 integration，再开始终审。把本地默认分支完整 ref、完整提交对和本次终审 `reviewId` 写入 item，首次用 event skill 生成轮次，重复启动时复用已绑定证据的终审阶段。用 `/orca-team-workflow-gate` 的 `fixed-point` 绑定本地默认分支与 integration ref；通过后确认所有实现票 `done`、没有 `in-progress`/`blocked`，然后向 qa 发终审 handoff（不创建新 worktree；qa 在 integration 分支的仓库路径审查）：
 
    发送前按「F. 流程复盘」的证据路径校验表核对 Spec 与 Tickets目录。
 
@@ -222,9 +230,9 @@ orca bot item set <工单id> --status needs-you \
 
 2. 在当前对话输出 **`READY_FOR_OWNER_REVIEW`**，附 integration 分支、完整提交对和终审摘要。这两个动作都是必需的：item 是持久状态，群聊输出是 owner 可见通知。
    - 两个批准选项都只接受针对本次 item 审批请求及完整 Base SHA、Head SHA 的 owner 决策。群内批准要能与该请求唯一对应。
-   - 输出 READY_TO_MERGE 前重新读取这对 refs（有 origin 时先 fetch 默认分支），与 QA 报告和批准记录逐一比对。读取失败就停止；漂移则作废本轮批准，回到 Spec 终审并重新请求 owner。最终报告附两枚完整 SHA，合并仅使用该 Head SHA。
+   - 合并前重新读取终审绑定的本地默认分支和 integration refs。有 origin 时先 fetch，确认远端默认分支 tip 仍包含在本地合并目标中。与 QA 报告和批准记录逐一比对。读取失败就停止；漂移则作废本轮批准，回到 Spec 终审并重新请求 owner。最终报告附两枚完整 SHA。
 
-   owner 批准后、任何合并动作前，用 `/orca-team-workflow-gate` 的 `fixed-point` 重新绑定终审 refs 并核验干净工作树；失败时作废本轮批准动作并按对应漂移表处理。
+   owner 批准后、任何合并动作前，用 `/orca-team-workflow-gate` 的 `fixed-point` 重新绑定终审 refs 并核验干净工作树；失败时作废本轮批准动作并按对应漂移表处理。旧终审若绑定远端 ref，同样作废并用本地默认分支重新终审。
 
    批准关联字段：item、request、base、head
 
@@ -265,7 +273,7 @@ orca bot item set <工单id> --status needs-you \
    | 是 | 是 | 机械 | 机械解决后合并并记录 |
    | 是 | 是 | 复杂 | 交 owner，保持 item open |
 
-   合并固定为在默认分支上 `git merge --no-ff <Head SHA>`，合并后核对 merge commit 的第二父提交等于 Head SHA，并把 merge commit 写入 item 和最终报告。
+   合并固定为在默认分支上 `git merge --no-ff <Head SHA>`。通过 `fixed-point` 后切到已批准的本地默认分支，持锁运行 `integration.mjs merge-default`，传本地默认分支完整 ref 和已批准的 Base/Head SHA。runner 在实际合并前重验检出分支、两条 refs 和工作树，成功后核对 merge commit 的第一父等于 Base SHA、第二父等于 Head SHA。把 merge commit 写入 item 和最终报告。
 
    默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。每次 `sync`（含重试）前 runner 都重新核对绑定，merge commit 不再包含在默认分支时投影保持 `pending`，不得手工改写。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
 
@@ -297,7 +305,7 @@ orca bot item set <工单id> --status needs-you \
    | 是 | 是 | 是 | 重新终审 |
 
 8. **流程问题**：不自行设计改进；记录到 item comment，并建议 owner 在批准后让 retro 复盘。owner 批准的 retro 候选再由 owner 让 guide 建 intake。
-9. **默认分支漂移 / 集成冲突**：dispatch 机械更新 `integrations/<slug>`（优先 fetch origin/default，再 merge；只做机械冲突解决，复杂冲突交 owner）。更新成功后重新执行「Spec 终审」；更新失败或出现非机械冲突时保持 item open 并交 owner。
+9. **默认分支漂移 / 集成冲突**：按「Spec 终审」解析和验证本地默认分支，再把该本地 tip 合入 `integrations/<slug>`。只做机械冲突解决，复杂冲突交 owner。更新成功后重新执行「Spec 终审」。
 
 ### F. 流程复盘（owner 批准后可选）
 
@@ -328,12 +336,12 @@ orca bot item set <工单id> --status needs-you \
 
 ### 派发一张票（A/B 共用）
 
-1. 本地分支键是 `<NN>`。slug 来自 feature/handoff。
+1. 本地分支键是 `<NN>`。新分支是 `ticket/<NN>-<slug>`，票文件 token 仍含编号和标题。slug 来自 feature/handoff。
 2. 先用 `tickets.mjs select` 返回的 `selectedTicket` 确认要占用的票，再用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 把该票从 `ready-for-agent` 提交为 `in-progress`；校验返回 `ok: true`，把 commit SHA 记入 item。
-3. 幂等解析 worktree。权威命令是 `orca worktree list --repo 'path:<仓库绝对路径>' --json`；local 持锁运行 `/orca-team-workflow-dispatch` 的 `worktree.mjs reconcile`，按 `branch` 等于 `refs/heads/ticket/<ticket-key>-<slug>`、`hostId=local` 和 handoff ID/path 完成核对：
-   - 找到时，校验 `hostId` 是 `local`、`baseRef` 是 `integrations/<slug>`，复用返回的 `id` 和 `path`，不重复创建。
-   - 本地分支已存在但找不到对应 Orca worktree 时，不要创建同支 worktree；停止并向 owner 输出分支和 ticket 证据。
-   - 都不存在时，创建 Orca-managed worktree：
+3. 持锁以完整票 token 运行 `/orca-team-workflow-dispatch` 的 `worktree.mjs reconcile`，已有 worktree 记录时传 ID/path。runner 回读 Orca 列表，核对分支、local host 和 baseRef：
+   - `reconciled`：从返回的 `branch`、`worktree.id` 和 `worktree.path` 填写 handoff，再进入第 5 步。已有唯一旧式分支 `ticket/<完整票 token>-<slug>` 时沿用它。
+   - 对账失败时停止并报告。分支已存在却缺少 Orca worktree，或新旧分支同时存在时，由 owner 裁决。
+   - `available`：使用 runner 返回的规范分支名（去掉 `refs/heads/`）创建 Orca-managed worktree：
 
    ```bash
    orca worktree create \
@@ -347,7 +355,7 @@ orca bot item set <工单id> --status needs-you \
      --json
    ```
 
-4. 用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、branch/baseRef 和非空 ID/path。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。交接中 `payload.worktree.id` 取 `result.worktree.id`，`payload.worktree.path` 取 `result.worktree.path`。
+4. 新建时用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、branch/baseRef 和非空 ID/path。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。交接中 `payload.worktree.id` 取 `result.worktree.id`，`payload.worktree.path` 取 `result.worktree.path`。
 5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、发送角色、来源房间、收件人、会话和 body digest；获得 `mark-attempted` 返回的 `marked` 后才调用 `handoff.mjs send`，成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。确认未送达后沿用原事件、正文和路由重新 `mark-attempted`。每次核对未送达都使用对应尝试的 Orca 证据。
 
    发送 `ticket.assigned`。
