@@ -1,0 +1,165 @@
+scripts/dispatch-runtime.test.mjs
+  s_a03054f8d9f935::t_d424fe48dfe1bd 336,339-340,366-374,438,452-461,481,488-512
+  s_a03054f8d9f935::t_04a050e32d3aac 435-437
+  s_fa46c508d095cb::t_8bd924ee6ab468 463-467,469-471,480
+  s_fa46c508d095cb::t_81e53a332e68f8 468,472-479
+  s_fa46c508d095cb::t_f5463659d6f778 484-486
+  s_80a86277586ce9::t_d93ee9229cf704 462
+bots/dispatch/SOUL.md
+  s_a03054f8d9f935::t_04a050e32d3aac 237
+  s_fa46c508d095cb::t_e3f970ae519451 282
+  s_fa46c508d095cb::t_9d8c86132f2971 263
+  s_fa46c508d095cb::t_f160066a54018f 306
+  s_a03054f8d9f935::t_18a722ffbd572f 38,56,202-203,261,264-265,279,284
+  s_fa46c508d095cb::t_bc6c411a624851 216
+  s_fa46c508d095cb::t_59d6c28b1e72a8 215
+  s_80a86277586ce9::t_c2868aa9d517cc 262
+bots/architect/SOUL.md
+  s_a03054f8d9f935::t_18a722ffbd572f 43
+skills/orca-team-workflow-dispatch/scripts/workflow.mjs
+  s_a03054f8d9f935::t_2a1a9735ae1202 27-29
+scripts/check-formal.mjs
+  s_a03054f8d9f935::t_b921866fbe3860 263,265-267,278,281,575-577,581
+  s_fa46c508d095cb::t_b1287f968f142b 735-736,738-740,742-743
+  s_fa46c508d095cb::t_6b6ce74ce38669 282
+  s_a03054f8d9f935::t_74ef1ab1356016 264
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_a03054f8d9f935::t_bb5a8311f772a0 104,107-110,118,122
+  s_fa46c508d095cb::t_574e824985f72b 116-117
+  s_a03054f8d9f935::t_74ef1ab1356016 100
+  s_fa46c508d095cb::t_8750e4d42128e8 153
+skills/orca-team-workflow-dispatch/references/workflow.md
+  s_a03054f8d9f935::t_bb5a8311f772a0 13-14
+skills/orca-team-workflow-gate/SKILL.md
+  s_a03054f8d9f935::t_bb5a8311f772a0 15
+  s_fa46c508d095cb::t_ced13045177918 32
+skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs
+  s_fa46c508d095cb::t_e942954e3f66a6 309-312
+  s_a03054f8d9f935::t_28cf6a69e8eb72 147,160-161,292-293
+  s_fa46c508d095cb::t_30ad7d4a13d958 7,164-165,228,235-236,295
+  s_80a86277586ce9::t_930e4a07bdab95 294
+scripts/check-formal.test.mjs
+  s_fa46c508d095cb::t_595035d9f1d021 124
+  s_a03054f8d9f935::t_74ef1ab1356016 104
+skills/orca-team-workflow-dispatch/scripts/integration.mjs
+  s_a03054f8d9f935::t_5d38659b4f74d2 4,97-100,102-104,111-117,124,126-130,132
+  s_a03054f8d9f935::t_04a050e32d3aac 101,105-110,118-123,125
+  s_a03054f8d9f935::t_c5790f2f784e68 86-88,133,215-218,220-230,233,249-253,258-260,281,283
+  s_fa46c508d095cb::t_0d9de8af69246c 231-232
+  s_fa46c508d095cb::t_5dba9f5f4ba73b 211-214,219,264-271
+scripts/status-mirror.test.mjs
+  s_fa46c508d095cb::t_51245869517703 454-479
+  s_fa46c508d095cb::t_f242ffa7106f4e 105,111
+  s_a03054f8d9f935::t_05901639299476 237,247-249
+  s_fa46c508d095cb::t_6d47f1f8871212 315,338,344-350,357
+scripts/workflow-protocol.test.mjs
+  s_a03054f8d9f935::t_05901639299476 380-421
+docs/orca/workflow.md
+  s_a03054f8d9f935::t_bd8709181c654d 121
+  s_fa46c508d095cb::t_8750e4d42128e8 104
+docs/orca/team-contract.md
+  s_fa46c508d095cb::t_8750e4d42128e8 113,115
+  s_fa46c508d095cb::t_2679609e415416 37
+  s_a03054f8d9f935::t_bd8709181c654d 122
+docs/orca/upstream-overrides.md
+  s_fa46c508d095cb::t_8f122282ee5973 40-41
+  s_fa46c508d095cb::t_8750e4d42128e8 39
+  s_a03054f8d9f935::t_bd8709181c654d 23-24
+scripts/formal/dispatch.mjs
+  s_a03054f8d9f935::t_b921866fbe3860 348
+skills/orca-team-workflow-gate/scripts/gate.mjs
+  s_a03054f8d9f935::t_5d38659b4f74d2 141,169
+  s_fa46c508d095cb::t_30cc01d3e01feb 302-307
+  s_a03054f8d9f935::t_2a1a9735ae1202 63,267,277-279,285,299,308
+skills/orca-team-setup/orca-team.md
+  s_fa46c508d095cb::t_28f58495c570d8 93
+  s_a03054f8d9f935::t_bd8709181c654d 77
+  s_fa46c508d095cb::t_8750e4d42128e8 92
+skills/orca-team-workflow-dispatch/assets/orca-workflow.json
+  s_a03054f8d9f935::t_2a1a9735ae1202 100-102
+scripts/workflow-gate.test.mjs
+  s_fa46c508d095cb::t_11e5868809e96d 3,200-231
+  s_a03054f8d9f935::t_bc4c9554c91526 102-103,140,147,157-160,170,176-199
+  s_80a86277586ce9::t_c5de945083896e 232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "813740716f07140ba7f1a784b4c415a531b296f5",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "deepseek/deepseek-flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_a03054f8d9f935": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cbcb-c09a-7683-b44c-392e7c881c59",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    },
+    "s_fa46c508d095cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cc2c-8adc-7ec0-b116-bb4fc02e6f3a",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_04a050e32d3aac": 3,
+    "t_05901639299476": 3,
+    "t_0d9de8af69246c": 2,
+    "t_11e5868809e96d": 2,
+    "t_18a722ffbd572f": 3,
+    "t_19220055b4829a": 6,
+    "t_1efb11955b5673": 2,
+    "t_2679609e415416": 2,
+    "t_28cf6a69e8eb72": 3,
+    "t_28f58495c570d8": 2,
+    "t_2a1a9735ae1202": 3,
+    "t_2ee68e709a4e65": 6,
+    "t_30ad7d4a13d958": 6,
+    "t_30cc01d3e01feb": 2,
+    "t_51245869517703": 2,
+    "t_574e824985f72b": 7,
+    "t_595035d9f1d021": 2,
+    "t_59d6c28b1e72a8": 2,
+    "t_5d38659b4f74d2": 3,
+    "t_5dba9f5f4ba73b": 6,
+    "t_6b6ce74ce38669": 6,
+    "t_6d28ef7c36a55e": 2,
+    "t_6d47f1f8871212": 6,
+    "t_74ef1ab1356016": 3,
+    "t_81e53a332e68f8": 6,
+    "t_8750e4d42128e8": 7,
+    "t_8bd924ee6ab468": 2,
+    "t_8f122282ee5973": 2,
+    "t_9d8c86132f2971": 7,
+    "t_af8dc7e2be1f8b": 2,
+    "t_b1287f968f142b": 2,
+    "t_b921866fbe3860": 3,
+    "t_bb30a21352bd09": 2,
+    "t_bb5a8311f772a0": 3,
+    "t_bc4c9554c91526": 3,
+    "t_bc6c411a624851": 2,
+    "t_bd8709181c654d": 3,
+    "t_c5790f2f784e68": 3,
+    "t_ced13045177918": 2,
+    "t_d10c796149ac58": 2,
+    "t_d424fe48dfe1bd": 3,
+    "t_e3f970ae519451": 7,
+    "t_e942954e3f66a6": 2,
+    "t_f160066a54018f": 7,
+    "t_f242ffa7106f4e": 2,
+    "t_f5463659d6f778": 2,
+    "t_fe5dd04021fa11": 2
+  }
+}
