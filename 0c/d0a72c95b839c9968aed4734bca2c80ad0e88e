@@ -1,0 +1,37 @@
+scripts/check-formal.mjs
+  s_c082ee9fb87951::t_23eb908a6ef620 1311-1314
+  s_c082ee9fb87951::t_aea22e97192924 124-126,128-156,206-223
+  s_c082ee9fb87951::t_2221cfa938aeb9 127
+scripts/external-intake.test.mjs
+  s_c082ee9fb87951::t_1e183f0348ab0e 6,10-21
+scripts/dispatch-runtime.test.mjs
+  s_c082ee9fb87951::t_2c295ec61cf112 139-147
+  s_c082ee9fb87951::t_e777f4b7398381 8,11-22
+scripts/check-formal.test.mjs
+  s_c082ee9fb87951::t_38c064a0268f2d 78-81,97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "0cd0a72c95b839c9968aed4734bca2c80ad0e88e",
+  "prompts": {},
+  "sessions": {
+    "s_c082ee9fb87951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca8c-5555-7582-83b6-26dff1d95934",
+        "model": "zcode/GLM-5.4"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1e183f0348ab0e": 21,
+    "t_2221cfa938aeb9": 21,
+    "t_23eb908a6ef620": 21,
+    "t_2c295ec61cf112": 21,
+    "t_38c064a0268f2d": 21,
+    "t_aea22e97192924": 21,
+    "t_e777f4b7398381": 21
+  }
+}
