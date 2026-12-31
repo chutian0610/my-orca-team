@@ -31,6 +31,6 @@ Intake issues are not implementation tickets. After owner approval, an issue may
 - Implementation tickets: `.orca/<slug>/issues/<NN>-<slug>.md`, numbered from `01`
 - One ticket per file; never keep a combined tickets file
 - `Status:` is one of `ready-for-agent`, `in-progress`, `done`, `blocked`
-- `Blocked by:` lists ticket numbers or titles
+- `Blocked by:` is machine-readable: use exactly `None` or comma-separated local ticket tokens such as `01-auth,02-schema`
 
 Only `dispatch` edits implementation-ticket `Status` after the tickets are published. `qa` is the only role that increments `Rework attempts`.

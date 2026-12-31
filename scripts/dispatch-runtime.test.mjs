@@ -1,0 +1,249 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+
+const root = mkdtempSync(join(tmpdir(), "orca-dispatch-runtime-"));
+after(() => rmSync(root, { recursive: true, force: true }));
+
+const ticketsRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/tickets.mjs", import.meta.url).pathname;
+const deliveryRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs", import.meta.url).pathname;
+const worktreeRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/worktree.mjs", import.meta.url).pathname;
+const integrationRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/integration.mjs", import.meta.url).pathname;
+const ticketStateRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs", import.meta.url).pathname;
+
+function run(file, args, env = {}) {
+  const result = spawnSync(process.execPath, [file, ...args], {
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+  });
+  const output = result.stdout.trim() || result.stderr.trim();
+  let value;
+  try {
+    value = JSON.parse(output);
+  } catch {
+    value = { raw: output };
+  }
+  return { status: result.status, output: value };
+}
+
+function git(repo, args) {
+  return spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+}
+
+function commitAll(repo, message) {
+  git(repo, ["add", "."]);
+  git(repo, ["commit", "-m", message]);
+}
+
+function newRepo(key) {
+  const repo = join(root, key);
+  mkdirSync(join(repo, ".orca/example/issues"), { recursive: true });
+  mkdirSync(join(repo, ".orca/docs"), { recursive: true });
+  git(repo, ["init", "--initial-branch", "integrations/example"]);
+  git(repo, ["config", "user.name", "Dispatch Runtime Test"]);
+  git(repo, ["config", "user.email", "dispatch-runtime@example.test"]);
+  writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify({
+    status: "complete",
+    handoffProtocolVersion: 5,
+    issueTracker: "local",
+  }));
+  const tickets = {
+    base: { status: "ready-for-agent", blockedBy: [] },
+    dependent: { status: "ready-for-agent", blockedBy: ["01-base"] },
+    queued: { status: "ready-for-agent", blockedBy: ["02-dependent"] },
+    independent: { status: "ready-for-agent", blockedBy: [] },
+  };
+  for (const [index, [id, ticket]] of Object.entries(tickets).entries()) {
+    const number = String(index + 1).padStart(2, "0");
+    writeFileSync(join(repo, `.orca/example/issues/${number}-${id}.md`), [
+      `# ${number}: ${id}`,
+      "",
+      "What to build",
+      "",
+      `Blocked by: ${ticket.blockedBy.length === 0 ? "None" : ticket.blockedBy.join(",")}`,
+      "",
+      `Status: ${ticket.status}`,
+      "",
+      "Rework attempts: 0",
+      "",
+    ].join("\n"));
+  }
+  writeFileSync(join(repo, "code.txt"), "start\n");
+  commitAll(repo, "initial ticket graph");
+  return repo;
+}
+
+function ticketState(repo, args) {
+  return run(ticketStateRunner, ["commit-status", "--repo", repo, "--slug", "example", ...args]);
+}
+
+test("local ticket graph selects the smallest ready frontier and preserves serial discipline", () => {
+  const repo = newRepo("frontier");
+  const inspect = run(ticketsRunner, ["inspect", "--repo", repo, "--slug", "example"]);
+  assert.equal(inspect.status, 0, JSON.stringify(inspect.output));
+  assert.equal(inspect.output.action, "ready");
+  assert.equal(inspect.output.selectedTicket, "01-base");
+  assert.deepEqual(inspect.output.readyTickets, ["01-base", "04-independent"]);
+
+  const select = run(ticketsRunner, ["select", "--repo", repo, "--slug", "example"]);
+  assert.equal(select.output.action, "assign");
+  assert.equal(select.output.selectedTicket, "01-base");
+
+  const claimed = ticketState(repo, [
+    "--ticket", "01-base", "--from", "ready-for-agent", "--to", "in-progress",
+  ]);
+  assert.equal(claimed.status, 0, claimed.output.error);
+  const waiting = run(ticketsRunner, ["select", "--repo", repo, "--slug", "example"]);
+  assert.equal(waiting.output.action, "wait-active");
+  assert.equal(waiting.output.selectedTicket, "01-base");
+
+  const duplicated = structuredClone(inspect.output.tickets);
+  duplicated.push(duplicated[0]);
+  assert.notEqual(JSON.stringify(duplicated), JSON.stringify(inspect.output.tickets));
+});
+
+test("delivery state records prepared, attempted, sent and reconciled outcomes exactly once", () => {
+  const repo = newRepo("delivery");
+  const lock = join(repo, ".git", "orca-dispatch-example.lock");
+  const body = join(root, "delivery-body.json");
+  const revision = createHash("sha256").update("workflow revision").digest("hex");
+  assert.match(revision, /^[a-f0-9]{64}$/);
+  writeFileSync(body, JSON.stringify({ eventId: "event-1" }));
+  mkdirSync(lock);
+
+  const base = [
+    "--event-id", "event-1", "--stage", "frontier", "--workflow-revision", revision,
+    "--recipient", "bot:dev", "--body-file", body,
+  ];
+  const withChat = [...base, "--target-chat", "chat-1"];
+  const unprepared = run(deliveryRunner, ["inspect", repo, "example", "--event-id", "event-1"]);
+  assert.equal(unprepared.status, 0, unprepared.output.error);
+  assert.deepEqual(unprepared.output.records, []);
+  const prepared = run(deliveryRunner, ["prepare", repo, "example", ...withChat]);
+  assert.equal(prepared.status, 0, prepared.output.error);
+  assert.equal(prepared.output.action, "prepared");
+  const replay = run(deliveryRunner, ["prepare", repo, "example", ...withChat]);
+  assert.equal(replay.output.action, "existing");
+
+  writeFileSync(body, JSON.stringify({ eventId: "event-1", changed: true }));
+  const drift = run(deliveryRunner, ["mark-attempted", repo, "example", ...withChat]);
+  assert.equal(drift.status, 1);
+  assert.match(drift.output.error, /body or route differs/);
+  writeFileSync(body, JSON.stringify({ eventId: "event-1" }));
+
+  const attempted = run(deliveryRunner, ["mark-attempted", repo, "example", ...withChat]);
+  assert.equal(attempted.output.record.status, "attempt-unknown");
+  const delivered = run(deliveryRunner, ["record-sent", repo, "example", ...withChat, "--orca-message-id", "orca-1"]);
+  assert.equal(delivered.output.record.status, "recorded");
+  const deliveredReplay = run(deliveryRunner, ["record-sent", repo, "example", ...withChat, "--orca-message-id", "orca-1"]);
+  assert.equal(deliveredReplay.output.action, "existing");
+  const notSent = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...withChat, "--evidence", "not found"]);
+  assert.equal(notSent.status, 1);
+  assert.match(notSent.output.error, /cannot become a non-delivery|recorded delivery/);
+  rmSync(lock, { recursive: true, force: true });
+});
+
+function fakeOrcaScript(path, firstWorktree) {
+  writeFileSync(path, `#!/usr/bin/env node
+const fs = require("node:fs");
+const args = process.argv.slice(2).join(" ");
+const marker = ${JSON.stringify(`${path}.removed`)};
+if (args.startsWith("worktree list")) {
+  const worktrees = fs.existsSync(marker) ? [] : [${JSON.stringify(firstWorktree)}];
+  process.stdout.write(JSON.stringify({ worktrees }));
+} else if (args.startsWith("worktree rm")) {
+  fs.writeFileSync(marker, "");
+  process.stdout.write(JSON.stringify({ removed: true, branchDeleteOutcome: "deleted" }));
+} else {
+  process.exit(2);
+}
+`);
+  chmodSync(path, 0o755);
+}
+
+test("Orca worktree reconcile accepts one matching local worktree and validates removal", () => {
+  const repo = newRepo("worktree");
+  const command = join(root, "fake-orca.cjs");
+  const worktree = {
+    id: "wt-1",
+    path: join(root, "wt-1"),
+    branch: "refs/heads/ticket/01-base-example",
+    baseRef: "refs/heads/integrations/example",
+    hostId: "local",
+  };
+  fakeOrcaScript(command, worktree);
+  const env = { ORCA_CLI_COMMAND: command };
+  const reconciled = run(worktreeRunner, [
+    "reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--worktree-id", "wt-1", "--worktree-path", worktree.path,
+  ], env);
+  assert.equal(reconciled.status, 0, reconciled.output.error);
+  assert.equal(reconciled.output.worktree.id, "wt-1");
+
+  const wrongId = run(worktreeRunner, [
+    "reconcile", "--repo", repo, "--slug", "example", "--ticket", "01-base", "--worktree-id", "wt-2",
+  ], env);
+  assert.equal(wrongId.status, 1);
+  assert.match(wrongId.output.error, /ID differs/);
+
+  const removed = run(worktreeRunner, [
+    "remove", "--repo", repo, "--slug", "example", "--ticket", "01-base", "--worktree-id", "wt-1",
+  ], env);
+  assert.equal(removed.status, 0, removed.output.error);
+  assert.equal(removed.output.action, "removed");
+  assert.equal(removed.output.branchStillExists, false);
+});
+
+test("integration runner performs only the bound no-ff ticket merge", () => {
+  const repo = newRepo("merge");
+  const lock = join(repo, ".git", "orca-dispatch-example.lock");
+  mkdirSync(lock);
+  const claim = ticketState(repo, [
+    "--ticket", "01-base", "--from", "ready-for-agent", "--to", "in-progress",
+  ]);
+  assert.equal(claim.status, 0, JSON.stringify(claim.output));
+  git(repo, ["checkout", "-b", "ticket/01-base-example"]);
+  writeFileSync(join(repo, "code.txt"), "implemented\n");
+  commitAll(repo, "feat(example): ticket 01");
+  const head = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+  const integration = git(repo, ["rev-parse", "integrations/example"]).stdout.trim();
+  git(repo, ["checkout", "integrations/example"]);
+
+  const noLock = join(repo, ".git", "orca-dispatch-other.lock");
+  rmSync(lock, { recursive: true, force: true });
+  mkdirSync(noLock);
+  const locked = run(integrationRunner, [
+    "merge-ticket", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--base", integration, "--head", head,
+  ]);
+  assert.equal(locked.status, 1);
+  assert.match(locked.output.error, /hold the repository and slug dispatch lock/);
+  rmSync(noLock, { recursive: true, force: true });
+  mkdirSync(lock);
+
+  const merged = run(integrationRunner, [
+    "merge-ticket", "--repo", repo, "--slug", "example", "--ticket", "01-base",
+    "--base", integration, "--head", head,
+  ]);
+  assert.equal(merged.status, 0, merged.output.error);
+  const mergeCommit = merged.output.mergeCommit;
+  const parents = git(repo, ["rev-list", "--parents", "-n", "1", mergeCommit]).stdout.trim().split(/\s+/);
+  assert.equal(parents.length, 3);
+  assert.equal(parents[1], integration);
+  assert.equal(parents[2], head);
+
+  const done = ticketState(repo, [
+    "--ticket", "01-base", "--from", "in-progress", "--to", "done",
+    "--reviewed-head", head,
+  ]);
+  assert.equal(done.status, 0, done.output.error);
+  const next = run(ticketsRunner, ["select", "--repo", repo, "--slug", "example"]);
+  assert.equal(next.output.action, "assign");
+  assert.equal(next.output.selectedTicket, "02-dependent");
+  assert.equal(next.output.readyTickets.includes("03-queued"), false);
+  rmSync(lock, { recursive: true, force: true });
+});

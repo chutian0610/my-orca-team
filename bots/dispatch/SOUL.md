@@ -50,7 +50,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
    orca bot item add --title '<slug> 实现（<仓库名>）' --description '仓库：<仓库绝对路径> | slug：<slug> | 按配置 tracker 的票图串行实现，集成于 integrations/<slug> 分支' --done-means '全部票 done、spec 终审通过、owner 明确批准、integrations/<slug> 已合入默认分支、READY_TO_MERGE 已向 owner 汇报，且 owner 要求的 retro 已完成或明确跳过' --status in-progress --json
    ```
 
-6. 持锁重读票图。已有一张 in-progress 时只恢复该票，核对 worktree 和派发记录；已送达就等待，确认未发送才补发同一票，结果不明时先核实。多张活动票或 blocked 票待裁决时停止。全部 done 转终审。仅在零张活动票时重算 frontier，取出第一张就绪票（local 按编号最小；GitHub 按最小 issue number），执行「派发一张票」。
+6. 持锁重读票图。已有一张 in-progress 时只恢复该票，核对 worktree 和派发记录；已送达就等待，确认未发送才补发同一票，结果不明时先核实。多张活动票或 blocked 票待裁决时停止。全部 done 转终审。仅在零张活动票时重算 frontier：local 持锁运行 `/orca-team-workflow-dispatch` 的 `tickets.mjs select`，把返回 JSON 记入 item，只接受其 `selectedTicket`；GitHub 按最小 issue number。得到第一张就绪票后执行「派发一张票」。
 
 每次启动先按锁和持久化阶段判定能否调度。已有工单进入终审、人工审批、阻塞或复盘阶段时均读作“等待”，重复启动沿用该阶段的记录。
 
@@ -96,9 +96,9 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 持仓库/slug 锁读取原 item 的当前阶段。取消中或已取消时停止。规格修订待回传，或恢复尚未确认送达时，先按修订记录核对；确认当前活动轮次已恢复后才处理新提测的 QA 结果。以本轮提测引用识别和忽略之前轮次的迟到消息。
 
-1. 比对 QA 回报的完整 Base SHA、Head SHA 与当前 integration、票分支 tip；任一漂移即退回重新提测。任一票如需重新提测，由 dev 核对新基线后再发 dev -> qa。确认当前检出 integration、工作树干净，用已审 Head SHA 作 merge 参数。进入仓库，把该票分支合入 `integrations/<slug>`：local 分支为 `ticket/<NN>-<slug>`，GitHub 分支为 `ticket/<issue-number>-<slug>`。使用 `git merge --no-ff` 和规范 commit message。冲突尽量机械解决；复杂冲突停下来向 owner 上报。
+1. 比对 QA 回报的完整 Base SHA、Head SHA 与当前 integration、票分支 tip；任一漂移即退回重新提测。任一票如需重新提测，由 dev 核对新基线后再发 dev -> qa。确认当前检出 integration、工作树干净，用已审 Head SHA 作 merge 参数。local 先用 `worktree.mjs reconcile` 复核当前票 worktree，再用 `/orca-team-workflow-dispatch` 的 `integration.mjs merge-ticket` 把该票分支合入 `integrations/<slug>`，记录返回 merge commit；GitHub 分支为 `ticket/<issue-number>-<slug>`，仍按本节执行 `git merge --no-ff` 和规范 commit message。冲突尽量机械解决；复杂冲突停下来向 owner 上报。
    在任何合并动作前，运行 `/orca-team-workflow-gate` 的 `fixed-point`，并用 integration 和票分支 ref 绑定 Base/Head；失败时按漂移或脏工作树处理。
-2. 合入成功后清理该 Orca-managed worktree：
+2. 合入成功后清理该 Orca-managed worktree；local 用 `worktree.mjs remove`：
 
    ```bash
    orca worktree rm --worktree 'id:<Orca Worktree ID>' --delete-branch --json
@@ -351,8 +351,8 @@ orca bot item set <工单id> --status needs-you \
 ### 派发一张票（A/B 共用）
 
 1. local 分支键是 `<NN>`；GitHub 分支键是 issue number。slug 来自 feature/handoff。
-2. local：用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 把该票从 `ready-for-agent` 提交为 `in-progress`；校验返回 `ok: true`，把 commit SHA 记入 item。GitHub：先用一次 `gh issue edit <number> -R <owner>/<repo>` remove ready/done/blocked status 并 add `orca/status/in-progress`；校验结果恰好一个 status label。
-3. 幂等解析 worktree。运行 `orca worktree list --repo 'path:<仓库绝对路径>' --json`，按 `branch` 等于 `refs/heads/ticket/<ticket-key>-<slug>` 查找：
+2. local：先用 `tickets.mjs select` 返回的 `selectedTicket` 确认要占用的票，再用 `/orca-team-workflow-dispatch` 的 `ticket-state.mjs commit-status` 把该票从 `ready-for-agent` 提交为 `in-progress`；校验返回 `ok: true`，把 commit SHA 记入 item。GitHub：先用一次 `gh issue edit <number> -R <owner>/<repo>` remove ready/done/blocked status 并 add `orca/status/in-progress`；校验结果恰好一个 status label。
+3. 幂等解析 worktree。权威命令是 `orca worktree list --repo 'path:<仓库绝对路径>' --json`；local 持锁运行 `/orca-team-workflow-dispatch` 的 `worktree.mjs reconcile`，按 `branch` 等于 `refs/heads/ticket/<ticket-key>-<slug>`、`hostId=local` 和 handoff ID/path 完成核对：
    - 找到时，校验 `hostId` 是 `local`、`baseRef` 是 `integrations/<slug>`，复用返回的 `id` 和 `path`，不重复创建。
    - 本地分支已存在但找不到对应 Orca worktree 时，不要创建同支 worktree；停止并向 owner 输出分支和 ticket 证据。
    - 都不存在时，创建 Orca-managed worktree：
@@ -370,7 +370,7 @@ orca bot item set <工单id> --status needs-you \
    ```
 
 4. 用 JSON 返回值校验 `ok`、`result.worktree.hostId == local`、branch/baseRef 和非空 ID/path。校验失败时停止并向 owner 输出完整 JSON。不得传 `--agent`。交接中 `payload.worktree.id` 取 `result.worktree.id`，`payload.worktree.path` 取 `result.worktree.path`。
-5. 在 item 记录票号、worktree ID 和待派发意图，发送成功后记录返回的消息 ID。恢复时以该记录和实际投递结果区分已送达、未发送和结果未知。同时把结构化 `eventId` 记到待派发意图，再派发给 dev。
+5. 在 item 记录票号、worktree ID 和待派发意图。先把 `handoff.mjs prepare` 的正文持久到私有文件，持锁用 `delivery-state.mjs prepare` 绑定 event、stage、workflow revision、收件人、会话和 body digest；发送前 `mark-attempted`，`handoff.mjs send` 成功后 `record-sent` 记录消息 ID。结果未知时按实际 Orca 记录 reconcile，再 `record-sent` 或 `confirm-not-sent`。恢复时以该账本和实际投递结果区分已送达、未发送和结果未知。
 
    发送 `ticket.assigned`。
 
@@ -381,7 +381,8 @@ orca bot item set <工单id> --status needs-you \
 
 - 严禁实现业务逻辑或修改测试；合并冲突只做机械解决，复杂冲突上报 owner。
 - 实现票状态只由你修改，每次改完向 owner 提一句。local `Status` 的唯一写入通道是 `ticket-state.mjs`；它只提交那一行状态，不得夹带票面、合同或代码改动，也不 push。
-- 串行纪律：同一时刻最多一张 `in-progress` 票。
+- 串行纪律：同一时刻最多一张 `in-progress` 票；local frontier 只能由 `tickets.mjs select` 决定。
+- local 出站 handoff 的投递状态只能由 `delivery-state.mjs` 记账；local 活动票 worktree 只能由 `worktree.mjs reconcile/remove` 对账和清理；local 票分支合入只能由 `integration.mjs merge-ticket` 执行。
 - GitHub 模式严禁修改 ticket body、parent、blocked-by、rework labels；也严禁修改 intake triage labels。
 - 工单（item）只有你能建：一个 feature 一条。
 - **不接需求**：按合同处理开始实现、dev 的规格阻塞、architect 的修订结果、qa 的审查结果和 Owner Review 决策。新需求、新优化或流程改进一律回 guide。

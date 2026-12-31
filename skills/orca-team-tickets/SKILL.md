@@ -80,7 +80,7 @@ The setup gate selects exactly one mode.
 Publish approved tickets as local files:
 
 - Write one file per ticket under `.orca/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` in dependency order (blockers first).
-- Each file's "Blocked by" lists the numbers/titles it depends on.
+- Each file's "Blocked by" lists comma-separated local ticket tokens such as `01-auth,02-schema`; use exactly `None` when the ticket can start immediately. Titles are not dependency authority.
 - One ticket per file; never keep a combined tickets file.
 
 Use the per-ticket file template below.
@@ -90,7 +90,7 @@ Use the per-ticket file template below.
 
 **What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 
-**Blocked by:** the numbers/titles of the tickets that gate this one, or "None (can start immediately)".
+**Blocked by:** None
 
 **Status:** ready-for-agent
 

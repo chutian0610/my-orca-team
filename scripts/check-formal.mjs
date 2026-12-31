@@ -65,6 +65,10 @@ const { edgeCount, variantCount } = verifyHandoffs(souls, invariant);
 const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
 const dispatchSkill = read("skills/orca-team-workflow-dispatch/SKILL.md");
 const ticketStateRunner = read("skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs");
+const ticketsRunner = read("skills/orca-team-workflow-dispatch/scripts/tickets.mjs");
+const deliveryRunner = read("skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs");
+const worktreeRunner = read("skills/orca-team-workflow-dispatch/scripts/worktree.mjs");
+const integrationRunner = read("skills/orca-team-workflow-dispatch/scripts/integration.mjs");
 invariant(
   transport.includes("const { to, subject, body } = routeBoundMessage(sender, room, message)") &&
     transport.includes('"--type", "handoff", "--chat", chat,') &&
@@ -106,6 +110,83 @@ invariant(
     souls.get("dispatch").includes("执行 `done -> in-progress`"),
   "dispatch-ticket-state-soul",
   "dispatch SOUL must route every local ticket status transition through the scoped runner",
+);
+invariant(
+  dispatchSkill.includes("## Local ticket graph and frontier") &&
+    dispatchSkill.includes("scripts/tickets.mjs") &&
+    dispatchSkill.includes("`Blocked by` must be `None` or comma-separated ticket tokens") &&
+    dispatchSkill.includes("Dispatch must not override a returned selection"),
+  "dispatch-local-frontier-runtime",
+  "dispatch skill must define the exact local frontier calculation boundary",
+);
+invariant(
+  ticketsRunner.includes('value?.issueTracker !== "local"') &&
+    ticketsRunner.includes("is not tracked at HEAD; run the implementation-workbench commit gate first") &&
+    ticketsRunner.includes("comma-separated ticket tokens") &&
+    ticketsRunner.includes("serial discipline violated") &&
+    ticketsRunner.includes("selectedTicket") &&
+    ticketsRunner.includes("graphHash"),
+  "tickets-script-boundary",
+  "tickets runner must select from committed local tokens without agent discretion",
+);
+invariant(
+  dispatchSkill.includes("## Delivery ledger") &&
+    dispatchSkill.includes("scripts/delivery-state.mjs") &&
+    dispatchSkill.includes("The body digest binds retries to the exact prepared body"),
+  "dispatch-delivery-ledger",
+  "dispatch skill must define the durable delivery ledger boundary",
+);
+invariant(
+  deliveryRunner.includes("hold the repository and slug dispatch lock before accessing delivery state") &&
+    deliveryRunner.includes('statuses = ["prepared", "attempt-unknown", "recorded", "confirmed-undelivered"]') &&
+    deliveryRunner.includes('current.status = "recorded"') &&
+    deliveryRunner.includes('current.status = "confirmed-undelivered"') &&
+    deliveryRunner.includes('throw new Error("a recorded delivery cannot become a non-delivery")') &&
+    deliveryRunner.includes('throw new Error("delivery event is already bound to a different body or route")'),
+  "delivery-state-script-boundary",
+  "delivery runner must enforce the idempotent delivery state machine",
+);
+invariant(
+  dispatchSkill.includes("## Orca worktree reconciliation") &&
+    dispatchSkill.includes("scripts/worktree.mjs") &&
+    dispatchSkill.includes("It does not create worktrees"),
+  "dispatch-worktree-reconciler",
+  "dispatch skill must define the managed worktree reconciliation boundary",
+);
+invariant(
+  worktreeRunner.includes('setup?.issueTracker !== "local"') &&
+    worktreeRunner.includes("expected exactly one Orca worktree") &&
+    worktreeRunner.includes('worktree.hostId !== "local"') &&
+    worktreeRunner.includes("result.removed !== true") &&
+    worktreeRunner.includes('throw new Error("Orca still lists the removed worktree")'),
+  "worktree-script-boundary",
+  "worktree runner must reconcile one managed local worktree and verify removal",
+);
+invariant(
+  dispatchSkill.includes("## Ticket integration merge") &&
+    dispatchSkill.includes("scripts/integration.mjs") &&
+    dispatchSkill.includes("never pushes, resolves conflicts, or merges the default branch"),
+  "dispatch-integration-merge-runtime",
+  "dispatch skill must define the ticket integration merge boundary",
+);
+invariant(
+  integrationRunner.includes("hold the repository and slug dispatch lock before merging a ticket") &&
+    integrationRunner.includes('throw new Error("setup gate is not a complete local tracker gate")') &&
+    integrationRunner.includes('throw new Error("integration worktree is not clean")') &&
+    integrationRunner.includes("is not in-progress at the integration base") &&
+    integrationRunner.includes('git(repo, ["merge", "--no-ff", "-m", message, head])') &&
+    integrationRunner.includes("merge commit does not have the expected integration and ticket parents") &&
+    !integrationRunner.includes('"push"'),
+  "integration-script-boundary",
+  "integration runner must bind evidence and perform only the ticket no-ff merge",
+);
+invariant(
+  souls.get("dispatch").includes("local frontier 只能由 `tickets.mjs select` 决定") &&
+    souls.get("dispatch").includes("投递状态只能由 `delivery-state.mjs` 记账") &&
+    souls.get("dispatch").includes("worktree 只能由 `worktree.mjs reconcile/remove` 对账和清理") &&
+    souls.get("dispatch").includes("票分支合入只能由 `integration.mjs merge-ticket` 执行"),
+  "dispatch-runtime-soul",
+  "dispatch SOUL must route local frontier, delivery, worktree and ticket merge actions through scoped runners",
 );
 const skillOwners = new Map([
   ["guide", new Set(["setup", "triage"])],
@@ -366,6 +447,14 @@ invariant(
     seedContract.includes("only `dispatch` creates, validates, and removes it"),
   "seed-orca-worktree",
   "runtime contract seed must define dispatch-owned Orca-managed worktrees",
+);
+invariant(
+  seedContract.includes("In local mode, dispatch computes the frontier only with the workflow-dispatch `tickets` script") &&
+    seedContract.includes("delivery ledger") &&
+    seedContract.includes("worktree runner") &&
+    seedContract.includes("integration runner"),
+  "seed-dispatch-runtime",
+  "runtime seed must require scoped dispatch runtime commands",
 );
 invariant(
   seedContract.includes("Before dispatch computes or enters the implementation frontier") &&

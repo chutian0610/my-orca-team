@@ -20,6 +20,10 @@ const qa = "bots/qa/SOUL.md";
 const transport = "skills/orca-team-workflow-dispatch/scripts/handoff.mjs";
 const dispatchSkill = "skills/orca-team-workflow-dispatch/SKILL.md";
 const ticketStateRunner = "skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs";
+const ticketsRunner = "skills/orca-team-workflow-dispatch/scripts/tickets.mjs";
+const deliveryRunner = "skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs";
+const worktreeRunner = "skills/orca-team-workflow-dispatch/scripts/worktree.mjs";
+const integrationRunner = "skills/orca-team-workflow-dispatch/scripts/integration.mjs";
 const gateRunner = "skills/orca-team-workflow-gate/scripts/gate.mjs";
 const gateSkill = "skills/orca-team-workflow-gate/SKILL.md";
 const event = (type) => `skills/orca-team-workflow-event/references/events/${type}.json`;
@@ -70,6 +74,15 @@ const cases = [
   [dispatch, "--reviewed-head <Head SHA>", "", "dispatch-ticket-state-soul"],
   [dispatchSkill, "Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`.", "Any status change is allowed.", "dispatch-local-ticket-bookkeeping"],
   [ticketStateRunner, 'const allowedTransitions = new Map([', 'const allowedStatuses = new Set([', "ticket-state-script-boundary"],
+  [dispatch, "local frontier 只能由 `tickets.mjs select` 决定", "local frontier can be inferred", "dispatch-runtime-soul"],
+  [dispatch, "投递状态只能由 `delivery-state.mjs` 记账", "delivery receipts can be inferred", "dispatch-runtime-soul"],
+  [dispatch, "worktree 只能由 `worktree.mjs reconcile/remove` 对账和清理", "worktrees can be inferred", "dispatch-runtime-soul"],
+  [dispatch, "票分支合入只能由 `integration.mjs merge-ticket` 执行", "ticket merges can be inferred", "dispatch-runtime-soul"],
+  [dispatchSkill, "Dispatch must not override a returned selection", "Dispatch may override a returned selection", "dispatch-local-frontier-runtime"],
+  [ticketsRunner, /selectedTicket/g, "choice", "tickets-script-boundary"],
+  [deliveryRunner, 'statuses = ["prepared", "attempt-unknown", "recorded", "confirmed-undelivered"]', 'statuses = ["prepared", "sent"]', "delivery-state-script-boundary"],
+  [worktreeRunner, "expected exactly one Orca worktree", "expected any Orca worktrees", "worktree-script-boundary"],
+  [integrationRunner, 'git(repo, ["merge", "--no-ff", "-m", message, head])', 'git(repo, ["merge", "--ff-only", "-m", message, head])', "integration-script-boundary"],
   [dispatch, "从 `ready-for-agent` 提交为 `in-progress`", "手动改为 in-progress", "transition-ready-to-progress"],
   [dispatch, "执行 `in-progress -> blocked`", "手动改为 blocked", "transition-progress-to-blocked"],
   ["skills/orca-team-setup/orca-team.md", "Local ticket status bookkeeping: when the tracker is local, `dispatch` changes only the ticket `Status:` line through `/orca-team-workflow-dispatch`'s `ticket-state` script.", "", "seed-ticket-state-bookkeeping"],

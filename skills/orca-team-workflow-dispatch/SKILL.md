@@ -25,6 +25,63 @@ node <dispatch-skill>/scripts/ticket-state.mjs commit-status \
 
 The script only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`; the script binds the commit to the reviewed merge and recognizes its own retry after a lost reply. Setup contracts, specs, ticket bodies, dependency edges, intake artifacts, ADRs, and business code still go through their normal owner or role gates.
 
+## Local ticket graph and frontier
+
+After the frontier entry gates pass, run [scripts/tickets.mjs](scripts/tickets.mjs) to inspect or select from a committed local ticket graph:
+
+```bash
+node <dispatch-skill>/scripts/tickets.mjs select \
+  --repo <repository> \
+  --slug <slug>
+```
+
+The command reads the setup gate and tickets at `HEAD`, requires `issueTracker: local`, validates exact `Status`, `Blocked by`, and `Rework attempts` fields, rejects missing or cyclic dependencies, and enforces the serial in-progress invariant. `Blocked by` must be `None` or comma-separated ticket tokens such as `01-auth,02-schema`; titles are not dependency authority. `inspect` returns the graph and hash; `select` returns one `selectedTicket` with an `assign`, `wait-active`, `wait-dependencies`, `blocked`, or `final-review` action. Dispatch must not override a returned selection and must record the JSON result on the item.
+
+## Delivery ledger
+
+Before sending a prepared workflow handoff, persist its immutable route and body binding with [scripts/delivery-state.mjs](scripts/delivery-state.mjs) while holding the repository and slug lock:
+
+```bash
+node <dispatch-skill>/scripts/delivery-state.mjs prepare \
+  --repo <repository> --slug <slug> \
+  --event-id <event-id> --stage <stage> --workflow-revision <sha256> \
+  --recipient bot:<role> --target-chat <chat-id> --body-file <prepared.json>
+
+node <dispatch-skill>/scripts/delivery-state.mjs mark-attempted ... REPO SLUG ...
+node <dispatch-skill>/scripts/delivery-state.mjs record-sent ... --orca-message-id <id>
+node <dispatch-skill>/scripts/delivery-state.mjs confirm-not-sent ... --evidence <reconciled-orca-record>
+node <dispatch-skill>/scripts/delivery-state.mjs inspect ... [--event-id <id>]
+```
+
+The body digest binds retries to the exact prepared body. `prepared` becomes `attempt-unknown` before the transport call. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an unrecorded attempt `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
+
+## Orca worktree reconciliation
+
+Use [scripts/worktree.mjs](scripts/worktree.mjs) to validate the authoritative Orca listing before handing off, and to remove only the reconciled worktree after an authorized ticket merge:
+
+```bash
+node <dispatch-skill>/scripts/worktree.mjs reconcile \
+  --repo <repository> --slug <slug> --ticket <ticket-file-token> \
+  --worktree-id <id> --worktree-path <path>
+
+node <dispatch-skill>/scripts/worktree.mjs remove \
+  --repo <repository> --slug <slug> --ticket <ticket-file-token> --worktree-id <id>
+```
+
+`reconcile` requires exactly one local-host worktree for `ticket/<ticket-file-token>-<slug>`, verifies its base and handoff binding, and returns the JSON record. It does not create worktrees. `remove` calls `orca worktree rm --delete-branch`, requires `removed: true`, and reports whether the ticket branch remains.
+
+## Ticket integration merge
+
+After QA review and the fixed-point gate pass, use [scripts/integration.mjs](scripts/integration.mjs) under the same dispatch lock to merge one ticket branch into `integrations/<slug>`:
+
+```bash
+node <dispatch-skill>/scripts/integration.mjs merge-ticket \
+  --repo <repository> --slug <slug> --ticket <ticket-file-token> \
+  --base <integration-head-sha> --head <reviewed-ticket-head-sha>
+```
+
+The runner binds both refs and HEAD, requires a clean checkout and in-progress ticket, checks ancestry and a non-empty reviewed diff, then executes only `git merge --no-ff` and verifies the second parent. It never pushes, resolves conflicts, or merges the default branch.
+
 ## Workflow context
 
 - Run `node <dispatch-skill>/scripts/handoff.mjs inspect-workflow <repository>` to validate the configuration and obtain its entry stage and revision. At new intake, guide records both with the correlation ID. At a first start directly authorized by the owner, resolve the stage in this configuration from the authorized handler and the approved records, then record it with the revision.
@@ -46,8 +103,8 @@ The record lives under the shared Git directory. It gates writes for the current
 
 1. Build and validate the event with `/orca-team-workflow-event`. Call `node <dispatch-skill>/scripts/handoff.mjs prepare <role> <origin-room> <stage> <revision> <event.json>`. Use the recorded stage and revision and get the origin room from the current Orca chat. The runner selects the transition and returns the exact recipient, subject and prepared `body`.
 2. Use `orca bot chats --json` and `orca bot chats --bot <recipient> --json` to resolve the recipient's unique open chat in the source room. Use Home only when the request originated in Home. For ambiguity, have the owner identify the exact chat. Do not default to another room.
-3. Persist the prepared `body` unchanged in a private JSON file and record the event ID, stage, workflow revision and target chat before sending. Call `node <dispatch-skill>/scripts/handoff.mjs send <role> <origin-room> <target-chat-id> <prepared.json>`. The runner revalidates the same route and sends the exact prepared body. Pass every argument separately and persist the Orca message ID.
-4. If delivery is uncertain, reconcile the actual Orca record by the event ID in the subject. Keep the prepared body unchanged. Follow the recovery rules in the owning SOUL for waiting, recording the receipt or retrying after confirmed non-delivery.
+3. Persist the prepared `body` unchanged in a private JSON file and bind it in the delivery ledger before sending. Mark the attempt immediately before `node <dispatch-skill>/scripts/handoff.mjs send <role> <origin-room> <target-chat-id> <prepared.json>`. The runner revalidates the same route and sends the exact prepared body. Record the returned Orca message ID with the delivery ledger; record a confirmed failure only after reconciling the actual Orca record.
+4. If delivery is uncertain, inspect the delivery ledger and reconcile the actual Orca record by the event ID in the subject. Keep the prepared body unchanged. Follow the recovery rules in the owning SOUL for waiting, recording the receipt or retrying after confirmed non-delivery.
 
 ## Receive
 

@@ -138,7 +138,9 @@ owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘
 - 原型：`.orca/<slug>/prototype/`
 - Integration 分支：`integrations/<slug>`
 - Ticket 分支：local 为 `ticket/<NN>-<slug>`；GitHub 为 `ticket/<issue-number>-<slug>`。
+- local 票图的 `Blocked by` 只接受 `None` 或逗号分隔票 token；frontier 由 dispatch skill 的 `tickets` 脚本在 HEAD 上计算并回写结构化结果。
 - Ticket worktree：Orca-managed worktree；权威路径和 ID 以 `orca worktree create --json` 返回为准。
+- local 活动票合入前由 dispatch skill 的 worktree runner 对账；合入后由其 remove runner 调用 Orca 清理。出站 handoff 的投递状态由 dispatch skill 的 delivery ledger 记账；local 票分支只通过 integration runner 做 `--no-ff` 合入。
 - Ticket 状态：`ready-for-agent`、`in-progress`、`done`、`blocked`；只有 `dispatch` 可改。local 模式下该字段变更由 dispatch 的受限 `ticket-state` 脚本单行提交到 `integrations/<slug>`，`done` 必须绑定 QA 已审 Head；脚本不得夹带其他内容，也不 push。
 - 返修计数：local 为票内 `Rework attempts`；GitHub 为唯一 `orca/rework/{0..3}` label。只有 `qa` 在审查失败后递增，熔断阈值为 `3`。
 - 调研退回计数：`.orca/<slug>/returns.md` 仅在发生退回时存在，持久保存 `Return attempts` 和每次退回理由；只有 `architect` 可追加，第 `2` 次退回后必须交 owner 裁决。未发生退回时 handoff 写 `无（未发生退回）`，不声明不存在的路径。
