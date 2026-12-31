@@ -260,9 +260,11 @@ invariant(
     integrationRunner.includes("is not in-progress at the integration base") &&
     integrationRunner.includes('localTicketBranches(repo, ticketBranches(slug, ticket))') &&
     integrationRunner.includes('git(repo, ["symbolic-ref", "--quiet", "HEAD"], { allowedCodes: [0, 1] }).stdout') &&
-    integrationRunner.includes('git(repo, ["merge", "--no-ff", "-m", message, head])') &&
-    integrationRunner.includes("parents.length === 2 && parents[0] === base && parents[1] === head") &&
-    integrationRunner.includes('commitAt(repo, defaultRef) !== base') &&
+    integrationRunner.includes('git(repo, ["merge", "--no-ff", "--no-overwrite-ignore", "-m", message, head]') &&
+    integrationRunner.includes('  verifyMergePaths(repo, base, head);') &&
+    integrationRunner.includes("parents.length !== 2 || parents[0] !== base || parents[1] !== head") &&
+    integrationRunner.includes('if (defaultTip !== base)') &&
+    integrationRunner.includes('command === "inspect-default-merge"') &&
     !integrationRunner.includes('"push"'),
   "integration-script-boundary",
   "integration runner must bind refs and verify both parents for ticket and default branch merges",
@@ -273,14 +275,13 @@ invariant(
     statusMirrorRunner.includes('const providerFields = ["source", "projection", "externalState", "evidence"]') &&
     statusMirrorRunner.includes("hold the repository and slug dispatch lock before accessing status mirror state") &&
     statusMirrorRunner.includes("done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent") &&
-    statusMirrorRunner.includes("done projection merge commit is not the tip of the bound default branch") &&
+    statusMirrorRunner.includes("done projection merge tree differs from the reviewed head") &&
     statusMirrorRunner.includes("done projection requires the bound default branch checkout") &&
     statusMirrorRunner.includes('verifyBinding(repo, slug, record, source, "sync");') &&
-    statusMirrorRunner.includes('phase === "prepare" || record.projection === "awaiting-owner-review"') &&
-    statusMirrorRunner.includes("done projection merge commit is no longer contained in the bound default branch") &&
+    statusMirrorRunner.includes('if (record.projection === "awaiting-owner-review")') &&
+    statusMirrorRunner.includes("firstCommitAfterBase(repo, record.baseSha, tip.stdout) === record.localCommit") &&
     statusMirrorRunner.includes("mirror projection is superseded by a newer local projection") &&
     statusMirrorRunner.includes('"done projection is terminal for the local source"') &&
-    statusMirrorRunner.includes("projection is older than an already prepared local projection") &&
     statusMirrorRunner.includes("--provider-command must be a PATH command or an absolute executable path") &&
     statusMirrorRunner.includes('record.status = "pending"') &&
     statusMirrorRunner.includes("expected exactly one local intake for") &&
@@ -571,10 +572,13 @@ invariant(
     workflowGateRunner.includes('throw new Error(`--tickets-dir must be ${issuesDirectory}; got ${ticketsDirectory}`);') &&
     workflowGateRunner.includes('const specDirectory = `.orca/${slug}/spec`;') &&
     workflowGateRunner.includes('const issuesDirectory = `.orca/${slug}/issues`;') &&
+    workflowGateRunner.includes('{ name: "--intake", required: true }') &&
+    workflowGateRunner.includes('if (!intakePath.test(intake))') &&
+    workflowGateRunner.includes('const paths = [intake, spec];') &&
     workflowGateRunner.includes('gate.value?.handoffProtocolVersion !== protocolVersion') &&
     workflowGateRunner.includes('gate.value?.workflowConfig !== ".orca/docs/orca-workflow.json"'),
   "workflow-gate-workbench-slug-binding",
-  "implementation-workbench must bind spec and tickets paths to the envelope slug behind the full protocol gate",
+  "implementation-workbench must bind intake, spec and tickets paths to the envelope slug behind the full protocol gate",
 );
 invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
 invariant(
@@ -728,11 +732,15 @@ for (const role of ["architect", "dev", "qa"]) {
   );
 }
 {
+  const ownerReview = dispatch.indexOf("### E. Owner Review（Spec 终审通过后必做）");
+  const defaultMerge = dispatch.indexOf("持锁运行 `integration.mjs merge-default`", ownerReview);
   const mirrorOrder = [
-    dispatch.indexOf("投影 `awaiting-owner-review`"),
+    ownerReview,
+    dispatch.indexOf("直接通过的 `owner-review` 和已放行的 `final-decision` 都从本节开始", ownerReview),
+    dispatch.indexOf("投影 `awaiting-owner-review`", ownerReview),
     dispatch.indexOf("**`READY_FOR_OWNER_REVIEW`**"),
-    dispatch.indexOf("合并固定为在默认分支上 `git merge --no-ff <Head SHA>`"),
-    dispatch.indexOf("投影 `done`", dispatch.indexOf("合并固定为在默认分支上 `git merge --no-ff <Head SHA>`")),
+    defaultMerge,
+    dispatch.indexOf("投影 `done`", defaultMerge),
     dispatch.indexOf("**`READY_TO_MERGE`**", dispatch.indexOf("收到 owner 明确「批准合并并复盘」后")),
   ];
   invariant(
@@ -1164,7 +1172,6 @@ invariant(
   dispatch.includes("合并权在批准后归 dispatch") &&
     dispatch.includes("批准后由 dispatch 执行 main 合并") &&
     dispatch.includes("未批准时不得合并") &&
-    dispatch.includes("git merge --no-ff <Head SHA>") &&
     !/git push/.test(dispatch),
   "merge-authority",
   "dispatch merges the default branch only after owner approval and never pushes",

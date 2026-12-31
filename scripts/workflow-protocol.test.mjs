@@ -377,6 +377,48 @@ test("unsafe final-review branches cannot bypass blocking or a pending owner dec
   assert.throws(() => prepare("qa", "lab", body), /requires the final-decision handler/);
 });
 
+test("final-review outcomes can request a new review with the same workflow revision", () => {
+  const repo = newRepo("restart final review");
+  const { revision } = loadWorkflow(repo, catalog);
+  for (const stage of ["owner-review", "final-decision", "final-blocked"]) {
+    const completed = { ...envelope("final-spec.completed"), repo };
+    if (stage === "final-decision") {
+      completed.payload.standards["decision-required"] = 1;
+      completed.payload.decisions.push({ question: "Confirm rollout?", tickets: [".orca/example/issues/01.md"] });
+    }
+    if (stage === "final-blocked") {
+      completed.payload.spec.blocking = 1;
+      completed.payload.defects = ["Missing approved behavior"];
+    }
+    const outcome = prepareMessage("qa", "lab", "final-review", revision, completed);
+    assert.equal(outcome.transition.stage, stage);
+    const request = { ...envelope("final-spec.requested"), repo, eventId: `retry-${stage}` };
+    request.payload.reviewId = `review-${stage}`;
+    const pending = prepareMessage("dispatch", "lab", outcome.transition.stage, revision, request);
+    const accepted = acceptMessage("dispatch", "qa", pending.subject, "lab", "msg-retry", pending.body);
+    assert.equal(accepted.transition.stage, "final-review");
+    assert.equal(accepted.transition.revision, revision);
+    assert.equal(accepted.message.payload.reviewId, request.payload.reviewId);
+  }
+});
+
+test("an installed workflow can repeat its last configured final-review route without changing revision", () => {
+  const repo = newRepo("installed final review");
+  const workflow = structuredClone(defaultConfig);
+  workflow.transitions = workflow.transitions.filter(({ from, event }) =>
+    event !== "final-spec.requested" || ["frontier", "ticket-decision"].includes(from));
+  writeFileSync(join(repo, workflowPath), JSON.stringify(workflow));
+  const { revision } = loadWorkflow(repo, catalog);
+  const request = { ...envelope("final-spec.requested"), repo };
+  const previous = prepareMessage("dispatch", "lab", "ticket-decision", revision, request);
+  const evidence = acceptMessage("dispatch", "qa", previous.subject, "lab", "msg-previous", previous.body);
+  const retry = { ...request, eventId: "new-event", payload: { ...request.payload, reviewId: "new-review" } };
+  const prepared = prepareMessage("dispatch", "lab", evidence.message.workflow.stage, evidence.transition.revision, retry);
+  assert.equal(prepared.transition.stage, "final-review");
+  assert.notEqual(prepared.subject, previous.subject);
+  assert.equal(prepared.transition.revision, revision);
+});
+
 test("delivery refuses drift, missing configuration and overlapping conditions", () => {
   const repo = newRepo("workflow drift");
   const message = { ...envelope("design.requested"), repo };

@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { firstCommitAfterBase } from "./integration.mjs";
 
 const protocolVersion = 5;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -12,7 +13,6 @@ const shaPattern = /^[a-f0-9]{40}$/;
 const refPattern = /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9/._-]*$/;
 const statuses = ["prepared", "pending", "synced"];
 const projections = ["awaiting-owner-review", "done"];
-const projectionRanks = { "awaiting-owner-review": 0, done: 1 };
 const providerFields = ["source", "projection", "externalState", "evidence"];
 const githubSourcePattern = /^github:([A-Za-z0-9][A-Za-z0-9_.-]*)\/([A-Za-z0-9][A-Za-z0-9_.-]*)#([1-9][0-9]*)$/;
 
@@ -144,7 +144,7 @@ function verifyBinding(repo, slug, record, source, phase = "prepare") {
     need(pointers.length === 1 && pointers[0].trimEnd() === `External Source: ${source.source}`,
       `${intake} at ${commit} does not contain the bound External Source: ${source.source}`);
   }
-  if (phase === "prepare" || record.projection === "awaiting-owner-review" || record.intake === undefined) {
+  if (record.projection === "awaiting-owner-review") {
     const integrationRef = `refs/heads/integrations/${slug}`;
     const tip = gitStatus(repo, ["rev-parse", "--verify", "--quiet", `${integrationRef}^{commit}`]);
     need(tip.ok && tip.stdout === record.headSha, `${integrationRef} does not point to the reviewed head`);
@@ -157,17 +157,16 @@ function verifyBinding(repo, slug, record, source, phase = "prepare") {
   const parents = git(repo, ["show", "-s", "--format=%P", record.localCommit]).split(/\s+/);
   need(parents.length === 2 && parents[0] === record.baseSha && parents[1] === record.headSha,
     "done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent");
+  const [mergedTree, reviewedTree] = git(repo, ["rev-parse", `${record.localCommit}^{tree}`, `${record.headSha}^{tree}`]).split("\n");
+  need(mergedTree === reviewedTree, "done projection merge tree differs from the reviewed head");
   const tip = gitStatus(repo, ["rev-parse", "--verify", "--quiet", `${record.defaultRef}^{commit}`]);
   need(tip.ok && tip.stdout !== "", "done projection default branch ref no longer resolves");
+  need(firstCommitAfterBase(repo, record.baseSha, tip.stdout) === record.localCommit,
+    "done projection requires the reviewed merge on the first-parent history of the bound default branch");
   if (phase === "prepare") {
-    need(tip.stdout === record.localCommit, "done projection merge commit is not the tip of the bound default branch");
     need(git(repo, ["symbolic-ref", "--quiet", "HEAD"]) === record.defaultRef,
       "done projection requires the bound default branch checkout");
-    return intake;
   }
-  const contained = gitStatus(repo, ["merge-base", "--is-ancestor", record.localCommit, record.defaultRef], [0, 1]);
-  need(contained.ok && contained.code === 0,
-    "done projection merge commit is no longer contained in the bound default branch");
   return intake;
 }
 
@@ -226,15 +225,15 @@ function immutableBinding(record, bindingValues) {
     record.defaultRef === bindingValues.defaultRef;
 }
 
-function createRecord(options, source, projection, localCommit, mergeCommit, decisionRef, defaultRef) {
+function createRecord(options, source, projection, baseSha, headSha, localCommit, mergeCommit, decisionRef, defaultRef) {
   return {
     source: source.source,
     projection,
     status: "prepared",
     eventId: identifier(options["--event-id"], "--event-id"),
     reviewId: identifier(options["--review-id"], "--review-id"),
-    baseSha: commitSha(options["--base-sha"], "--base-sha", resolve(options["--repo"])),
-    headSha: commitSha(options["--head-sha"], "--head-sha", resolve(options["--repo"])),
+    baseSha,
+    headSha,
     localCommit,
     mergeCommit,
     decisionRef,
@@ -290,11 +289,10 @@ function prepareMirror(repository, slug, args) {
     mergeCommit = merge;
     decisionRef = approval;
   }
-  const head = git(repo, ["rev-parse", "HEAD"]);
-  need(head === localCommit, "status mirror must prepare from the bound local commit checkout");
-  const record = createRecord({ ...options, "--repo": repository }, source, projection, localCommit, mergeCommit, decisionRef, defaultRef);
-  record.baseSha = baseSha;
-  record.headSha = headSha;
+  if (projection === "awaiting-owner-review") {
+    need(git(repo, ["rev-parse", "HEAD"]) === localCommit, "status mirror must prepare from the bound local commit checkout");
+  }
+  const record = createRecord(options, source, projection, baseSha, headSha, localCommit, mergeCommit, decisionRef, defaultRef);
   record.intake = verifyBinding(repo, slug, record, source);
 
   const file = ledgerFile(repo, slug);
@@ -308,14 +306,12 @@ function prepareMirror(repository, slug, args) {
     }), "mirror event is already bound to a different local projection");
     return { ok: true, command: "prepare", action: "existing", record: current };
   }
-  need(!records.some((entry) => entry.source === source.source && entry.projection === projection &&
-    entry.localCommit === localCommit), "local projection is already bound to another mirror event");
+  const sameProjection = records.some((entry) =>
+    entry.source === source.source && entry.projection === projection &&
+    (projection === "done" ? entry.localCommit === localCommit : entry.reviewId === record.reviewId));
+  need(!sameProjection, "local projection is already bound to another mirror event");
   need(!records.some((entry) => entry.source === source.source && entry.projection === "done"),
     "done projection is terminal for the local source");
-  need(projectionRanks[projection] >= Math.max(0, ...records
-    .filter((entry) => entry.source === source.source)
-    .map((entry) => projectionRanks[entry.projection])),
-  "projection is older than an already prepared local projection");
   publish(file, [...records, record]);
   return { ok: true, command: "prepare", action: "prepared", mode: contract.issueTracker, record };
 }

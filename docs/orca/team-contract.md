@@ -34,7 +34,7 @@
 
 setup gate `complete` 只表示配置可读。所有前置检查统一由 `/orca-team-workflow-gate` 以只读方式执行；它只输出证据和失败路径，不提交、不改票、不发送 handoff。进入实现 frontier 前，`AGENTS.md` 和上述六个 setup 合同产物还必须已在目标仓库 HEAD 入库，且这些路径的工作树没有未提交修改；已有 `.orca/docs/adr/` 同样入库且干净，旧 `docs/adr/` 必须先迁移。`dispatch` 在创建 feature item 或占用任何实现票前验证。未通过时不得创建工单、占用票或建 worktree，必须交 owner 提交后重试。
 
-`guide` 在首次分诊和发出交接前先检查这组路径，已有 `CLAUDE.md` 时也纳入检查。setup 完成但文件待提交时，列出待提交路径并结束本轮；owner 提交后由 `guide` 核对 HEAD 和工作树，再恢复原需求。
+`guide` 在首次分诊和发出交接前先检查这组路径，已有 `CLAUDE.md` 时也纳入检查。setup 完成但文件待提交时，列出待提交路径并结束本轮；owner 提交后由 `guide` 核对 HEAD 和工作树，再恢复原需求。实现工作台门禁按信封的 `tracker.intake` 检查当前需求的 Markdown 文件，并核对同一 slug 的 spec 和票图。intake 和 spec 在 HEAD 和工作树都必须是普通文件。
 
 ## Issue 来源
 
@@ -110,16 +110,16 @@ QA 的 finding 必须分类为 `blocking`、`decision-required` 或 `non-blockin
 
 owner review 是终审后的人工验收关，不是可省略的通知。owner 拒绝必须分类为：既有范围缺陷、新需求/范围扩大、流程问题、默认分支漂移/集成冲突；含糊拒绝时当前角色必须先请 owner 分类。
 
-合并权在批准后归 dispatch。终审 Base 固定为实际合并目标的本地默认分支 tip。有 origin 时先 fetch，并确认远端默认分支 tip 已包含在本地目标中。owner 批准后，dispatch 在 integration 上复核终审提交对，再检出本地默认分支，通过 `integration.mjs merge-default` 执行 `git merge --no-ff <Head SHA>`。runner 重验 refs 和干净工作树；合并提交的第一父为已审 Base，第二父为已审 Head。记录 merge commit 后才输出 `READY_TO_MERGE`。未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
+合并权在批准后归 dispatch。终审 Base 固定为实际合并目标的本地默认分支 tip。有 origin 时先 fetch，并确认远端默认分支 tip 已包含在本地目标中。owner 批准后，dispatch 先在 item 记下批准、提交对和后续动作。`integration.mjs inspect-default-merge` 在默认分支的第一父链上识别已完成的同一合并，核对两父与文件树后继续收尾。需要新合并时，在 integration 上复核终审提交对，再检出本地默认分支。由 `integration.mjs merge-default` 核对 integration tip、工作树和本地文件覆盖风险，在已批准的默认分支检出上执行普通 `git merge --no-ff --no-overwrite-ignore`，随后核对两父与文件树。记录 merge commit 后才输出 `READY_TO_MERGE`。未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
 
-本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向状态投影。final-spec 通过并过决策门后投影 `awaiting-owner-review`。合并未成功前不得投影 `done`。`status-mirror.mjs` 将账本绑定到 feature、唯一已提交 intake、外部指针、event ID 和 review/approval reference。每次外部调用前，`awaiting-owner-review` 重验 integration tip 仍等于已审 Head，`done` 重验 merge commit 的两父和它是否仍包含于绑定的本地默认分支。失败保持 `pending`，证据仍有效时沿用同一事件重试。
+本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向状态投影。final-spec 直接通过或经过决策门放行后，都在进入 Owner Review 时投影 `awaiting-owner-review`。合并未成功前不得投影 `done`。`status-mirror.mjs` 将账本绑定到 feature、唯一已提交 intake、外部指针、event ID 和 review/approval reference。每次外部调用前，`awaiting-owner-review` 重验 integration tip 仍等于已审 Head，`done` 重验 merge commit 的两父、文件树和它在绑定默认分支第一父链上的位置。失败保持 `pending`，证据仍有效时沿用同一事件重试。新的终审轮次替代上一轮待同步的投影，即使提交对相同。
 
 - 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`。状态提交绑定 owner 批准引用，且同一 feature 只能有一张活动票。`qa` 核对重开提交与批准，计数低于 `3` 时递增；计数为 `3` 时，owner 可明确授权额外一轮，计数保持 `3`。dev 同步重开提交后修复并重新提测，失败时再次熔断；通过后重新做 final-spec review。
 - 新需求/范围扩大：不改旧 intake/spec/ticket 验收标准；由 `guide` 建独立 intake/spec/tickets。若必须阻塞当前交付，dispatch 把当前 Orca item 置为 `waiting`，note 显式记录 `blocked by` 新 intake/spec，并在新本地 intake 记录 `Blocks: <old-slug>`。
 - 流程问题：只作为 `Retro候选`，owner 批准后由 `guide` 建 intake。
 - 默认分支漂移/集成冲突：dispatch 机械更新 integration branch 后重新 final-spec review；复杂冲突交 owner。
 
-解除阻塞、修复合入或新范围进入同一集成结果后，都必须重新 final-spec review 和 owner review。`Retro候选` 只能提案；owner 批准后由 `guide` 建新 intake。
+解除阻塞、修复合入或新范围进入同一集成结果后，都必须重新 final-spec review 和 owner review。重新终审生成新轮次和事件，使用原工作流修订内已有的终审路由。`Retro候选` 只能提案；owner 批准后由 `guide` 建新 intake。
 
 owner 选择「批准合并并复盘」时，`dispatch -> retro` 是唯一复盘入口。`retro` 写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md` 并把候选直接输出给 owner；`dispatch` 不代生成候选，`retro` 不创建 issue/intake。owner 选择批准的候选后，让 `guide` 逐条建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，`dispatch` 才关闭 feature item。
 

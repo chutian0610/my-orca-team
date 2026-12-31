@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, realpathSync, rmdirSync, statSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync, rmdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { localTicketBranches, ticketBranches, tokenPattern } from "./ticket-branch.mjs";
@@ -83,8 +83,9 @@ function parentsOf(repo, commit) {
 
 function matchesMerge(repo, commit, base, head) {
   const parents = parentsOf(repo, commit);
-  return parents.length === 2 && parents[0] === base && parents[1] === head &&
-    git(repo, ["diff", "--quiet", commit, head, "--"], { allowedCodes: [0, 1] }).code === 0;
+  if (parents.length !== 2 || parents[0] !== base || parents[1] !== head) return false;
+  const [mergedTree, reviewedTree] = git(repo, ["rev-parse", `${commit}^{tree}`, `${head}^{tree}`]).stdout.split("\n");
+  return mergedTree === reviewedTree;
 }
 
 function verifyReviewedPair(repo, base, head) {
@@ -93,8 +94,43 @@ function verifyReviewedPair(repo, base, head) {
   if (diff.code === 0) throw new Error("the reviewed commit pair has an empty diff");
 }
 
+function verifyMergePaths(repo, base, head) {
+  // A non-fast-forward merge can overwrite ignored files even with --no-overwrite-ignore.
+  const changes = git(repo, ["diff", "--no-renames", "--name-status", "--diff-filter=AD", "-z", base, head, "--"]).stdout.split("\0");
+  const deleted = new Set();
+  const deletedByCase = new Set();
+  const added = [];
+  for (let index = 0; index + 1 < changes.length; index += 2) {
+    const path = changes[index + 1];
+    if (changes[index] === "D") {
+      deleted.add(path);
+      deletedByCase.add(path.toLowerCase());
+    } else {
+      added.push(path);
+    }
+  }
+  for (const path of added) {
+    const components = path.split("/");
+    for (let length = 1; length <= components.length; length += 1) {
+      const prefix = components.slice(0, length).join("/");
+      const entry = lstatSync(join(repo, prefix), { throwIfNoEntry: false });
+      if (!entry) break;
+      const directory = entry.isDirectory();
+      if (directory && length < components.length) continue;
+      if (!directory && deleted.has(prefix)) break;
+      if (directory || deletedByCase.has(prefix.toLowerCase())) {
+        const pathspec = directory ? `:(literal)${prefix}` : `:(icase,literal)${prefix}`;
+        const untracked = git(repo, ["ls-files", "--others", "--directory", "-z", "--", pathspec]).stdout;
+        if (untracked === "") break;
+      }
+      throw new Error(`local data would be overwritten by merge at ${prefix}`);
+    }
+  }
+}
+
 function mergeReviewedHead(repo, base, head, message) {
-  git(repo, ["merge", "--no-ff", "-m", message, head]);
+  verifyMergePaths(repo, base, head);
+  git(repo, ["merge", "--no-ff", "--no-overwrite-ignore", "-m", message, head], { captureError: true });
   const mergeCommit = commitAt(repo, "HEAD");
   if (!matchesMerge(repo, mergeCommit, base, head)) {
     throw new Error("merge commit does not match the reviewed parents and tree");
@@ -172,7 +208,29 @@ function ticketMerge(args, inspect) {
   return { ...result, action: "merged", mergeCommit };
 }
 
-function mergeDefault(args) {
+export function firstCommitAfterBase(repo, base, tip) {
+  return git(repo, ["rev-list", "--first-parent", "--ancestry-path", "--reverse", `${base}..${tip}`]).stdout.split("\n")[0];
+}
+
+function defaultMergeState(repo, slug, defaultRef, base, head) {
+  const defaultTip = commitAt(repo, defaultRef);
+  const result = { ok: true, branch: defaultRef, base, head, defaultTip };
+  if (defaultTip !== base) {
+    const candidate = firstCommitAfterBase(repo, base, defaultTip);
+    if (candidate && matchesMerge(repo, candidate, base, head)) {
+      return { ...result, action: "already-merged", mergeCommit: candidate };
+    }
+    return { ...result, action: "drifted", reason: "local default branch does not point at the approved base" };
+  }
+  const integrationRef = `refs/heads/integrations/${slug}`;
+  const integration = git(repo, ["rev-parse", "--verify", "--quiet", `${integrationRef}^{commit}`], { allowedCodes: [0, 1] });
+  if (integration.stdout !== head) {
+    return { ...result, action: "drifted", reason: "integration branch does not point at the approved head" };
+  }
+  return { ...result, action: "ready" };
+}
+
+function mergeDefault(args, inspect) {
   const options = parseArguments(args, [
     { name: "--repo", required: true },
     { name: "--slug", required: true },
@@ -188,21 +246,29 @@ function mergeDefault(args) {
   }
   const repo = realpathSync(resolve(repository));
   requireLock(repo, slug);
+  verifySetup(repo, head);
+  verifyReviewedPair(repo, base, head);
+  const state = defaultMergeState(repo, slug, defaultRef, base, head);
+  if (inspect || state.action === "already-merged") return state;
+  if (state.action === "drifted") throw new Error(state.reason);
   const common = git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout;
   const lock = join(common, "orca-dispatch-default-merge.lock");
   mkdirSync(lock, { mode: 0o700 });
   try {
-    if (checkedOutRef(repo) !== defaultRef) throw new Error("default merge requires the approved local branch checkout");
-    if (commitAt(repo, defaultRef) !== base) throw new Error("local default branch does not point at the approved base");
-    if (commitAt(repo, `refs/heads/integrations/${slug}`) !== head) {
-      throw new Error("integration branch does not point at the approved head");
-    }
-    verifySetup(repo, head);
+    const latest = defaultMergeState(repo, slug, defaultRef, base, head);
+    if (latest.action === "already-merged") return latest;
+    if (latest.action === "drifted") throw new Error(latest.reason);
     if (git(repo, ["status", "--porcelain=v1", "--untracked-files=all"]).stdout !== "") {
       throw new Error("default worktree is not clean");
     }
-    verifyReviewedPair(repo, base, head);
-    const mergeCommit = mergeReviewedHead(repo, base, head, `Merge integrations/${slug} into ${defaultRef.slice("refs/heads/".length)}`);
+    if (checkedOutRef(repo) !== defaultRef || commitAt(repo, "HEAD") !== base) {
+      throw new Error("default merge requires the approved branch checkout at the approved base");
+    }
+    const branch = defaultRef.slice("refs/heads/".length);
+    const mergeCommit = mergeReviewedHead(repo, base, head, `Merge integrations/${slug} into ${branch}`);
+    if (defaultMergeState(repo, slug, defaultRef, base, head).mergeCommit !== mergeCommit) {
+      throw new Error("the approved default branch does not contain the merge on its first-parent history");
+    }
     return { ok: true, action: "merged", branch: defaultRef, base, head, mergeCommit };
   } finally {
     rmdirSync(lock);
@@ -212,8 +278,9 @@ function mergeDefault(args) {
 function main([command, ...args]) {
   if (command === "inspect-ticket-merge") return ticketMerge(args, true);
   if (command === "merge-ticket") return ticketMerge(args, false);
+  if (command === "inspect-default-merge") return mergeDefault(args, true);
   if (command === "merge-default") return mergeDefault(args);
-  throw new Error("usage: integration.mjs inspect-ticket-merge|merge-ticket --repo REPO --slug SLUG --ticket TICKET --base SHA --head SHA | merge-default --repo REPO --slug SLUG --default-ref REF --base SHA --head SHA");
+  throw new Error("usage: integration.mjs inspect-ticket-merge|merge-ticket --repo REPO --slug SLUG --ticket TICKET --base SHA --head SHA | inspect-default-merge|merge-default --repo REPO --slug SLUG --default-ref REF --base SHA --head SHA");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

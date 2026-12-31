@@ -333,8 +333,11 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
     "--ticket", "01-base", "--from", "ready-for-agent", "--to", "in-progress",
   ]);
   assert.equal(claim.status, 0, JSON.stringify(claim.output));
+  writeFileSync(join(repo, ".git/info/exclude"), "/draft.txt\n");
   git(repo, ["checkout", "-b", "ticket/01-example"]);
   writeFileSync(join(repo, "code.txt"), "implemented\n");
+  writeFileSync(join(repo, "draft.txt"), "reviewed file\n");
+  assert.equal(git(repo, ["add", "-f", "draft.txt"]).status, 0);
   commitAll(repo, "feat(example): ticket 01");
   const head = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
   const integration = git(repo, ["rev-parse", "integrations/example"]).stdout.trim();
@@ -360,6 +363,15 @@ test("integration runner performs only the bound no-ff ticket merge", () => {
   assert.equal(ready.status, 0, ready.output.error);
   assert.equal(ready.output.action, "ready");
   assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), integration);
+  const draft = join(repo, "draft.txt");
+  writeFileSync(draft, "local ignored draft\n");
+  const conflict = run(integrationRunner, ["merge-ticket", ...mergeArgs]);
+  assert.equal(conflict.status, 1);
+  assert.match(conflict.output.error, /would be overwritten by merge/);
+  assert.equal(readFileSync(draft, "utf8"), "local ignored draft\n");
+  assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), integration);
+  rmSync(draft);
+
   const merged = run(integrationRunner, ["merge-ticket", ...mergeArgs]);
   assert.equal(merged.status, 0, merged.output.error);
   const mergeCommit = merged.output.mergeCommit;
@@ -420,7 +432,10 @@ test("default merge binds the approved local base even when origin is behind", (
   const localTip = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
   git(repo, ["checkout", "integrations/example"]);
   assert.equal(git(repo, ["merge", "--ff-only", "main"]).status, 0);
-  writeFileSync(join(repo, "code.txt"), "next delivery\n");
+  assert.equal(git(repo, ["mv", "code.txt", "code-renamed.txt"]).status, 0);
+  assert.equal(git(repo, ["mv", "code-renamed.txt", "CODE.txt"]).status, 0);
+  writeFileSync(join(repo, "CODE.txt"), "next delivery\n");
+  writeFileSync(join(repo, "draft.txt"), "reviewed file\n");
   commitAll(repo, "next delivery");
   const head = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
   git(repo, ["checkout", "main"]);
@@ -434,8 +449,65 @@ test("default merge binds the approved local base even when origin is behind", (
   assert.match(stale.output.error, /does not point at the approved base/);
   assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), localTip);
 
-  const merged = run(integrationRunner, [...args, "--default-ref", "refs/heads/main", "--base", localTip]);
+  const approved = [...args.slice(1), "--default-ref", "refs/heads/main", "--base", localTip];
+  const draft = join(repo, "draft.txt");
+  writeFileSync(join(repo, ".git/info/exclude"), "/draft.txt\n");
+  writeFileSync(draft, "local ignored draft\n");
+  const conflict = run(integrationRunner, ["merge-default", ...approved]);
+  assert.equal(conflict.status, 1);
+  assert.match(conflict.output.error, /would be overwritten by merge/);
+  assert.equal(readFileSync(draft, "utf8"), "local ignored draft\n");
+  assert.equal(git(repo, ["rev-parse", "HEAD"]).stdout.trim(), localTip);
+  rmSync(draft);
+
+  const unrelated = git(repo, ["commit-tree", `${localTip}^{tree}`, "-p", localTip, "-m", "empty change"]).stdout.trim();
+  assert.equal(git(repo, ["merge", "--no-ff", "--no-commit", unrelated]).status, 0);
+  assert.equal(git(repo, ["status", "--porcelain"]).stdout, "");
+  const busy = run(integrationRunner, ["merge-default", ...approved]);
+  assert.equal(busy.status, 1, JSON.stringify(busy.output));
+  assert.match(busy.output.error, /MERGE_HEAD exists|conclude your merge/);
+  assert.equal(git(repo, ["rev-parse", "MERGE_HEAD"]).stdout.trim(), unrelated);
+  assert.equal(git(repo, ["rev-parse", "refs/heads/main"]).stdout.trim(), localTip);
+  assert.equal(git(repo, ["merge", "--abort"]).status, 0);
+
+  assert.equal(git(repo, ["config", "merge.verifySignatures", "true"]).status, 0);
+  const unsigned = run(integrationRunner, ["merge-default", ...approved]);
+  assert.equal(unsigned.status, 1, JSON.stringify(unsigned.output));
+  assert.match(unsigned.output.error, /signature/i);
+  assert.equal(git(repo, ["rev-parse", "main"]).stdout.trim(), localTip);
+  assert.equal(git(repo, ["status", "--porcelain"]).stdout, "");
+  assert.equal(git(repo, ["config", "--unset", "merge.verifySignatures"]).status, 0);
+
+  const merged = run(integrationRunner, ["merge-default", ...approved]);
   assert.equal(merged.status, 0, merged.output.error);
   assert.equal(git(repo, ["show", "-s", "--format=%P", merged.output.mergeCommit]).stdout.trim(), `${localTip} ${head}`);
+  assert.equal(git(repo, ["symbolic-ref", "HEAD"]).stdout.trim(), "refs/heads/main");
+  assert.equal(git(repo, ["rev-parse", "refs/heads/main"]).stdout.trim(), merged.output.mergeCommit);
+  assert.equal(git(repo, ["status", "--porcelain"]).stdout, "");
   assert.equal(git(repo, ["rev-parse", "refs/remotes/origin/main"]).stdout.trim(), remoteTip);
+
+  const retried = run(integrationRunner, ["merge-default", ...approved]);
+  assert.equal(retried.status, 0, retried.output.error);
+  assert.equal(retried.output.action, "already-merged");
+  assert.equal(retried.output.mergeCommit, merged.output.mergeCommit);
+
+  assert.equal(git(repo, ["commit", "--allow-empty", "-m", "later delivery"]).status, 0);
+  const laterTip = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+  assert.equal(git(repo, ["checkout", "integrations/example"]).status, 0);
+  assert.equal(git(repo, ["commit", "--allow-empty", "-m", "later integration change"]).status, 0);
+  const recovered = run(integrationRunner, ["inspect-default-merge", ...approved]);
+  assert.equal(recovered.status, 0, recovered.output.error);
+  assert.equal(recovered.output.action, "already-merged");
+  assert.equal(recovered.output.mergeCommit, merged.output.mergeCommit);
+  assert.equal(recovered.output.defaultTip, laterTip);
+  assert.equal(git(repo, ["rev-parse", "main"]).stdout.trim(), laterTip);
+
+  const baseTree = git(repo, ["rev-parse", `${localTip}^{tree}`]).stdout.trim();
+  const wrongTree = git(repo, ["commit-tree", baseTree, "-p", localTip, "-p", head, "-m", "same parents, different tree"]);
+  assert.equal(wrongTree.status, 0, wrongTree.stderr);
+  assert.equal(git(repo, ["update-ref", "refs/heads/main", wrongTree.stdout.trim(), laterTip]).status, 0);
+  const drifted = run(integrationRunner, ["inspect-default-merge", ...approved]);
+  assert.equal(drifted.status, 0, drifted.output.error);
+  assert.equal(drifted.output.action, "drifted");
+  assert.equal(drifted.output.mergeCommit, undefined);
 });

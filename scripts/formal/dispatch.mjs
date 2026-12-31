@@ -345,7 +345,7 @@ export function verifyDispatchContract(soul, check) {
       if (refsMatch === "否") return "重新终审";
       if (clean === "否") return "停止并核对工作树";
       if (conflict === "无") return "合并并记录 merge commit";
-      if (conflict === "机械") return "机械解决后合并并记录";
+      if (conflict === "机械") return "在 integration 解决后重新终审";
       return "交 owner，保持 item open";
     }
     for (const refsMatch of yesNo) for (const clean of yesNo) {

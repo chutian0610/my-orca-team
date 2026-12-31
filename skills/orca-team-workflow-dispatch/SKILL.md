@@ -97,23 +97,29 @@ node <dispatch-skill>/scripts/integration.mjs merge-ticket \
   --base <integration-head-sha> --head <reviewed-ticket-head-sha>
 ```
 
-The read-only inspection reports `ready`, `already-merged`, or `already-done`. For `ready`, reconcile the worktree and run `fixed-point` on the ticket checkout with the actual ticket ref before calling `merge-ticket`. The merge runner verifies both refs, the integration checkout, a clean worktree and the reviewed diff, then executes `git merge --no-ff`. A retry recognizes the original merge by both parents and its tree, even after the ticket ref was removed. `already-done` also verifies the exact one-line status commit. Continue unfinished cleanup, status bookkeeping or decision handling from the original item intent before entering the frontier.
+The read-only inspection reports `ready`, `already-merged`, or `already-done`. For `ready`, reconcile the worktree and run `fixed-point` on the ticket checkout with the actual ticket ref before calling `merge-ticket`. The merge runner verifies both refs, the integration checkout, a clean worktree and the reviewed diff. It checks for paths that would overwrite local data, including ignored files, before executing `git merge --no-ff --no-overwrite-ignore`. A retry recognizes the original merge by both parents and its tree, even after the ticket ref was removed. `already-done` also verifies the exact one-line status commit. Continue unfinished cleanup, status bookkeeping or decision handling from the original item intent before entering the frontier.
 
 ## Owner-approved default merge
 
-During final-spec review use the local default branch ref and its tip as the reviewed base. Fetch origin when configured, and verify its default tip is contained in the local default branch before requesting review or consuming approval. If it is missing from local history, ask the owner to synchronize the local default branch. On approval, rebind the reviewed local and integration refs using `fixed-point` from the integration checkout. Then check out the approved local default branch and run under the slug lock:
+During final-spec review use the local default branch ref and its tip as the reviewed base. Fetch origin when configured and verify its default tip is contained in the local default branch before requesting review or starting a merge. If it is missing from local history, ask the owner to synchronize the local default branch. Persist the owner approval and the bound merge intent on the item. Under the slug lock, inspect the original pair before any merge or drift handling:
 
 ```bash
+node <dispatch-skill>/scripts/integration.mjs inspect-default-merge \
+  --repo <repository> --slug <slug> --default-ref refs/heads/<default-branch> \
+  --base <approved-base-sha> --head <approved-head-sha>
+
 node <dispatch-skill>/scripts/integration.mjs merge-default \
   --repo <repository> --slug <slug> --default-ref refs/heads/<default-branch> \
   --base <approved-base-sha> --head <approved-head-sha>
 ```
 
-The runner serializes default merges across slugs, verifies the checkout and both refs again, and verifies that the first and second merge parents match the approved pair. Its shared lock is `<git-common-dir>/orca-dispatch-default-merge.lock`; reconcile any interrupted merge and verify the holder has exited before clearing a stale lock. Record the returned merge commit before `READY_TO_MERGE`. The runner performs local merges only and does not push or resolve conflicts.
+- `ready`: run `fixed-point` from the integration checkout and check out the approved local branch with `git switch --no-overwrite-ignore` before running `merge-default`. The runner serializes writes with `<git-common-dir>/orca-dispatch-default-merge.lock`, rechecks the integration tip, clean worktree and local-data overwrite risk, then runs the native `git merge --no-ff --no-overwrite-ignore` on the approved default checkout. It verifies the resulting merge by first parent, second parent and reviewed tree before returning. If a stale lock cannot be safely recovered, report it and retain the intent.
+- `already-merged`: resume the unfinished item actions using the returned merge SHA. Inspection recognizes the original merge on the approved branch's first-parent history, including after the branch advances. Record the merge commit before `READY_TO_MERGE`.
+- `drifted`: invalidate the approval and request a fresh final-spec review. See [the workflow configuration reference](references/workflow.md) for the re-review route and compatibility with existing revisions.
 
 ## External status mirror
 
-When the local intake adopted a canonical GitHub pointer, use [scripts/status-mirror.mjs](scripts/status-mirror.mjs) under the same repository/slug dispatch lock to project one of two durable local outcomes. Run `prepare` while checked out at the bound local commit and with a clean worktree. The reviewed head must be the tip of `integrations/<slug>` and have exactly one canonical dated intake for the slug. Its metadata must contain the matching pointer. A `done` projection verifies the same intake at the merge commit too.
+When the local intake adopted a canonical GitHub pointer, use [scripts/status-mirror.mjs](scripts/status-mirror.mjs) under the same repository/slug dispatch lock to project one of two durable local outcomes. Run `prepare` with a clean worktree. For `awaiting-owner-review`, check out the reviewed `integrations/<slug>` tip. For `done`, check out the bound local default branch containing the verified merge. The reviewed Head must contain exactly one canonical dated intake for the slug with the matching pointer. A `done` projection verifies the same intake at the merge commit too.
 
 ```bash
 node <dispatch-skill>/scripts/status-mirror.mjs prepare <repository> <slug> \
@@ -144,7 +150,7 @@ node <dispatch-skill>/scripts/status-mirror.mjs sync <repository> <slug> \
   --provider-command <owner-configured-provider>
 ```
 
-The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. Before every provider call, the runner re-verifies the intake pointer and reviewed pair. For `awaiting-owner-review`, the integration tip must still equal the reviewed Head. For `done`, check both merge parents and that the merge commit is still contained in the default branch. A failed re-verification or provider failure leaves the projection `pending`. Retry provider failures with the same event ID while the local evidence still holds; after integration drift, use the next accepted final review. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
+The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. Before every provider call, the runner re-verifies the intake pointer and reviewed pair. For `awaiting-owner-review`, the integration tip must still equal the reviewed Head. For `done`, check both merge parents, the reviewed tree and the merge position on the default branch first-parent history. A failed re-verification or provider failure leaves the projection `pending`. Retry with the same event ID while the review remains current and the local evidence still holds. The next accepted final review uses its own review ID and event and supersedes a pending projection even when Base and Head are unchanged. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
 
 ## Workflow context
 

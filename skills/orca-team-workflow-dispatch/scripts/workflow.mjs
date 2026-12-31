@@ -24,9 +24,9 @@ const handlers = {
   "ticket-decision": { role: "dispatch", accepts: ["ticket.review-passed"], emits: ["ticket.assigned", "final-spec.requested"] },
   "ticket-blocked": { role: "dispatch", accepts: ["ticket.circuit-broken"], emits: ["ticket.owner-rework-requested"] },
   "final-review": { role: "qa", accepts: ["final-spec.requested"], emits: ["final-spec.completed"] },
-  "final-blocked": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested"] },
-  "final-decision": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested", "retro.requested"] },
-  "owner-review": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested", "retro.requested"] },
+  "final-blocked": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested", "final-spec.requested"] },
+  "final-decision": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested", "retro.requested", "final-spec.requested"] },
+  "owner-review": { role: "dispatch", accepts: ["final-spec.completed"], emits: ["ticket.owner-rework-requested", "retro.requested", "final-spec.requested"] },
   retro: { role: "retro", accepts: ["retro.requested"] },
 };
 const stageName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

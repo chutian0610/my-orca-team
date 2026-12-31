@@ -40,7 +40,7 @@
    - 发布后回读本地票文件，校验 `Blocked by`、`Status` 和 `Rework attempts`。
 4. **设计产物入库门**
 
-   在首次发送 `implementation.requested` 前，运行 `/orca-team-workflow-gate` 的 `implementation-workbench`，传本轮 local intake、spec 和 `ticketsDir`。`.orca/docs/adr/` 由 gate 自动纳入；其余新增或修改的 `GLOSSARY.md` 和调研依赖产物要补传。已存在的 return ledger 由 gate 自动纳入。
+   在首次发送 `implementation.requested` 前，运行 `/orca-team-workflow-gate` 的 `implementation-workbench`，用 `--intake` 传信封绑定的 `tracker.intake`，并传同一 slug、spec 和 `ticketsDir`。`.orca/docs/adr/` 由 gate 自动纳入；其余新增或修改的 `GLOSSARY.md` 和调研依赖产物要补传。已存在的 return ledger 由 gate 自动纳入。
 
    gate 失败时不发送 handoff；把失败路径和建议的 path-scoped 命令交给 owner，请其提交后回复。owner 的口头确认不能替代 gate 核验；收到回复后重跑，全部通过才能进入第 5 步。
 

@@ -97,6 +97,9 @@
     {"from": "final-blocked", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
     {"from": "final-decision", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
     {"from": "owner-review", "event": "ticket.owner-rework-requested", "branches": [{"to": "ticket-review"}]},
+    {"from": "final-blocked", "event": "final-spec.requested", "branches": [{"to": "final-review"}]},
+    {"from": "final-decision", "event": "final-spec.requested", "branches": [{"to": "final-review"}]},
+    {"from": "owner-review", "event": "final-spec.requested", "branches": [{"to": "final-review"}]},
     {"from": "owner-review", "event": "retro.requested", "branches": [{"to": "retro"}]},
     {"from": "final-decision", "event": "retro.requested", "branches": [{"to": "retro"}]}
   ]

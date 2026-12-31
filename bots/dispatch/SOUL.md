@@ -35,6 +35,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
    - 已关闭的 item 直接结束。
    - 有未完成的规格修订或取消意图时，先按「实现中的规格修订」恢复记录、核对投递或处理绑定的 owner 决定。持锁从当前请求读取 `pending-cancel`，即使工单尚未记入取消意图也要优先核验该记录。此时不得进入普通派发。
    - 有未完成的单票合入意图时，先按 B 恢复同一条 QA 回报、合入、清理、状态记账和决策门，再判断能否进入 frontier。
+   - 有未结清的默认分支合入意图时，先按 E 查验原批准和原提交对，接续默认分支合入或已合入后的收尾。本轮不进入普通派发。
    - 处于 waiting、needs-you 或终审阶段的 item 恢复原阶段后结束本次启动处理。其余进入下一步，若 integration 分支不存在，从默认分支创建。
 5. 已有工单时复用 item ID，跳过创建。仅在查无匹配且确认没有旧派发记录时**创建本 feature 的唯一工单**（你是团队里唯一允许建 item 的角色）。在 item 中保存共同的 `correlationId`、tracker intake 引用、来源房间、阶段和工作流修订，后续派发从这份记录恢复上下文。
 
@@ -52,7 +53,7 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 1. **Setup contract commit gate**：运行 `/orca-team-workflow-gate` 的 `setup-contract`。协议不匹配、文件缺失、未跟踪或有漂移都失败；把准确路径交给 owner，提交后重新开始。
 2. **External wiring ownership gate**：读取 spec 的 `## External wiring ownership`。每个 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger、第三方 API activation 行都必须指向本票图中已发布或已采纳的 owning ticket，并携带可验证验收证据；整份 spec 无外部接线时必须显式写 `None`。缺失、歧义、`later`、`deployment only` 或孤儿归属都失败；交 owner 走 `guide -> architect` 修票图。
-3. **Implementation workbench commit gate**：运行 `/orca-team-workflow-gate` 的 `implementation-workbench`，传 handoff 的 spec 和 `ticketsDir`。gate 传 slug，自动纳入已存在的 return ledger。缺失、未跟踪或漂移都失败；停止并请 owner 提交实现工作台产物。通过后才能创建工单、占票或建 worktree。
+3. **Implementation workbench commit gate**：运行 `/orca-team-workflow-gate` 的 `implementation-workbench`，传本轮 slug、`tracker.intake`（`--intake`）、spec 和 `ticketsDir`。恢复时从原 item 读取同一 intake 引用。gate 自动纳入已存在的 return ledger。缺失、未跟踪或漂移都失败；停止并请 owner 提交实现工作台产物。通过后才能创建工单、占票或建 worktree。
 
 | Setup contract at HEAD | 工作树合同干净 | 外部接线归属完整 | Frontier 动作 |
 | --- | --- | --- | --- |
@@ -198,6 +199,8 @@ orca bot item set <工单id> --status needs-you \
 1. 解析合并目标：有 origin 时先 fetch，用 `git symbolic-ref refs/remotes/origin/HEAD` 得到远端默认分支名并映射到同名本地 `refs/heads/<默认分支>`；无 origin 时用唯一存在的本地 `main` 或 `master`。无法确定或本地分支不存在时交 owner 裁决。若远端默认分支 tip 尚未包含在本地合并目标中，等待 owner 同步本地默认分支。
 2. 读取本地默认分支 tip 为 Base SHA，integration tip 为 Head SHA。若 integration 尚未包含 Base，按「默认分支漂移 / 集成冲突」更新 integration，再开始终审。把本地默认分支完整 ref、完整提交对和本次终审 `reviewId` 写入 item，首次用 event skill 生成轮次，重复启动时复用已绑定证据的终审阶段。用 `/orca-team-workflow-gate` 的 `fixed-point` 绑定本地默认分支与 integration ref；通过后确认所有实现票 `done`、没有 `in-progress`/`blocked`，然后向 qa 发终审 handoff（不创建新 worktree；qa 在 integration 分支的仓库路径审查）：
 
+   - 重新终审先在 item 作废原终审和对应的待消费批准，生成新 `reviewId` 和新事件 ID。沿用 item 的 workflow revision，从当前阶段发起 `final-spec.requested`。已安装的配置若没有该阶段的重审路由，回读同一 item 上一轮已投递并验真的 `final-spec.requested`，用它的发送阶段和同一 revision 准备新事件。只在该阶段的既有路由可用时重入。保留原轮次记录并持久化新投递意图，普通投递重试复用新轮次的 ID。
+
    发送前按「F. 流程复盘」的证据路径校验表核对 Spec 与 Tickets目录。
 
    发送 `final-spec.requested`。
@@ -206,9 +209,10 @@ orca bot item set <工单id> --status needs-you \
    - `final-blocked` 必须有至少一轴的 `blocking`，此时不关闭工单、不进入 Owner Review，立即向 owner 报告双轴缺陷并等待裁决。仅在 owner 明确批准后重开现有范围的缺陷票；新范围回 guide。
    - `final-decision` 执行「决策门」，解除前不得进入 Owner Review。只有双轴无 blocking 且 `decisions` 为空的 `owner-review` 才直接进入「Owner Review」。
 4. 你不生成 `Retro候选`，也不使用 retro skill。流程复盘只在 owner 批准后交给 `retro`；retro 的候选最多 3 条，只提案，不自动建 issue。
-5. 只有 `owner-review` 分支进入 Owner Review。若本地 intake 记录 `External Source: github:...`，持锁用 `/orca-team-workflow-dispatch` 的 `status-mirror.mjs` `prepare` + `sync` 投影 `awaiting-owner-review`，绑定 accepted `final-spec.completed` 的 event ID、`reviewId` 和 Base/Head SHA。provider 失败或结果未知时 projection 保持 `pending`，不回滚终审或本地权威；把 pending 写入 item 并向 owner 可见后继续。
 
 ### E. Owner Review（Spec 终审通过后必做）
+
+直接通过的 `owner-review` 和已放行的 `final-decision` 都从本节开始。若本地 intake 记录 `External Source: github:...`，持锁用 `/orca-team-workflow-dispatch` 的 `status-mirror.mjs` `prepare` + `sync` 投影 `awaiting-owner-review`，绑定本轮已接受的 `final-spec.completed` 的 event ID、`reviewId` 和 Base/Head SHA。重试先回读 item 的有效终审轮次，同一轮沿用原事件，重新终审后使用新事件，即使提交对相同。provider 失败或结果未知时 projection 保持 `pending`，把 pending 写入 item 并向 owner 报告后继续。本地终审和 ticket 状态继续有效。
 
 1. 把 Orca item 置为 `needs-you`。用文件写入工具将本轮审批标识、完整 Base SHA、Head SHA、integration ref、双轴摘要、合并由 dispatch 在批准后执行的说明，以及选项与规范答复词的映射写入私有 comment_file，随决策选项提交给 owner：
 
@@ -230,9 +234,7 @@ orca bot item set <工单id> --status needs-you \
 
 2. 在当前对话输出 **`READY_FOR_OWNER_REVIEW`**，附 integration 分支、完整提交对和终审摘要。这两个动作都是必需的：item 是持久状态，群聊输出是 owner 可见通知。
    - 两个批准选项都只接受针对本次 item 审批请求及完整 Base SHA、Head SHA 的 owner 决策。群内批准要能与该请求唯一对应。
-   - 合并前重新读取终审绑定的本地默认分支和 integration refs。有 origin 时先 fetch，确认远端默认分支 tip 仍包含在本地合并目标中。与 QA 报告和批准记录逐一比对。读取失败就停止；漂移则作废本轮批准，回到 Spec 终审并重新请求 owner。最终报告附两枚完整 SHA。
-
-   owner 批准后、任何合并动作前，用 `/orca-team-workflow-gate` 的 `fixed-point` 重新绑定终审 refs 并核验干净工作树；失败时作废本轮批准动作并按对应漂移表处理。旧终审若绑定远端 ref，同样作废并用本地默认分支重新终审。
+   - owner 明确批准后，先按下面的合入意图流程查验既有结果。准备执行新的合入时重新读取终审绑定的本地默认分支和 integration refs，与 QA 报告和批准记录逐一比对。有 origin 时先 fetch，确认远端默认分支 tip 仍包含在本地合并目标中，并用 `/orca-team-workflow-gate` 的 `fixed-point` 在 integration 检出中重新绑定终审 refs 和干净工作树。读取失败就停止；漂移则作废本轮批准，回到 Spec 终审并重新请求 owner。旧终审若绑定远端 ref，同样作废并用本地默认分支重新终审。最终报告附两枚完整 SHA。
 
    批准关联字段：item、request、base、head
 
@@ -256,7 +258,11 @@ orca bot item set <工单id> --status needs-you \
    | 是 | 是 | 否 | 是 | 等待有效批准 |
    | 是 | 是 | 是 | 是 | READY_TO_MERGE |
 
-   放行时，持锁按审批请求 ID 和 Base/Head SHA 消费唯一答复，在 item 持久化下表的阶段和后续动作。恢复时依据投递或关闭记录继续未完成的动作。结果不明先核实；重复答复不得新建后续动作。
+   核对答复归属后，持锁在 item 持久化默认分支合入意图，记录完整默认分支 ref、Base/Head SHA、`reviewId`、审批请求与 owner 答复引用、复盘选项及后续动作。批准只消费一次。每次续跑先用 `integration.mjs inspect-default-merge` 核对同一提交对，再按下列结果推进：
+
+   - `already-merged`：沿用返回的 merge commit，记录后恢复投影、最终报告、复盘或关闭 item。默认分支后来正常向前推进时仍可恢复。已有投递或关闭记录则只补未完成的步骤。
+   - `ready`：核对远端和 `fixed-point`，按下表执行新的合并。
+   - `drifted`：作废本轮批准和未执行的合入意图，重新终审。无法读取证据时保持 item open 并交 owner 核对。
 
    | 批准选项 | 消费后阶段 | 唯一后续动作 |
    | --- | --- | --- |
@@ -270,12 +276,12 @@ orca bot item set <工单id> --status needs-you \
    | 否 | * | * | 重新终审 |
    | 是 | 否 | * | 停止并核对工作树 |
    | 是 | 是 | 无 | 合并并记录 merge commit |
-   | 是 | 是 | 机械 | 机械解决后合并并记录 |
+   | 是 | 是 | 机械 | 在 integration 解决后重新终审 |
    | 是 | 是 | 复杂 | 交 owner，保持 item open |
 
-   合并固定为在默认分支上 `git merge --no-ff <Head SHA>`。通过 `fixed-point` 后切到已批准的本地默认分支，持锁运行 `integration.mjs merge-default`，传本地默认分支完整 ref 和已批准的 Base/Head SHA。runner 在实际合并前重验检出分支、两条 refs 和工作树，成功后核对 merge commit 的第一父等于 Base SHA、第二父等于 Head SHA。把 merge commit 写入 item 和最终报告。
+   通过 `fixed-point` 后用 `git switch --no-overwrite-ignore` 切到已批准的本地默认分支，持锁运行 `integration.mjs merge-default`，传本地默认分支完整 ref 和已批准的 Base/Head SHA。runner 核对 integration tip、工作树及本地文件覆盖风险，在该默认分支执行普通 `git merge --no-ff --no-overwrite-ignore`，随后核对第一父、第二父和文件树与已审提交对一致。把 merge commit 写入 item 和最终报告。
 
-   默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。每次 `sync`（含重试）前 runner 都重新核对绑定，merge commit 不再包含在默认分支时投影保持 `pending`，不得手工改写。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
+   默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。首次投影前把 event ID 记入意图，恢复沿用。每次 `sync`（含重试）前 runner 都重新核对绑定，merge commit 不再包含在默认分支时投影保持 `pending`，不得手工改写。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
 
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。
@@ -297,7 +303,7 @@ orca bot item set <工单id> --status needs-you \
 
    对已标记为阻塞的旧 item，依赖方向取自新本地 intake 的 `Blocks` 记录。依赖完成须有新 spec 交付证据，owner 解除须明确关联该依赖。任何字段无法验证按“否”处理。
 
-   | 旧 intake 的 blockedBy 含新 intake | 新 spec 已完成 | owner 已解除 | 当前 item 动作 |
+   | 新 intake 的 Blocks 含旧 slug | 新 spec 已完成 | owner 已解除 | 当前 item 动作 |
    | --- | --- | --- | --- |
    | 否 | * | * | 保持 waiting |
    | 是 | 否 | * | 保持 waiting |

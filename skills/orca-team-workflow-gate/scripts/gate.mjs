@@ -60,7 +60,7 @@ function parseArguments(args, definitions) {
 
 function commandDefinition(command, definitions) {
   if (!definitions) {
-    throw new Error("usage: gate.mjs setup-contract --repo REPO | implementation-workbench --repo REPO --spec PATH --slug SLUG [--tickets-dir PATH] [--path PATH]... | fixed-point --repo REPO --base SHA --head SHA [--base-ref REF] [--head-ref REF] | final-report-path --repo REPO --slug SLUG --review-id ID");
+    throw new Error("usage: gate.mjs setup-contract --repo REPO | implementation-workbench --repo REPO --intake PATH --spec PATH --slug SLUG --tickets-dir PATH [--path PATH]... | fixed-point --repo REPO --base SHA --head SHA [--base-ref REF] [--head-ref REF] | final-report-path --repo REPO --slug SLUG --review-id ID");
   }
   return parseArguments(command, definitions);
 }
@@ -138,7 +138,7 @@ function checkPathAtHead(repo, path) {
   const absolutePath = repositoryPath(repo, path);
   if (!absolutePath || !existsSync(absolutePath)) {
     return {
-      check: checkFailure("path-at-head", `${path} is missing from the working tree`, { path }),
+      failures: [checkFailure("path-at-head", `${path} is missing from the working tree`, { path })],
       paths: [path],
     };
   }
@@ -166,7 +166,7 @@ function checkPathAtHead(repo, path) {
   } else if (status.stdout.trim() !== "") {
     failures.push(checkFailure("path-clean", `${path} has working-tree drift`, { path, status: status.stdout.trim().split(/\r?\n/) }));
   }
-  return { check: failures[0], failures, paths: worktreeFiles.length > 0 ? worktreeFiles : [path] };
+  return { failures, paths: worktreeFiles.length > 0 ? worktreeFiles : [path] };
 }
 
 function suggestedCommands(paths) {
@@ -264,6 +264,7 @@ function setupContract(args) {
 function implementationWorkbench(args) {
   const options = commandDefinition(args, [
     { name: "--repo", required: true },
+    { name: "--intake", required: true },
     { name: "--spec", required: true },
     { name: "--slug", required: true },
     { name: "--tickets-dir" },
@@ -273,12 +274,15 @@ function implementationWorkbench(args) {
   const spec = relativeArtifact(options["--spec"], "--spec");
   const slug = options["--slug"];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("--slug must be a kebab-case slug");
+  const intake = relativeArtifact(options["--intake"], "--intake");
+  const intakePath = new RegExp(`^\\.orca/intake/(?:\\d{4}-\\d{2}-\\d{2}-)?${slug}\\.md$`);
+  if (!intakePath.test(intake)) throw new Error(`--intake must name the .orca/intake Markdown file for ${slug}; got ${intake}`);
   const specDirectory = `.orca/${slug}/spec`;
   if (!spec.startsWith(`${specDirectory}/`)) {
     throw new Error(`--spec must be a file inside ${specDirectory}/; got ${spec}`);
   }
   const ticketsDirectory = options["--tickets-dir"] === undefined ? undefined : relativeArtifact(options["--tickets-dir"], "--tickets-dir");
-  const paths = [spec];
+  const paths = [intake, spec];
 
   const gate = readSetupGate(repo);
   if (!gate.exists || gate.error || gate.value?.status !== "complete" ||
@@ -292,9 +296,16 @@ function implementationWorkbench(args) {
   if (ticketsDirectory !== issuesDirectory) {
     throw new Error(`--tickets-dir must be ${issuesDirectory}; got ${ticketsDirectory}`);
   }
-  paths.push(ticketsDirectory, ".orca/intake");
+  paths.push(ticketsDirectory);
 
   const failures = [];
+  for (const [id, path] of [["intake-file", intake], ["spec-file", spec]]) {
+    const entry = lstatSync(join(repo, path), { throwIfNoEntry: false });
+    const committed = git(repo, ["ls-tree", "--full-tree", "HEAD", "--", `:(literal)${path}`]);
+    if ((entry && !entry.isFile()) || (committed.stdout && !/^100(?:644|755) blob /.test(committed.stdout))) {
+      failures.push(checkFailure(id, `${path} must be a regular file in the worktree and at HEAD`, { path }));
+    }
+  }
   if (existsSync(join(repo, "docs/adr"))) {
     failures.push(checkFailure("adr-layout", "legacy docs/adr must be migrated to .orca/docs/adr by setup", { path: "docs/adr" }));
   }

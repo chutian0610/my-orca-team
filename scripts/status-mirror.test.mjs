@@ -102,13 +102,13 @@ function makeProvider(key) {
   return provider;
 }
 
-function prepareAwaiting(repo, eventId, base, head) {
+function prepareAwaiting(repo, eventId, base, head, reviewId = "review-1") {
   return lock(repo, "example", () => run([
     "prepare", repo, "example",
     "--event-id", eventId,
     "--projection", "awaiting-owner-review",
     "--source", source,
-    "--review-id", "review-1",
+    "--review-id", reviewId,
     "--base-sha", base,
     "--head-sha", head,
   ]));
@@ -234,7 +234,7 @@ test("a pending owner-review projection cannot sync after the integration tip ad
   assert.equal(record.attempts, 2);
 });
 
-test("done projection binds a verified default-branch merge and approval", () => {
+test("done projection binds a verified merge and approval after the default branch advances", () => {
   const repo = newRepo("done");
   const base = git(repo, ["rev-parse", "HEAD"]);
   git(repo, ["checkout", "-b", "integrations/example"]);
@@ -244,6 +244,9 @@ test("done projection binds a verified default-branch merge and approval", () =>
   git(repo, ["checkout", "main"]);
   git(repo, ["merge", "--no-ff", "-m", "Merge approved integration", head]);
   const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  writeFileSync(join(repo, "later.txt"), "later delivery\n");
+  commitAll(repo, "later delivery");
+  git(repo, ["branch", "-d", "integrations/example"]);
   const provider = makeProvider("done-provider");
 
   const prepared = lock(repo, "example", () => run([
@@ -309,7 +312,7 @@ test("done rejects an ordinary commit that is not a two-parent merge", () => {
   assert.match(rejected.output.error, /second parent/);
 });
 
-test("sync re-verifies that the bound merge commit is still contained in the default branch", () => {
+test("sync re-verifies the bound merge on the default branch's first-parent history", () => {
   const repo = newRepo("sync-reverify");
   const base = git(repo, ["rev-parse", "HEAD"]);
   git(repo, ["checkout", "-b", "integrations/example"]);
@@ -332,11 +335,18 @@ test("sync re-verifies that the bound merge commit is still contained in the def
   git(repo, ["reset", "--hard", "HEAD^"]);
   const drifted = sync(repo, provider, eventId);
   assert.equal(drifted.status, 1);
-  assert.match(drifted.output.error, /no longer contained in the bound default branch/);
+  assert.match(drifted.output.error, /first-parent history/);
   const pending = lock(repo, "example", () => run(["inspect", repo, "example", "--event-id", eventId]));
   assert.equal(pending.output.records[0].status, "pending");
   assert.equal(pending.output.records[0].attempts, 1);
   assert.equal(pending.output.records[0].providerEvidence, null);
+
+  writeFileSync(join(repo, "other.txt"), "unrelated default branch work\n");
+  commitAll(repo, "unrelated delivery");
+  git(repo, ["merge", "--no-ff", "-m", "merge staging delivery", mergeCommit]);
+  const secondParent = sync(repo, provider, eventId);
+  assert.equal(secondParent.status, 1);
+  assert.match(secondParent.output.error, /first-parent history/);
 
   git(repo, ["reset", "--hard", mergeCommit]);
   writeFileSync(join(repo, "later.txt"), "later default branch work\n");
@@ -344,7 +354,7 @@ test("sync re-verifies that the bound merge commit is still contained in the def
   const synced = sync(repo, provider, eventId);
   assert.equal(synced.status, 0, JSON.stringify(synced.output));
   assert.equal(synced.output.record.status, "synced");
-  assert.equal(synced.output.record.attempts, 2);
+  assert.equal(synced.output.record.attempts, 3);
 });
 
 test("done requires the exact reviewed parents and bound default branch checkout", () => {
@@ -439,6 +449,32 @@ test("a newer same-source projection supersedes the older projection", () => {
   const synced = sync(repo, provider, "owner-approved-event-newer");
   assert.equal(synced.status, 0, JSON.stringify(synced.output));
   assert.equal(synced.output.record.status, "synced");
+});
+
+test("a new review supersedes a pending review of the same commit pair", () => {
+  const repo = newRepo("same-pair-review");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  const provider = makeProvider("same-pair-review-provider");
+  const first = prepareAwaiting(repo, "event-from-review-1", base, head);
+  assert.equal(first.status, 0, JSON.stringify(first.output));
+  assert.equal(sync(repo, provider, "event-from-review-1", { STATUS_MIRROR_PROVIDER_FAIL: "1" }).status, 1);
+  const duplicate = prepareAwaiting(repo, "different-event-for-review-1", base, head);
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.output.error, /already bound/);
+
+  const second = prepareAwaiting(repo, "event-from-review-2", base, head, "review-2");
+  assert.equal(second.status, 0, JSON.stringify(second.output));
+  const superseded = sync(repo, provider, "event-from-review-1");
+  assert.equal(superseded.status, 1);
+  assert.match(superseded.output.error, /superseded/);
+  const synced = sync(repo, provider, "event-from-review-2");
+  assert.equal(synced.status, 0, JSON.stringify(synced.output));
+  assert.equal(synced.output.record.reviewId, "review-2");
+  assert.match(synced.output.record.providerEvidence, /:event-from-review-2:.*:review-2$/);
 });
 
 test("done is terminal and rejects a delayed owner-review projection", () => {

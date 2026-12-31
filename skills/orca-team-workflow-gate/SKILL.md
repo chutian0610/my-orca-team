@@ -12,7 +12,7 @@ Run the CLI from the installed skill:
 
 ```bash
 node <gate-skill>/scripts/gate.mjs setup-contract --repo <repository> [--path <path>]...
-node <gate-skill>/scripts/gate.mjs implementation-workbench --repo <repository> --spec <path> --slug <slug> [--tickets-dir <path>] [--path <path>]...
+node <gate-skill>/scripts/gate.mjs implementation-workbench --repo <repository> --intake <tracker.intake> --spec <path> --slug <slug> --tickets-dir <path> [--path <path>]...
 node <gate-skill>/scripts/gate.mjs fixed-point --repo <repository> --base <sha> --head <sha> [--base-ref <ref>] [--head-ref <ref>]
 node <gate-skill>/scripts/gate.mjs final-report-path --repo <repository> --slug <slug> --review-id <reviewId>
 ```
@@ -29,7 +29,7 @@ Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, 
 
 ### `implementation-workbench`
 
-Verify the durable implementation inputs are committed and clean before implementation. Pass the spec and `ticketsDir`; both are bound to the envelope slug, so `--spec` must be a file inside `.orca/<slug>/spec/` and `--tickets-dir` must be exactly `.orca/<slug>/issues`, and the gate refuses any other path before reading artifacts. The gate also checks `.orca/intake/`, `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and rejects legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
+Verify the durable implementation inputs are committed and clean before implementation. Pass the envelope's `tracker.intake`, spec and `ticketsDir` with its slug. `--intake` accepts `.orca/intake/YYYY-MM-DD-<slug>.md` and the legacy `.orca/intake/<slug>.md`. The gate checks only the named intake. `--spec` names a file inside `.orca/<slug>/spec/` and `--tickets-dir` names `.orca/<slug>/issues`. The intake and spec must be regular files at HEAD and in the worktree. The gate also checks `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and rejects legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`. `dispatch` repeats it before frontier side effects.
 
 ### `fixed-point`
 

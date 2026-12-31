@@ -101,7 +101,7 @@ architect 写设计产物前在仓库和 slug 的共用锁下核对请求、工�
 
 `qa` 把终审报告写到 `<git-common-dir>/orca-final-reports/<slug>/<reviewId>.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传绝对路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
-终审通过后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。投影时重验 integration tip，pending 向 owner 报告。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两种批准均由 `integration.mjs merge-default` 复核本地默认分支和 integration refs，按批准的提交对合并，记录两父正确的 merge commit 后投影 `done` 并输出 `READY_TO_MERGE`。前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败时保持 item open 并交 owner。
+终审直接通过或经决策门放行后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。投影时重验 integration tip，pending 向 owner 报告。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两种批准均由 `integration.mjs merge-default` 在已批准的本地默认分支上创建两父合并，并核对已审文件树。记录 merge commit 后投影 `done` 并输出 `READY_TO_MERGE`。前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败时保持 item open 并交 owner。
 
 `retro` 只复盘协作流程，不评审代码或架构。它写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md`，最多提出 3 条有证据的流程候选；候选只提案，不自动建 issue。owner 批准哪条后，由 `guide` 在 local tracker 逐条创建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，dispatch 才关闭 item。
 
@@ -118,7 +118,7 @@ owner 拒绝时必须先分类：
 
 ## 7. 合入
 
-单票通过后，`dispatch` 先把 QA 回报中的提交对、worktree 和待裁决问题记入 item，再合入 `integrations/<slug>`、清理 worktree 并提交票状态。中断后按原提交对识别已合入或已记账的票，补未完成的步骤。若 QA 有待裁决问题，进入决策门后才结清合入意图。默认分支合并由 `dispatch` 在 owner 批准后用 `integration.mjs merge-default` 执行，核对合并提交的第一父是 Base、第二父是 Head。
+单票通过后，`dispatch` 先把 QA 回报中的提交对、worktree 和待裁决问题记入 item，再合入 `integrations/<slug>`、清理 worktree 并提交票状态。中断后按原提交对识别已合入或已记账的票，补未完成的步骤。若 QA 有待裁决问题，进入决策门后才结清合入意图。默认分支合并也先记批准、提交对和后续动作。重启后用 `integration.mjs inspect-default-merge` 核对第一父为 Base、第二父为 Head 且文件树一致的既有合并，再续跑后续步骤。两种合并均在写入前检查会被覆盖的本地忽略文件。
 
 集成完成后，`dispatch -> owner` 汇报结果、剩余票、阻塞项和需要 owner 关注的风险。
 
