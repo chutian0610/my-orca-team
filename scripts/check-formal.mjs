@@ -88,8 +88,10 @@ invariant(
 invariant(
   dispatchSkill.includes("## Local ticket status bookkeeping") &&
     dispatchSkill.includes("scripts/ticket-state.mjs") &&
-    dispatchSkill.includes("Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`.") &&
-    dispatchSkill.includes("For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`"),
+    dispatchSkill.includes("Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, owner-approved `done -> in-progress`, and owner-approved `blocked -> in-progress`.") &&
+    dispatchSkill.includes("For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`") &&
+    dispatchSkill.includes("For `blocked -> in-progress`, pass `--owner-approval <owner-approval-reference>`") &&
+    dispatchSkill.includes("complete protocol-5 `.orca/docs/orca-setup.json` with `issueTracker: local` at `HEAD`"),
   "dispatch-local-ticket-bookkeeping",
   "dispatch skill must define the exact local ticket status bookkeeping boundary",
 );
@@ -98,17 +100,24 @@ invariant(
     ticketStateRunner.includes('["ready-for-agent", ["in-progress"]],') &&
     ticketStateRunner.includes('["in-progress", ["done", "blocked"]],') &&
     ticketStateRunner.includes('["done", ["in-progress"]],') &&
+    ticketStateRunner.includes('["blocked", ["in-progress"]],') &&
+    ticketStateRunner.includes("readLocalSetup(repo);") &&
+    ticketStateRunner.includes('value?.status !== "complete" || value?.handoffProtocolVersion !== protocolVersion') &&
+    ticketStateRunner.includes('value?.issueTracker !== "local"') &&
+    ticketStateRunner.includes('const tokenPattern = /^\\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/') &&
+    ticketStateRunner.includes("--owner-approval is required only for blocked -> in-progress") &&
     ticketStateRunner.includes("integrations/${slug}") &&
     ticketStateRunner.includes('["commit", "-m", message, "--", path]') &&
     !ticketStateRunner.includes('"push"'),
   "ticket-state-script-boundary",
-  "ticket state runner must allow only scoped local status transitions without pushing",
+  "ticket state runner must require the local setup gate and allow only scoped local status transitions without pushing",
 );
 invariant(
   souls.get("dispatch").includes("local `Status` 的唯一写入通道是 `ticket-state.mjs`") &&
     souls.get("dispatch").includes("`ready-for-agent` 提交为 `in-progress`") &&
     souls.get("dispatch").includes("执行 `in-progress -> done`，传 `--reviewed-head <Head SHA>`") &&
-    souls.get("dispatch").includes("执行 `done -> in-progress`"),
+    souls.get("dispatch").includes("执行 `done -> in-progress`") &&
+    souls.get("dispatch").includes("执行 `blocked -> in-progress`，传 `--owner-approval <批准引用>`"),
   "dispatch-ticket-state-soul",
   "dispatch SOUL must route every local ticket status transition through the scoped runner",
 );
@@ -151,13 +160,15 @@ invariant(
     deliveryRunner.includes('current.status = "recorded"') &&
     deliveryRunner.includes('current.status = "confirmed-undelivered"') &&
     deliveryRunner.includes('throw new Error("a recorded delivery cannot become a non-delivery")') &&
+    deliveryRunner.includes('throw new Error("record-sent requires an attempt-unknown delivery; run mark-attempted before the transport")') &&
+    deliveryRunner.includes('throw new Error("confirm-not-sent requires an attempt-unknown delivery; run mark-attempted before the transport")') &&
     deliveryRunner.includes('throw new Error("delivery event is already bound to a different body or route")') &&
     deliveryRunner.includes('record.sender === options["--sender"]') &&
     deliveryRunner.includes('record.originRoom === options["--origin-room"]') &&
     deliveryRunner.includes('{ name: "--sender", required: true }') &&
     deliveryRunner.includes('{ name: "--origin-room", required: true }'),
   "delivery-state-script-boundary",
-  "delivery runner must enforce the idempotent delivery state machine",
+  "delivery runner must enforce the idempotent delivery state machine and the prepared -> attempt-unknown order",
 );
 invariant(
   dispatchSkill.includes("## Orca worktree reconciliation") &&
@@ -212,6 +223,8 @@ invariant(
     statusMirrorRunner.includes("done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent") &&
     statusMirrorRunner.includes("done projection merge commit is not the tip of the bound default branch") &&
     statusMirrorRunner.includes("done projection requires the bound default branch checkout") &&
+    statusMirrorRunner.includes('verifyBinding(repo, record, source, "sync");') &&
+    statusMirrorRunner.includes("done projection merge commit is no longer contained in the bound default branch") &&
     statusMirrorRunner.includes("mirror projection is superseded by a newer local projection") &&
     statusMirrorRunner.includes('"done projection is terminal for the local source"') &&
     statusMirrorRunner.includes("projection is older than an already prepared local projection") &&
@@ -500,6 +513,16 @@ invariant(
   "workflow-gate-runner-commands",
   "workflow-gate runner must implement read-only gates without mutating Git state",
 );
+invariant(
+  workflowGateRunner.includes('throw new Error(`--spec must be a file inside ${specDirectory}/; got ${spec}`);') &&
+    workflowGateRunner.includes('throw new Error(`--tickets-dir must be ${issuesDirectory}; got ${ticketsDirectory}`);') &&
+    workflowGateRunner.includes('const specDirectory = `.orca/${slug}/spec`;') &&
+    workflowGateRunner.includes('const issuesDirectory = `.orca/${slug}/issues`;') &&
+    workflowGateRunner.includes('gate.value?.handoffProtocolVersion !== protocolVersion') &&
+    workflowGateRunner.includes('gate.value?.workflowConfig !== ".orca/docs/orca-workflow.json"'),
+  "workflow-gate-workbench-slug-binding",
+  "implementation-workbench must bind spec and tickets paths to the envelope slug behind the full protocol gate",
+);
 invariant(seedContract.includes(noAckMarker), "seed-no-ack-protocol", "runtime contract seed must define handoff no-ack");
 invariant(
   seedContract.includes("Classify inbound traffic before acting.") &&
@@ -555,9 +578,12 @@ invariant(
     externalIntakeRunner.includes("must not contain Markdown headings or HTML comments") &&
     externalIntakeRunner.includes("--provider-command must be a PATH command or an absolute executable path") &&
     externalIntakeRunner.includes("external source is already adopted") &&
+    externalIntakeRunner.includes('const state = "needs-triage";') &&
+    externalIntakeRunner.includes("must configure the ${state} state") &&
+    !externalIntakeRunner.includes('"--state"') &&
     !/\[\s*["'](?:add|commit|push)["']\s*,/.test(externalIntakeRunner),
   "external-intake-runner-boundary",
-  "guide must adopt GitHub objects through the path-safe normalized intake runner",
+  "guide must adopt GitHub objects through the path-safe normalized intake runner into needs-triage",
 );
 
 const triageLocalSeed = read("skills/orca-team-setup/triage-labels-local.md");
@@ -683,6 +709,11 @@ invariant(
   "dispatch transition",
 );
 invariant(dispatch.includes("`done -> in-progress`"), "local-transition-done-to-progress", "local dispatch reopen transition");
+invariant(
+  dispatch.includes("`blocked -> in-progress`") && dispatch.includes("--owner-approval <批准引用>"),
+  "local-transition-blocked-to-progress",
+  "local dispatch must reopen a blocked ticket only through the owner-approved runner transition",
+);
 invariant(dispatch.includes("orca worktree list --repo 'path:<仓库绝对路径>' --json"), "worktree-idempotent-lookup", "dispatch must resolve managed worktrees");
 invariant(dispatch.includes("orca worktree create"), "worktree-managed-create", "dispatch must create Orca-managed worktrees");
 invariant(dispatch.includes("--parent-worktree 'path:<仓库绝对路径>'"), "worktree-explicit-parent", "dispatch must set the target repo parent");
@@ -707,7 +738,14 @@ for (const role of ["dev", "qa"]) {
     `${role} must not create worktrees`,
   );
 }
-invariant(ticketSkill.includes("**Rework attempts:** 0"), "ticket-rework-initializer", "tickets seed field");
+invariant(
+  ticketSkill.includes("\nBlocked by: None\n") &&
+    ticketSkill.includes("\nStatus: ready-for-agent\n") &&
+    ticketSkill.includes("\nRework attempts: 0\n") &&
+    !/\*\*(?:Blocked by|Status|Rework attempts):\*\*/.test(ticketSkill),
+  "ticket-machine-template",
+  "tickets template must publish the exact machine-readable fields the frontier and status runners parse",
+);
 invariant(
   ticketSkill.includes("Build an external wiring ownership map before drafting dependencies") &&
     ticketSkill.includes("A wiring row cannot point to \"deployment\", \"later\", or an issue outside the approved ticket graph") &&
@@ -723,9 +761,17 @@ invariant(
   "spec-external-wiring-template",
   "spec template must persist external wiring ownership",
 );
+const specTemplateHeadings = [...(specSkill.match(/<spec-template>([\s\S]*?)<\/spec-template>/)?.[1] ?? "")
+  .matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+invariant(
+  specTemplateHeadings.length >= 6 &&
+    specTemplateHeadings.every((heading) => architect.includes(`## ${heading}`)),
+  "spec-template-architect-alignment",
+  `architect SOUL must require every spec template heading: ${specTemplateHeadings.join(", ")}`,
+);
 invariant(
   /Only `qa` increments rework attempts after a failed review/.test(ticketSkill) &&
-    ticketSkill.includes("**Rework attempts:** 0"),
+    ticketSkill.includes("Rework attempts: 0"),
   "ticket-rework-owner",
   "qa owns the persisted rework counter",
 );

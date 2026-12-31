@@ -273,14 +273,25 @@ function implementationWorkbench(args) {
   const spec = relativeArtifact(options["--spec"], "--spec");
   const slug = options["--slug"];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("--slug must be a kebab-case slug");
+  const specDirectory = `.orca/${slug}/spec`;
+  if (!spec.startsWith(`${specDirectory}/`)) {
+    throw new Error(`--spec must be a file inside ${specDirectory}/; got ${spec}`);
+  }
   const ticketsDirectory = options["--tickets-dir"] === undefined ? undefined : relativeArtifact(options["--tickets-dir"], "--tickets-dir");
   const paths = [spec];
 
   const gate = readSetupGate(repo);
-  if (!gate.exists || gate.error || gate.value?.status !== "complete" || gate.value?.issueTracker !== "local") {
-    throw new Error("run setup-contract first; implementation-workbench requires a complete local setup gate");
+  if (!gate.exists || gate.error || gate.value?.status !== "complete" ||
+      gate.value?.handoffProtocolVersion !== protocolVersion ||
+      gate.value?.workflowConfig !== ".orca/docs/orca-workflow.json" ||
+      gate.value?.issueTracker !== "local") {
+    throw new Error("run setup-contract first; implementation-workbench requires a complete protocol-5 local setup gate bound to the canonical workflow configuration");
   }
   if (!ticketsDirectory) throw new Error("local mode requires --tickets-dir");
+  const issuesDirectory = `.orca/${slug}/issues`;
+  if (ticketsDirectory !== issuesDirectory) {
+    throw new Error(`--tickets-dir must be ${issuesDirectory}; got ${ticketsDirectory}`);
+  }
   paths.push(ticketsDirectory, ".orca/intake");
 
   const failures = [];

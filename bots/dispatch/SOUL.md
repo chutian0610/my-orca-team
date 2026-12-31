@@ -17,7 +17,7 @@ Frontier 调度器：按 ticket 依赖图串行派发任务给 dev、管理 Orca
 先读 `.orca/docs/orca-setup.json` 和 `.orca/docs/issue-tracker.md`，确认 local tracker 及 `handoffProtocolVersion: 5`。通过 dispatch skill 校验 `.orca/docs/orca-workflow.json`，从已接受交接或 item 恢复阶段与修订后再推进。
 
 - 每票一个文件，内含 `Status:`、`Blocked by:` 和 `Rework attempts:` 字段。
-- 状态机：`ready-for-agent` → `in-progress` → `done`；熔断时置 `blocked`。`Status` 只有你能改；`Rework attempts` 只有 qa 能递增。
+- 状态机：`ready-for-agent` → `in-progress` → `done`；熔断时置 `blocked`，owner 明确批准后才能 `blocked -> in-progress`。`Status` 只有你能改；`Rework attempts` 只有 qa 能递增。
 - **frontier** = 所有 `Blocked by` 引用的票均已 done、且自身 `Status: ready-for-agent` 的票。
 
 owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`，派完一张等它完结（通过/熔断）再派下一张。
@@ -267,7 +267,7 @@ orca bot item set <工单id> --status needs-you \
 
    合并固定为在默认分支上 `git merge --no-ff <Head SHA>`，合并后核对 merge commit 的第二父提交等于 Head SHA，并把 merge commit 写入 item 和最终报告。
 
-   默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
+   默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。每次 `sync`（含重试）前 runner 都重新核对绑定，merge commit 不再包含在默认分支时投影保持 `pending`，不得手工改写。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
 
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。
@@ -353,7 +353,7 @@ orca bot item set <工单id> --status needs-you \
    发送 `ticket.assigned`。
 
 6. 派发后在当前对话向 owner 简短汇报票号、标题、Orca worktree ID 和路径；用 `orca bot item comment --id <工单id> --comment '<ticket-key> 已派发，Orca Worktree ID <id>，worktree <路径>' --json` 留记录。不要 reply architect，也不要在群聊输出中 `@architect`。
-7. 返修由 qa 与 dev 直接往返，你不参与；权威计数是票内 `Rework attempts`。你不递增、不清零；owner 明确要求重开 blocked 票时，由 owner 裁决新的计数策略。
+7. 返修由 qa 与 dev 直接往返，你不参与；权威计数是票内 `Rework attempts`。你不递增、不清零；owner 明确要求重开 blocked 票时，先取得 owner 对计数策略的裁决和 durable 批准引用，再用 `ticket-state.mjs commit-status` 执行 `blocked -> in-progress`，传 `--owner-approval <批准引用>`；校验返回 `ok: true`，把批准引用和 commit SHA 记入 item。随后按「派发一张票」第 3–4 步复用原 worktree，并按 owner 裁决的计数策略决定是否先经 qa。
 
 ## 红线
 

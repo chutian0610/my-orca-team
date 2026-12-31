@@ -60,7 +60,15 @@ function newRepo(key) {
 
 function gate(command, args) {
   const result = spawnSync(process.execPath, [runner, command, ...args], { encoding: "utf8" });
-  return { status: result.status, output: result.stdout.trim() ? JSON.parse(result.stdout) : JSON.parse(result.stderr) };
+  if (result.stdout.trim()) return { status: result.status, output: JSON.parse(result.stdout) };
+  const stderr = result.stderr.trim();
+  let output;
+  try {
+    output = JSON.parse(stderr);
+  } catch {
+    output = { error: stderr };
+  }
+  return { status: result.status, output };
 }
 
 test("setup-contract accepts a complete committed contract and rejects drift", () => {
@@ -123,15 +131,45 @@ test("workflow gates reject legacy docs/adr until setup migrates it", () => {
 
   mkdirSync(join(repo, ".orca/intake"), { recursive: true });
   mkdirSync(join(repo, ".orca/example/spec"), { recursive: true });
+  mkdirSync(join(repo, ".orca/example/issues"), { recursive: true });
   writeFileSync(join(repo, ".orca/intake/example.md"), "intake\n");
   writeFileSync(join(repo, ".orca/example/spec/example.md"), "spec\n");
+  writeFileSync(join(repo, ".orca/example/issues/01-example.md"), "ticket\n");
   commitAll(repo, "workbench");
   const workbenchFailed = gate("implementation-workbench", [
     "--repo", repo, "--spec", ".orca/example/spec/example.md", "--slug", "example",
-    "--tickets-dir", ".orca/intake",
+    "--tickets-dir", ".orca/example/issues",
   ]);
   assert.equal(workbenchFailed.status, 1);
   assert.equal(workbenchFailed.output.failures.some((failure) => failure.id === "adr-layout"), true);
+});
+
+test("implementation-workbench binds spec and tickets paths to the envelope slug and the protocol gate", () => {
+  const repo = newRepo("workbench-binding");
+  mkdirSync(join(repo, ".orca/intake"), { recursive: true });
+  mkdirSync(join(repo, ".orca/other/spec"), { recursive: true });
+  mkdirSync(join(repo, ".orca/other/issues"), { recursive: true });
+  writeFileSync(join(repo, ".orca/intake/other.md"), "intake\n");
+  writeFileSync(join(repo, ".orca/other/spec/other.md"), "spec\n");
+  writeFileSync(join(repo, ".orca/other/issues/01-other.md"), "ticket\n");
+  commitAll(repo, "other feature workbench");
+  for (const [args, expected] of [
+    [["--spec", ".orca/other/spec/other.md", "--slug", "example", "--tickets-dir", ".orca/example/issues"], /--spec must be a file inside \.orca\/example\/spec\//],
+    [["--spec", ".orca/example/spec/../other/spec/other.md", "--slug", "example", "--tickets-dir", ".orca/example/issues"], /must be a repository-relative artifact path/],
+    [["--spec", ".orca/other/spec/other.md", "--slug", "other", "--tickets-dir", ".orca/intake"], /--tickets-dir must be \.orca\/other\/issues/],
+  ]) {
+    const rejected = gate("implementation-workbench", ["--repo", repo, ...args]);
+    assert.equal(rejected.status, 1, JSON.stringify(rejected.output));
+    assert.match(rejected.output.error, expected);
+  }
+
+  writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify({ ...setupGate, handoffProtocolVersion: 4 }));
+  commitAll(repo, "legacy protocol gate");
+  const legacy = gate("implementation-workbench", [
+    "--repo", repo, "--spec", ".orca/other/spec/other.md", "--slug", "other", "--tickets-dir", ".orca/other/issues",
+  ]);
+  assert.equal(legacy.status, 1);
+  assert.match(legacy.output.error, /complete protocol-5 local setup gate/);
 });
 
 test("fixed-point verifies refs, HEAD, clean tree, ancestry and diff", () => {

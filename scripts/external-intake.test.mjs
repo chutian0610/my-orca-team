@@ -137,9 +137,15 @@ test("adopt requires owner approval and persists normalized metadata without ext
   assert.equal(denied.status, 1);
   assert.match(denied.output.error, /--owner-approved/);
 
+  const stateOverride = run(adoptArgs(repo, ["--state", "ready-for-agent"]));
+  assert.equal(stateOverride.status, 1);
+  assert.match(stateOverride.output.error, /unknown option: --state/);
+  assert.deepEqual(readdirSync(join(repo, ".orca/intake")), []);
+
   const adopted = run(adoptArgs(repo));
   assert.equal(adopted.status, 0, JSON.stringify(adopted.output));
   assert.equal(adopted.output.path, ".orca/intake/2026-12-31-dark-mode.md");
+  assert.equal(adopted.output.state, "needs-triage");
   const intake = readFileSync(join(repo, adopted.output.path), "utf8");
   assert.ok(intake.includes(`External Source: ${source}`));
   assert.ok(intake.includes("Source: external:github"));
@@ -150,6 +156,32 @@ test("adopt requires owner approval and persists normalized metadata without ext
   const duplicate = run(adoptArgs(repo));
   assert.equal(duplicate.status, 1);
   assert.match(duplicate.output.error, /already adopted/);
+});
+
+test("adopt requires the repository contract to configure needs-triage", () => {
+  const repo = newRepo("missing-state");
+  writeFileSync(join(repo, ".orca/docs/triage-labels.md"), [
+    "# Triage Labels",
+    "",
+    "## Category labels",
+    "",
+    "| Canonical | Local label | Meaning |",
+    "| --- | --- | --- |",
+    "| `bug` | `bug` | Broken |",
+    "| `enhancement` | `enhancement` | New feature |",
+    "",
+    "## State labels",
+    "",
+    "| Canonical | Local label | Meaning |",
+    "| --- | --- | --- |",
+    "| `ready-for-agent` | `ready-for-agent` | Ready |",
+    "",
+  ].join("\n"));
+  commitAll(repo, "drop needs-triage");
+  const rejected = run(adoptArgs(repo));
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /must configure the needs-triage state/);
+  assert.deepEqual(readdirSync(join(repo, ".orca/intake")), []);
 });
 
 test("adopt rejects Markdown structure injection in normalized fields", () => {

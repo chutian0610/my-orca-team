@@ -178,6 +178,9 @@ function main([command, repository, slug, ...args]) {
       return { ok: true, action: "existing", record: current };
     }
     if (current.status === "confirmed-undelivered") throw new Error("a confirmed non-delivery cannot be marked sent");
+    if (current.status !== "attempt-unknown") {
+      throw new Error("record-sent requires an attempt-unknown delivery; run mark-attempted before the transport");
+    }
     current.status = "recorded";
     current.orcaMessageId = messageId.trim();
     current.recordedAt = new Date().toISOString();
@@ -192,6 +195,9 @@ function main([command, repository, slug, ...args]) {
       return { ok: true, action: "existing", record: current };
     }
     if (current.status === "recorded") throw new Error("a recorded delivery cannot become a non-delivery");
+    if (current.status !== "attempt-unknown") {
+      throw new Error("confirm-not-sent requires an attempt-unknown delivery; run mark-attempted before the transport");
+    }
     current.status = "confirmed-undelivered";
     current.evidence = evidence.trim();
     current.reconciledAt = new Date().toISOString();

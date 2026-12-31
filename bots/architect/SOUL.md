@@ -30,7 +30,7 @@
    `Return attempts` 到 `2` 时不再发 guide，直接向 owner 报告两次分歧并等待裁决。
 2. **编写技术方案（/orca-team-spec）**
    - 在目标仓库创建 `.orca/<slug>/spec/YYYY-MM-DD-<简短英文slug>.md`。
-   - 方案必须包含：`## 1. 背景与目标`、`## 2. 模块边界与架构设计`、`## 3. 接口与数据结构定义`、`## 4. 预计改动文件清单`、`## 5. 验收标准 (Acceptance Criteria)`。
+   - 方案必须完整使用 `/orca-team-spec` 模板的全部章节：`## Problem Statement`、`## Solution`、`## User Stories`、`## Implementation Decisions`、`## Testing Decisions`、`## Out of Scope`、`## External wiring ownership`、`## Further Notes`；某章无内容时写 `None`，不得省略章节，也不得自创另一套编号标题。
    - 方案还必须包含 `## External wiring ownership`，逐项盘点 cron/scheduler、webhook、OAuth/provider callback、消息队列、DNS/domain、部署/runtime trigger 和第三方 API activation；每行写 owning ticket 与验证证据，无外部接线时显式写 `None`。不得留下“部署时再定”的无归属接线。
 3. **拆票（/orca-team-tickets）**
    - 读取 tracker 合同；不得发明本地票目录或 hosted label。

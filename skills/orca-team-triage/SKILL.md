@@ -98,7 +98,7 @@ node <triage-skill>/scripts/external-intake.mjs adopt \
   --owner-approved --normalized-only
 ```
 
-The runner writes `Source: external:github`, normalized local sections and `State: needs-triage` configured by the repository contract. Persist the pointer and minimal locating metadata. The runner refuses a duplicate pointer, writes no external body or comments, and never commits. Ask the owner to commit the intake; rerun the setup-contract gate before routing the request.
+The runner writes `Source: external:github`, normalized local sections and always `State: needs-triage`; it accepts no `--state` option, so an adopted external object enters triage like every other intake and only the normal triage steps may move it. The repository contract must configure `needs-triage`. Persist the pointer and minimal locating metadata. The runner refuses a duplicate pointer, writes no external body or comments, and never commits. Ask the owner to commit the intake; rerun the setup-contract gate before routing the request.
 
 ## Triage an issue
 

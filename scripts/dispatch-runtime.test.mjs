@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -106,6 +106,26 @@ test("local ticket graph selects the smallest ready frontier and preserves seria
   assert.notEqual(JSON.stringify(duplicated), JSON.stringify(inspect.output.tickets));
 });
 
+test("the published ticket template parses as a machine-readable ticket", () => {
+  const repo = newRepo("template");
+  const skill = readFileSync(new URL("../skills/orca-team-tickets/SKILL.md", import.meta.url), "utf8");
+  const template = skill.match(/```markdown\n([\s\S]*?)```/)[1]
+    .replace("<NN>", "05-template")
+    .replace("<Ticket title>", "Template ticket");
+  writeFileSync(join(repo, ".orca/example/issues/05-template.md"), template);
+  commitAll(repo, "publish a ticket from the skill template");
+
+  const inspect = run(ticketsRunner, ["inspect", "--repo", repo, "--slug", "example"]);
+  assert.equal(inspect.status, 0, JSON.stringify(inspect.output));
+  assert.deepEqual(inspect.output.tickets.find((ticket) => ticket.id === "05-template"), {
+    id: "05-template",
+    path: ".orca/example/issues/05-template.md",
+    status: "ready-for-agent",
+    reworkAttempts: 0,
+    blockedBy: [],
+  });
+});
+
 test("delivery state records prepared, attempted, sent and reconciled outcomes exactly once", () => {
   const repo = newRepo("delivery");
   const lock = join(repo, ".git", "orca-dispatch-example.lock");
@@ -129,6 +149,14 @@ test("delivery state records prepared, attempted, sent and reconciled outcomes e
   const replay = run(deliveryRunner, ["prepare", repo, "example", ...withChat]);
   assert.equal(replay.output.action, "existing");
 
+  const skippedSent = run(deliveryRunner, ["record-sent", repo, "example", ...withChat, "--orca-message-id", "orca-early"]);
+  assert.equal(skippedSent.status, 1);
+  assert.match(skippedSent.output.error, /record-sent requires an attempt-unknown delivery/);
+  const skippedNotSent = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...withChat, "--evidence", "not found"]);
+  assert.equal(skippedNotSent.status, 1);
+  assert.match(skippedNotSent.output.error, /confirm-not-sent requires an attempt-unknown delivery/);
+  assert.equal(run(deliveryRunner, ["inspect", repo, "example", "--event-id", "event-1"]).output.records[0].status, "prepared");
+
   writeFileSync(body, JSON.stringify({ eventId: "event-1", changed: true }));
   const drift = run(deliveryRunner, ["mark-attempted", repo, "example", ...withChat]);
   assert.equal(drift.status, 1);
@@ -149,6 +177,13 @@ test("delivery state records prepared, attempted, sent and reconciled outcomes e
   const notSent = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...withChat, "--evidence", "not found"]);
   assert.equal(notSent.status, 1);
   assert.match(notSent.output.error, /cannot become a non-delivery|recorded delivery/);
+
+  const undelivered = ["--event-id", "event-2", ...withChat.slice(2)];
+  assert.equal(run(deliveryRunner, ["prepare", repo, "example", ...undelivered]).status, 0);
+  assert.equal(run(deliveryRunner, ["mark-attempted", repo, "example", ...undelivered]).status, 0);
+  const confirmed = run(deliveryRunner, ["confirm-not-sent", repo, "example", ...undelivered, "--evidence", "orca lookup: no message"]);
+  assert.equal(confirmed.output.record.status, "confirmed-undelivered");
+  assert.equal(run(deliveryRunner, ["record-sent", repo, "example", ...undelivered, "--orca-message-id", "orca-2"]).status, 1);
   rmSync(lock, { recursive: true, force: true });
 });
 

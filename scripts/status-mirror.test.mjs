@@ -4,9 +4,21 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writ
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 const root = mkdtempSync(join(tmpdir(), "orca-status-mirror-"));
-after(() => rmSync(root, { recursive: true, force: true }));
+after(async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (error.code !== "ENOTEMPTY") throw error;
+      await delay(20);
+    }
+  }
+  rmSync(root, { recursive: true, force: true });
+});
 const runner = new URL("../skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs", import.meta.url).pathname;
 const source = "github:example/project#123";
 
@@ -238,6 +250,44 @@ test("done rejects an ordinary commit that is not a two-parent merge", () => {
   ]));
   assert.equal(rejected.status, 1);
   assert.match(rejected.output.error, /second parent/);
+});
+
+test("sync re-verifies that the bound merge commit is still contained in the default branch", () => {
+  const repo = newRepo("sync-reverify");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "main"]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge approved integration", head]);
+  const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  const eventId = "owner-approved-event-reverify";
+  const prepared = prepareDone(repo, [
+    "--event-id", eventId, "--projection", "done", "--source", source,
+    "--review-id", "review-1", "--base-sha", base, "--head-sha", head,
+    "--merge-commit", mergeCommit, "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
+  ]);
+  assert.equal(prepared.status, 0, JSON.stringify(prepared.output));
+  const provider = makeProvider("reverify-provider");
+
+  git(repo, ["reset", "--hard", "HEAD^"]);
+  const drifted = sync(repo, provider, eventId);
+  assert.equal(drifted.status, 1);
+  assert.match(drifted.output.error, /no longer contained in the bound default branch/);
+  const pending = lock(repo, "example", () => run(["inspect", repo, "example", "--event-id", eventId]));
+  assert.equal(pending.output.records[0].status, "pending");
+  assert.equal(pending.output.records[0].attempts, 1);
+  assert.equal(pending.output.records[0].providerEvidence, null);
+
+  git(repo, ["reset", "--hard", mergeCommit]);
+  writeFileSync(join(repo, "later.txt"), "later default branch work\n");
+  commitAll(repo, "later default branch work");
+  const synced = sync(repo, provider, eventId);
+  assert.equal(synced.status, 0, JSON.stringify(synced.output));
+  assert.equal(synced.output.record.status, "synced");
+  assert.equal(synced.output.record.attempts, 2);
 });
 
 test("done requires the exact reviewed parents and bound default branch checkout", () => {

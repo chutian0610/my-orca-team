@@ -21,9 +21,17 @@ node <dispatch-skill>/scripts/ticket-state.mjs commit-status \
   --ticket <ticket-file-token> \
   --from ready-for-agent \
   --to in-progress
+
+node <dispatch-skill>/scripts/ticket-state.mjs commit-status \
+  --repo <repository> \
+  --slug <slug> \
+  --ticket <ticket-file-token> \
+  --from blocked \
+  --to in-progress \
+  --owner-approval <owner-approval-reference>
 ```
 
-The script only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, and owner-approved `done -> in-progress`. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`; the script binds the commit to the reviewed merge and recognizes its own retry after a lost reply. Setup contracts, specs, ticket bodies, dependency edges, intake artifacts, ADRs, and business code still go through their normal owner or role gates.
+The script first requires the complete protocol-5 `.orca/docs/orca-setup.json` with `issueTracker: local` at `HEAD`. It only changes the exact `Status:` line in `.orca/<slug>/issues/<ticket-file-token>.md`, requires the integration branch `integrations/<slug>`, rejects any unrelated ticket-file drift, commits only that path, and returns the full commit SHA for the item record. Allowed transitions are `ready-for-agent -> in-progress`, `in-progress -> done`, `in-progress -> blocked`, owner-approved `done -> in-progress`, and owner-approved `blocked -> in-progress`. For `in-progress -> done`, pass `--reviewed-head <full-ticket-head-sha>`; the script binds the commit to the reviewed merge and recognizes its own retry after a lost reply. For `blocked -> in-progress`, pass `--owner-approval <owner-approval-reference>`; the reference is bound into the bookkeeping commit and returned as `ownerApproval`. Setup contracts, specs, ticket bodies, dependency edges, intake artifacts, ADRs, and business code still go through their normal owner or role gates.
 
 ## Local ticket graph and frontier
 
@@ -54,7 +62,7 @@ node <dispatch-skill>/scripts/delivery-state.mjs confirm-not-sent ... --evidence
 node <dispatch-skill>/scripts/delivery-state.mjs inspect ... [--event-id <id>]
 ```
 
-The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff. `prepared` becomes `attempt-unknown` before the transport call. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an unrecorded attempt `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
+The body digest and full route—sender, origin room, recipient, workflow revision and target chat—bind retries to the exact prepared handoff. `prepared` becomes `attempt-unknown` before the transport call; the runner rejects `record-sent` and `confirm-not-sent` from any other state. An accepted send is `recorded` with the Orca message ID; only an actual Orca reconciliation may make an attempt-unknown delivery `confirmed-undelivered`. A recorded delivery cannot become a non-delivery, and a different body or route cannot replay the same event ID.
 
 ## Orca worktree reconciliation
 
@@ -117,7 +125,7 @@ node <dispatch-skill>/scripts/status-mirror.mjs sync <repository> <slug> \
   --provider-command <owner-configured-provider>
 ```
 
-The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. A provider failure leaves the projection `pending`, changes no local ticket/intake authority, and is retried with the same event ID. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
+The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. Before every `sync` attempt, including a retry, the runner re-verifies the binding: the intake pointer at the bound commit, the reviewed pair, the merge parents, and that the bound merge commit is still contained in the default branch. A failed re-verification or provider failure leaves the projection `pending`, changes no local ticket/intake authority, and is retried with the same event ID. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
 
 ## Workflow context
 

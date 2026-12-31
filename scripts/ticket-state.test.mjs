@@ -41,9 +41,15 @@ function commitAll(repo, message) {
 function newRepo(key) {
   const repo = join(root, key);
   mkdirSync(join(repo, ".orca/example/issues"), { recursive: true });
+  mkdirSync(join(repo, ".orca/docs"), { recursive: true });
   git(repo, ["init", "--initial-branch", "integrations/example"]);
   git(repo, ["config", "user.name", "Ticket State Test"]);
   git(repo, ["config", "user.email", "ticket-state@example.test"]);
+  writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify({
+    status: "complete",
+    handoffProtocolVersion: 5,
+    issueTracker: "local",
+  }));
   writeFileSync(join(repo, ".orca/example/issues/01-example.md"), "# 01\n\nTicket: 01-example\nStatus: ready-for-agent\nRework attempts: 0\n");
   writeFileSync(join(repo, "code.txt"), "start\n");
   commitAll(repo, "initial ticket graph");
@@ -87,7 +93,45 @@ test("ticket bookkeeping claims, closes, retries and blocks one exact status lin
   assert.equal(reopened.status, 0);
   const blocked = ticketState(repo, statusArgs(repo, "in-progress", "blocked"));
   assert.equal(blocked.status, 0);
+
+  const unapproved = ticketState(repo, statusArgs(repo, "blocked", "in-progress"));
+  assert.equal(unapproved.status, 1);
+  assert.match(unapproved.output.error, /--owner-approval is required only for blocked -> in-progress/);
+  assert.equal(readFileSync(join(repo, ".orca/example/issues/01-example.md"), "utf8").match(/Status: (\S+)/)[1], "blocked");
+  const resumed = ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "orca-msg-42"]));
+  assert.equal(resumed.status, 0);
+  assert.equal(resumed.output.action, "committed");
+  assert.equal(resumed.output.ownerApproval, "orca-msg-42");
+  assert.match(git(repo, ["log", "-1", "--format=%s"]).trim(), /in-progress \(owner-approved orca-msg-42\)/);
+  const resumedRetry = ticketState(repo, statusArgs(repo, "blocked", "in-progress", ["--owner-approval", "orca-msg-42"]));
+  assert.equal(resumedRetry.status, 0);
+  assert.equal(resumedRetry.output.action, "already-committed");
+  const misplacedApproval = ticketState(repo, statusArgs(repo, "in-progress", "blocked", ["--owner-approval", "orca-msg-42"]));
+  assert.equal(misplacedApproval.status, 1);
+  assert.match(misplacedApproval.output.error, /--owner-approval is required only for blocked -> in-progress/);
   assertClean(repo);
+});
+
+test("ticket bookkeeping requires a complete committed local setup gate", () => {
+  const missing = newRepo("missing gate");
+  git(missing, ["rm", "-q", ".orca/docs/orca-setup.json"]);
+  git(missing, ["commit", "-q", "-m", "drop the gate"]);
+  const missingResult = ticketState(missing, statusArgs(missing, "ready-for-agent", "in-progress"));
+  assert.equal(missingResult.status, 1);
+  assert.match(missingResult.output.error, /\.orca\/docs\/orca-setup\.json is missing or unreadable at HEAD/);
+
+  for (const [key, gate, expected] of [
+    ["github gate", { status: "complete", handoffProtocolVersion: 5, issueTracker: "github" }, /requires the local tracker/],
+    ["legacy gate", { status: "complete", handoffProtocolVersion: 4, issueTracker: "local" }, /requires handoff protocol 5/],
+    ["incomplete gate", { status: "pending", handoffProtocolVersion: 5, issueTracker: "local" }, /is incomplete or requires handoff protocol 5/],
+  ]) {
+    const repo = newRepo(key);
+    writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify(gate));
+    commitAll(repo, "replace the gate");
+    const rejected = ticketState(repo, statusArgs(repo, "ready-for-agent", "in-progress"));
+    assert.equal(rejected.status, 1, key);
+    assert.match(rejected.output.error, expected);
+  }
 });
 
 test("ticket bookkeeping rejects ticket drift and the wrong branch", () => {

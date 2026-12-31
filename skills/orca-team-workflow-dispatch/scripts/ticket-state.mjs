@@ -5,12 +5,15 @@ import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 
 import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+const protocolVersion = 5;
 const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
-const tokenPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const tokenPattern = /^\d{2}-(?:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const allowedTransitions = new Map([
   ["ready-for-agent", ["in-progress"]],
   ["in-progress", ["done", "blocked"]],
   ["done", ["in-progress"]],
+  ["blocked", ["in-progress"]],
 ]);
 
 function parseArguments(args, definitions) {
@@ -37,7 +40,7 @@ function git(repo, args, { allowedCodes = [0] } = {}) {
     return {
       ok: true,
       code: 0,
-      stdout: execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" }),
+      stdout: execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }),
     };
   } catch (error) {
     const code = error.status ?? 1;
@@ -48,6 +51,25 @@ function git(repo, args, { allowedCodes = [0] } = {}) {
       stderr: error.stderr?.trim() ?? error.message,
     };
   }
+}
+
+function readLocalSetup(repo) {
+  const path = ".orca/docs/orca-setup.json";
+  const committed = git(repo, ["show", `HEAD:${path}`]);
+  if (!committed.ok) throw new Error(`${path} is missing or unreadable at HEAD: ${committed.stderr}`);
+  let value;
+  try {
+    value = JSON.parse(committed.stdout);
+  } catch (error) {
+    throw new Error(`${path} is malformed at HEAD: ${error.message}`, { cause: error });
+  }
+  if (value?.status !== "complete" || value?.handoffProtocolVersion !== protocolVersion) {
+    throw new Error(`${path} is incomplete or requires handoff protocol ${protocolVersion}`);
+  }
+  if (value?.issueTracker !== "local") {
+    throw new Error(`ticket-state currently requires the local tracker; configured mode is ${value?.issueTracker}`);
+  }
+  return value;
 }
 
 function readTicket(content, label) {
@@ -119,6 +141,7 @@ function commitStatus(args) {
     { name: "--from", required: true },
     { name: "--to", required: true },
     { name: "--reviewed-head" },
+    { name: "--owner-approval" },
   ]);
   const repo = resolve(options["--repo"]);
   const slug = options["--slug"];
@@ -126,8 +149,9 @@ function commitStatus(args) {
   const from = options["--from"];
   const to = options["--to"];
   const reviewedHead = options["--reviewed-head"];
-  if (!tokenPattern.test(slug) || !tokenPattern.test(ticket)) {
-    throw new Error("--slug and --ticket must be kebab-case tokens");
+  const ownerApproval = options["--owner-approval"]?.trim();
+  if (!slugPattern.test(slug) || !tokenPattern.test(ticket)) {
+    throw new Error("--slug must be a kebab-case token and --ticket must be an NN-ticket-token");
   }
   if (!allowedTransitions.get(from)?.includes(to)) {
     throw new Error(`unsupported ticket status transition: ${from} -> ${to}`);
@@ -135,7 +159,14 @@ function commitStatus(args) {
   if ((from === "in-progress" && to === "done") !== (reviewedHead !== undefined)) {
     throw new Error("--reviewed-head is required only for in-progress -> done");
   }
+  if ((from === "blocked" && to === "in-progress") !== (ownerApproval !== undefined)) {
+    throw new Error("--owner-approval is required only for blocked -> in-progress");
+  }
+  if (ownerApproval !== undefined && (ownerApproval === "" || ownerApproval.length > 200 || /[\x00-\x1f\x7f]/.test(ownerApproval))) {
+    throw new Error("--owner-approval must be a one-line owner approval reference of at most 200 characters");
+  }
 
+  readLocalSetup(repo);
   const path = `.orca/${slug}/issues/${ticket}.md`;
   if (isAbsolute(path) || path.includes("..")) throw new Error("ticket path escaped the repository");
   validateIntegrationHead(repo, slug, reviewedHead);
@@ -185,6 +216,7 @@ function commitStatus(args) {
       to,
       commit: head,
       ...(reviewedHead === undefined ? {} : { reviewedHead }),
+      ...(ownerApproval === undefined ? {} : { ownerApproval }),
     };
   }
 
@@ -196,7 +228,9 @@ function commitStatus(args) {
   if (!added.ok) throw new Error(`unable to stage ${path}: ${added.stderr}`);
   const whitespace = git(repo, ["diff", "--check", "--cached", "--", path], { allowedCodes: [0, 2] });
   if (!whitespace.ok) throw new Error(`ticket bookkeeping has whitespace errors: ${whitespace.stdout || whitespace.stderr}`);
-  const message = `chore(orca): ticket ${ticket} ${to}${reviewedHead === undefined ? "" : ` (merged ${reviewedHead.slice(0, 12)})`}`;
+  const message = `chore(orca): ticket ${ticket} ${to}` +
+    (reviewedHead === undefined ? "" : ` (merged ${reviewedHead.slice(0, 12)})`) +
+    (ownerApproval === undefined ? "" : ` (owner-approved ${ownerApproval})`);
   const commit = git(repo, ["commit", "-m", message, "--", path]);
   if (!commit.ok) throw new Error(`unable to commit ${path}: ${commit.stderr}`);
 
@@ -215,13 +249,14 @@ function commitStatus(args) {
     commit: newHead,
     parent: head,
     ...(reviewedHead === undefined ? {} : { reviewedHead }),
+    ...(ownerApproval === undefined ? {} : { ownerApproval }),
   };
 }
 
 function main(args) {
   const [command, ...rest] = args;
   if (command === "commit-status") return commitStatus(rest);
-  throw new Error("usage: ticket-state.mjs commit-status --repo REPO --slug SLUG --ticket TICKET --from STATUS --to STATUS [--reviewed-head SHA]");
+  throw new Error("usage: ticket-state.mjs commit-status --repo REPO --slug SLUG --ticket TICKET --from STATUS --to STATUS [--reviewed-head SHA] [--owner-approval REF]");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {

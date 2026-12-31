@@ -80,15 +80,17 @@ Use the per-ticket file template below.
 
 **What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective, not a layer-by-layer implementation list.
 
-**Blocked by:** None
+Blocked by: None
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
-**Rework attempts:** 0
+Rework attempts: 0
 
 - [ ] Acceptance criterion 1
 - [ ] Acceptance criterion 2
 ```
+
+`Blocked by`, `Status` and `Rework attempts` are machine-readable single lines: no bold markers, exactly one occurrence each, and nothing else on the line. The dispatch frontier and status runners parse these exact fields and reject any other shape.
 
 After publication, reread local ticket files and verify every row in the spec's `## External wiring ownership` points to a published ticket in this graph. Stop before the architect -> dispatch handoff if a wiring row is missing, ambiguous, deferred, or orphaned.
 

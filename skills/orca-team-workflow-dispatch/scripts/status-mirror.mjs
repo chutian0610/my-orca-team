@@ -133,21 +133,27 @@ function assertPointerAtCommit(repo, commit, source) {
   need(found, `no local intake at ${commit} contains External Source: ${source.source}`);
 }
 
-function verifyBinding(repo, record, source) {
+function verifyBinding(repo, record, source, phase = "prepare") {
   assertPointerAtCommit(repo, record.localCommit, source);
   const ancestor = gitStatus(repo, ["merge-base", "--is-ancestor", record.baseSha, record.headSha], [0, 1]);
   need(ancestor.ok && ancestor.code === 0, "base commit must be an ancestor of the reviewed head");
   const diff = gitStatus(repo, ["diff", "--quiet", `${record.baseSha}..${record.headSha}`], [0, 1]);
   need(diff.ok && diff.code === 1, "the reviewed commit pair must have a non-empty diff");
-  if (record.projection === "done") {
-    const parents = git(repo, ["show", "-s", "--format=%P", record.localCommit]).split(/\s+/);
-    need(parents.length === 2 && parents[0] === record.baseSha && parents[1] === record.headSha,
-      "done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent");
-    need(git(repo, ["rev-parse", "--verify", "--quiet", `${record.defaultRef}^{commit}`]) === record.localCommit,
-      "done projection merge commit is not the tip of the bound default branch");
+  if (record.projection !== "done") return;
+  const parents = git(repo, ["show", "-s", "--format=%P", record.localCommit]).split(/\s+/);
+  need(parents.length === 2 && parents[0] === record.baseSha && parents[1] === record.headSha,
+    "done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent");
+  const tip = gitStatus(repo, ["rev-parse", "--verify", "--quiet", `${record.defaultRef}^{commit}`]);
+  need(tip.ok && tip.stdout !== "", "done projection default branch ref no longer resolves");
+  if (phase === "prepare") {
+    need(tip.stdout === record.localCommit, "done projection merge commit is not the tip of the bound default branch");
     need(git(repo, ["symbolic-ref", "--quiet", "HEAD"]) === record.defaultRef,
       "done projection requires the bound default branch checkout");
+    return;
   }
+  const contained = gitStatus(repo, ["merge-base", "--is-ancestor", record.localCommit, record.defaultRef], [0, 1]);
+  need(contained.ok && contained.code === 0,
+    "done projection merge commit is no longer contained in the bound default branch");
 }
 
 function validateRecord(record) {
@@ -352,6 +358,7 @@ function syncMirror(repository, slug, args) {
   record.lastAttemptAt = new Date().toISOString();
   let result;
   try {
+    verifyBinding(repo, record, source, "sync");
     result = providerResult(callProvider(repo, record, source, provider), record, source);
     record.status = "synced";
     record.providerEvidence = result.evidence;

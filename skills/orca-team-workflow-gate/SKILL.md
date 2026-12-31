@@ -26,7 +26,7 @@ Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, 
 
 ### `implementation-workbench`
 
-Verify the durable implementation inputs are committed and clean before implementation. Pass the spec and `ticketsDir`; the gate also checks `.orca/intake/`, `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and rejects legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
+Verify the durable implementation inputs are committed and clean before implementation. Pass the spec and `ticketsDir`; both are bound to the envelope slug, so `--spec` must be a file inside `.orca/<slug>/spec/` and `--tickets-dir` must be exactly `.orca/<slug>/issues`, and the gate refuses any other path before reading artifacts. The gate also checks `.orca/intake/`, `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and rejects legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
 
 ### `fixed-point`
 

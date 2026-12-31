@@ -225,9 +225,9 @@ function bulletSection(heading, values, transform = (value) => `- ${value}`) {
 
 function intakeMarkdown(options, source, contract, importedAt) {
   const category = oneLine(options["--category"], "--category", 100);
-  const state = oneLine(options["--state"] ?? "needs-triage", "--state", 100);
   need(contract.labels.category.includes(category), `--category must be configured in ${contract.labelsPath}`);
-  need(contract.labels.state.includes(state), `--state must be configured in ${contract.labelsPath}`);
+  const state = "needs-triage";
+  need(contract.labels.state.includes(state), `${contract.labelsPath} must configure the ${state} state`);
   const request = normalizedText(options["--request"], "--request", 20, 4000);
   const outcome = normalizedText(options["--outcome"], "--outcome", 5, 2000);
   const constraints = listValues(options["--constraint"], "--constraint");
@@ -305,7 +305,7 @@ function adoptSource(repository, options) {
     source: source.source,
     url: source.url,
     path: intake.path,
-    state: "needs-triage-record",
+    state: "needs-triage",
     nextAction: "ask the owner to commit the intake, then rerun the setup-contract gate before routing",
   };
 }
@@ -336,7 +336,6 @@ function main([command, ...args]) {
       { name: "--request", required: true },
       { name: "--outcome", required: true },
       { name: "--category", required: true },
-      { name: "--state" },
       { name: "--constraint", repeat: true },
       { name: "--criterion", repeat: true },
       { name: "--decision", repeat: true },
