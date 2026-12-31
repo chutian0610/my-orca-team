@@ -9,8 +9,10 @@ const protocolVersion = 5;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const tokenPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 const shaPattern = /^[a-f0-9]{40}$/;
+const refPattern = /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9/._-]*$/;
 const statuses = ["prepared", "pending", "synced"];
 const projections = ["awaiting-owner-review", "done"];
+const projectionRanks = { "awaiting-owner-review": 0, done: 1 };
 const providerFields = ["source", "projection", "externalState", "evidence"];
 const githubSourcePattern = /^github:([A-Za-z0-9][A-Za-z0-9_.-]*)\/([A-Za-z0-9][A-Za-z0-9_.-]*)#([1-9][0-9]*)$/;
 
@@ -139,8 +141,12 @@ function verifyBinding(repo, record, source) {
   need(diff.ok && diff.code === 1, "the reviewed commit pair must have a non-empty diff");
   if (record.projection === "done") {
     const parents = git(repo, ["show", "-s", "--format=%P", record.localCommit]).split(/\s+/);
-    need(parents.length === 2 && parents[1] === record.headSha,
-      "done projection requires the default-branch merge commit whose second parent is the reviewed head");
+    need(parents.length === 2 && parents[0] === record.baseSha && parents[1] === record.headSha,
+      "done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent");
+    need(git(repo, ["rev-parse", "--verify", "--quiet", `${record.defaultRef}^{commit}`]) === record.localCommit,
+      "done projection merge commit is not the tip of the bound default branch");
+    need(git(repo, ["symbolic-ref", "--quiet", "HEAD"]) === record.defaultRef,
+      "done projection requires the bound default branch checkout");
   }
 }
 
@@ -149,6 +155,8 @@ function validateRecord(record) {
     statuses.includes(record.status) && tokenPattern.test(record.eventId) &&
     tokenPattern.test(record.reviewId) && shaPattern.test(record.baseSha) &&
     shaPattern.test(record.headSha) && shaPattern.test(record.localCommit) &&
+    (record.defaultRef === null || (typeof record.defaultRef === "string" &&
+      /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9/._-]*$/.test(record.defaultRef))) &&
     (record.mergeCommit === null || shaPattern.test(record.mergeCommit)) &&
     (record.projection === "awaiting-owner-review" ? record.mergeCommit === null : record.localCommit === record.mergeCommit) &&
     (record.decisionRef === null || typeof record.decisionRef === "string") &&
@@ -191,10 +199,11 @@ function immutableBinding(record, bindingValues) {
   return record.source === bindingValues.source && record.projection === bindingValues.projection &&
     record.reviewId === bindingValues.reviewId && record.baseSha === bindingValues.baseSha &&
     record.headSha === bindingValues.headSha && record.localCommit === bindingValues.localCommit &&
-    record.mergeCommit === bindingValues.mergeCommit && record.decisionRef === bindingValues.decisionRef;
+    record.mergeCommit === bindingValues.mergeCommit && record.decisionRef === bindingValues.decisionRef &&
+    record.defaultRef === bindingValues.defaultRef;
 }
 
-function createRecord(options, source, projection, localCommit, mergeCommit, decisionRef) {
+function createRecord(options, source, projection, localCommit, mergeCommit, decisionRef, defaultRef) {
   return {
     source: source.source,
     projection,
@@ -206,6 +215,7 @@ function createRecord(options, source, projection, localCommit, mergeCommit, dec
     localCommit,
     mergeCommit,
     decisionRef,
+    defaultRef,
     attempts: 0,
     providerEvidence: null,
     lastError: null,
@@ -224,6 +234,7 @@ function prepareMirror(repository, slug, args) {
     { name: "--head-sha", required: true },
     { name: "--merge-commit" },
     { name: "--approval" },
+    { name: "--default-ref" },
   ]);
   const repo = realpathSync(resolve(repository));
   need(slugPattern.test(slug), "slug must be kebab-case");
@@ -238,21 +249,27 @@ function prepareMirror(repository, slug, args) {
   let localCommit;
   let mergeCommit = null;
   let decisionRef;
+  let defaultRef = null;
   if (projection === "awaiting-owner-review") {
     need(options["--merge-commit"] === undefined && options["--approval"] === undefined,
       "awaiting-owner-review must not carry a merge commit or owner approval");
     localCommit = headSha;
     decisionRef = identifier(options["--review-id"], "--review-id");
+    defaultRef = null;
+    need(options["--default-ref"] === undefined,
+      "awaiting-owner-review must not carry a default branch ref");
   } else {
     const approval = identifier(options["--approval"], "--approval");
     const merge = commitSha(options["--merge-commit"], "--merge-commit", repo);
+    defaultRef = oneLine(options["--default-ref"], "--default-ref", 200);
+    need(refPattern.test(defaultRef) && !defaultRef.includes(".."), "--default-ref must be a refs/heads branch");
     localCommit = merge;
     mergeCommit = merge;
     decisionRef = approval;
   }
   const head = git(repo, ["rev-parse", "HEAD"]);
   need(head === localCommit, "status mirror must prepare from the bound local commit checkout");
-  const record = createRecord({ ...options, "--repo": repository }, source, projection, localCommit, mergeCommit, decisionRef);
+  const record = createRecord({ ...options, "--repo": repository }, source, projection, localCommit, mergeCommit, decisionRef, defaultRef);
   record.baseSha = baseSha;
   record.headSha = headSha;
   verifyBinding(repo, record, source);
@@ -264,11 +281,18 @@ function prepareMirror(repository, slug, args) {
     need(immutableBinding(current, {
       source: source.source, projection, reviewId: record.reviewId,
       baseSha, headSha, localCommit, mergeCommit, decisionRef,
+      defaultRef,
     }), "mirror event is already bound to a different local projection");
     return { ok: true, command: "prepare", action: "existing", record: current };
   }
   need(!records.some((entry) => entry.source === source.source && entry.projection === projection &&
     entry.localCommit === localCommit), "local projection is already bound to another mirror event");
+  need(!records.some((entry) => entry.source === source.source && entry.projection === "done"),
+    "done projection is terminal for the local source");
+  need(projectionRanks[projection] >= Math.max(0, ...records
+    .filter((entry) => entry.source === source.source)
+    .map((entry) => projectionRanks[entry.projection])),
+  "projection is older than an already prepared local projection");
   publish(file, [...records, record]);
   return { ok: true, command: "prepare", action: "prepared", mode: contract.issueTracker, record };
 }
@@ -311,7 +335,8 @@ function syncMirror(repository, slug, args) {
   const repo = realpathSync(resolve(repository));
   need(slugPattern.test(slug), "slug must be kebab-case");
   const provider = oneLine(options["--provider-command"], "--provider-command", 500);
-  need(provider.startsWith("/") || !/[/\\]/.test(provider), "--provider-command must be a PATH command or an absolute executable path");
+  need((provider.startsWith("/") || !/[/\\]/.test(provider)) && !provider.includes(".."),
+    "--provider-command must be a PATH command or an absolute executable path");
   const contract = requireLocalContract(repo);
   const file = ledgerFile(repo, slug);
   const records = readLedger(file);
@@ -320,6 +345,9 @@ function syncMirror(repository, slug, args) {
   if (record.status === "synced") return { ok: true, command: "sync", action: "existing", mode: contract.issueTracker, record };
 
   const source = parseSource(record.source);
+  const recordIndex = records.indexOf(record);
+  const superseded = records.slice(recordIndex + 1).some((entry) => entry.source === record.source);
+  need(!superseded, "mirror projection is superseded by a newer local projection");
   record.attempts += 1;
   record.lastAttemptAt = new Date().toISOString();
   let result;

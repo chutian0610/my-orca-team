@@ -105,7 +105,8 @@ node <dispatch-skill>/scripts/status-mirror.mjs prepare <repository> <slug> \
   --base-sha <Base SHA> \
   --head-sha <Head SHA> \
   --merge-commit <merge-commit-sha> \
-  --approval <owner-decision-reference>
+  --approval <owner-decision-reference> \
+  --default-ref refs/heads/<default-branch>
 ```
 
 Then call the owner-configured provider while holding the lock:

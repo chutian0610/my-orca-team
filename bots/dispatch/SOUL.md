@@ -267,7 +267,7 @@ orca bot item set <工单id> --status needs-you \
 
    合并固定为在默认分支上 `git merge --no-ff <Head SHA>`，合并后核对 merge commit 的第二父提交等于 Head SHA，并把 merge commit 写入 item 和最终报告。
 
-   默认分支合并成功并核对第二父后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference 和新的 event ID。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
+   默认分支合并成功并核对第一父、第二父和绑定默认分支 ref 后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference、默认分支 ref 和新的 event ID。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
 
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。

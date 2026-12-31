@@ -209,12 +209,19 @@ invariant(
     statusMirrorRunner.includes('const projections = ["awaiting-owner-review", "done"]') &&
     statusMirrorRunner.includes('const providerFields = ["source", "projection", "externalState", "evidence"]') &&
     statusMirrorRunner.includes("hold the repository and slug dispatch lock before accessing status mirror state") &&
-    statusMirrorRunner.includes("done projection requires the default-branch merge commit whose second parent is the reviewed head") &&
+    statusMirrorRunner.includes("done projection requires a default-branch merge commit with the reviewed base as first parent and head as second parent") &&
+    statusMirrorRunner.includes("done projection merge commit is not the tip of the bound default branch") &&
+    statusMirrorRunner.includes("done projection requires the bound default branch checkout") &&
+    statusMirrorRunner.includes("mirror projection is superseded by a newer local projection") &&
+    statusMirrorRunner.includes('"done projection is terminal for the local source"') &&
+    statusMirrorRunner.includes("projection is older than an already prepared local projection") &&
+    statusMirrorRunner.includes("--provider-command must be a PATH command or an absolute executable path") &&
     statusMirrorRunner.includes('record.status = "pending"') &&
     statusMirrorRunner.includes("no local intake at") &&
     !/\[\s*["'](?:add|commit|push)["']\s*,/.test(statusMirrorRunner),
   "status-mirror-runner-boundary",
-  "dispatch must mirror only bounded local outcomes through the scoped pending-safe runner",
+  "dispatch must mirror only bounded local outcomes through the ref-bound pending-safe runner",
+  "dispatch must keep done terminal and reject delayed lower-rank projections",
 );
 invariant(
   souls.get("dispatch").includes("frontier 只能由 `tickets.mjs select` 决定") &&
@@ -230,9 +237,11 @@ invariant(
     souls.get("dispatch").includes("投影 `done`") &&
     souls.get("dispatch").includes("projection 保持 `pending`") &&
     souls.get("dispatch").includes("不得回滚终审或本地权威") &&
+    souls.get("dispatch").includes("核对第一父、第二父和绑定默认分支 ref") &&
+    souls.get("dispatch").includes("默认分支 ref 和新的 event ID") &&
     souls.get("dispatch").includes("合并未成功前不得投影 `done`"),
   "dispatch-status-mirror-boundary",
-  "dispatch SOUL must bind status projection to final-spec and verified default merge",
+  "dispatch SOUL must bind status projection to final-spec and the ref-bound default merge",
 );
 invariant(
   read("skills/orca-team-setup/issue-tracker-local.md").includes("Normalize the request, outcome, constraints, acceptance criteria, owner decisions, origin room and time into the local issue.") &&
@@ -543,10 +552,12 @@ invariant(
     externalIntakeRunner.includes('"github:<owner>/<repo>#<number>"') &&
     externalIntakeRunner.includes('"--owner-approved", flag: true') &&
     externalIntakeRunner.includes('"--normalized-only", flag: true') &&
+    externalIntakeRunner.includes("must not contain Markdown headings or HTML comments") &&
+    externalIntakeRunner.includes("--provider-command must be a PATH command or an absolute executable path") &&
     externalIntakeRunner.includes("external source is already adopted") &&
     !/\[\s*["'](?:add|commit|push)["']\s*,/.test(externalIntakeRunner),
   "external-intake-runner-boundary",
-  "guide must adopt GitHub objects through the scoped normalized intake runner",
+  "guide must adopt GitHub objects through the path-safe normalized intake runner",
 );
 
 const triageLocalSeed = read("skills/orca-team-setup/triage-labels-local.md");

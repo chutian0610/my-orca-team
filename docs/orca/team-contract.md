@@ -112,7 +112,7 @@ owner review 是终审后的人工验收关，不是可省略的通知。owner �
 
 合并权在批准后归 dispatch。owner 批准后，dispatch 先按「合并默认分支」决策表核对 refs 等于终审提交对、工作树干净，在默认分支执行 `git merge --no-ff <Head SHA>` 并记录 merge commit，再输出 `READY_TO_MERGE`；未批准时不得合并或修改默认分支，任何阶段都不得 push 或改写历史。owner 答复以选项标签为规范答复词，裸批准映射到当前推荐项，dispatch 先复述映射再执行，无法唯一映射时保持原阶段并复述选项。
 
-本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向 status projection：final-spec 通过并过决策门后投影 `awaiting-owner-review`；默认分支合并成功并核对 merge commit 第二父后投影 `done`。projection 只由 dispatch 的受限 `status-mirror.mjs` 执行，ledger 绑定 source、event ID、review/approval reference 和本地提交。外部失败只记 `pending` 并可幂等重试，永远不回滚本地终审、合并或 item 状态；合并未成功前不得投影 `done`。
+本地 intake 有 canonical GitHub pointer 时，dispatch 可做单向 status projection：final-spec 通过并过决策门后投影 `awaiting-owner-review`；默认分支合并成功并核对 merge commit 第一/第二父后投影 `done`。projection 只由 dispatch 的受限 `status-mirror.mjs` 执行，ledger 绑定 source、event ID、review/approval reference、本地提交和默认分支 ref。外部失败只记 `pending` 并可幂等重试，永远不回滚本地终审、合并或 item 状态；合并未成功前不得投影 `done`。
 
 - 既有范围缺陷：owner 明确批准重开受影响票后走 `dispatch -> qa -> dev`；`qa` 递增权威 rework count。计数达到 3 时 QA 统一发 `票熔断:<ticket-key>`。修复后重新做单票 QA 和 final-spec review。
 - 新需求/范围扩大：不改旧 intake/spec/ticket 验收标准；由 `guide` 建独立 intake/spec/tickets。若必须阻塞当前交付，dispatch 把当前 Orca item 置为 `waiting`，note 显式记录 `blocked by` 新 intake/spec，并在新本地 intake 记录 `Blocks: <old-slug>`。

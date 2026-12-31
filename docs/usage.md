@@ -137,7 +137,7 @@ npm run check-formal
 
 - 结构化事件验证 local 正文，检查角色、事件名、tracker 和必填字段。通过模拟 Orca CLI 验证实际发送入口。
 - GitHub intake 只能经 owner 批准进入本地 Markdown：canonical 指针和最小元数据入库，外部正文/评论不持久化。
-- GitHub status mirror 是单向投影：终审通过和 owner 批准合并后分别投影 owner-review/done；失败保持 pending 并可重试，不回滚本地权威。
+- GitHub status mirror 是单向投影：终审通过和 owner 批准合并后分别投影 owner-review/done；done 绑定默认分支 ref 和两父 merge，失败保持 pending 并可重试，不回滚本地权威。
 - 实现中的规格阻塞支持修订、转 guide、重新评估与取消。检查覆盖配置闭环、旧请求、失配的提交或审批、重复回传、丢失回执，以及 local 返修计数保存在工作树时的 Git 同步与冲突保留。
 - 在同一仓库、同一 slug、两张就绪票的模型中，重复启动、发送失败或回执丢失后仍能按投递证据恢复。结果未知时等待核实。
 - 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。

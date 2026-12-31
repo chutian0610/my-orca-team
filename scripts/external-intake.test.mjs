@@ -152,6 +152,29 @@ test("adopt requires owner approval and persists normalized metadata without ext
   assert.match(duplicate.output.error, /already adopted/);
 });
 
+test("adopt rejects Markdown structure injection in normalized fields", () => {
+  const repo = newRepo("intake-structure");
+  for (const [request, expected] of [
+    ["Normalize this request.\n## Injected heading", /--request must not contain Markdown headings/],
+    ["Normalize this request.\n<!-- Injected comment -->", /--request must not contain Markdown headings/],
+  ]) {
+    const rejected = run(adoptArgs(repo, ["--request", request]));
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.output.error, expected);
+    assert.equal(readdirSync(join(repo, ".orca/intake")).length, 0);
+  }
+});
+
+test("inspect provider commands cannot use relative slash paths or parent traversal", () => {
+  const repo = newRepo("intake-provider-path");
+  for (const provider of ["./provider.mjs", "scripts/provider.mjs", "../provider.mjs"]) {
+    const rejected = run(["inspect", "--repo", repo, "--source", source, "--provider-command", provider]);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.output.error, /PATH command or an absolute executable path/);
+  }
+  assert.equal(readdirSync(join(repo, ".orca/intake")).length, 0);
+});
+
 test("adopt validates the complete local contract before writing", () => {
   const repo = newRepo("drift");
   writeFileSync(join(repo, ".orca/docs/orca-setup.json"), "drift\n");

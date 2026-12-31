@@ -102,6 +102,10 @@ function prepareAwaiting(repo, eventId, base, head) {
   ]));
 }
 
+function prepareDone(repo, arguments_ = []) {
+  return lock(repo, "example", () => run(["prepare", repo, "example", ...arguments_]));
+}
+
 function sync(repo, provider, eventId, env = {}) {
   return lock(repo, "example", () => run([
     "sync", repo, "example",
@@ -183,9 +187,24 @@ test("done projection binds a verified default-branch merge and approval", () =>
     "--head-sha", head,
     "--merge-commit", mergeCommit,
     "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
   ]));
   assert.equal(prepared.status, 0, JSON.stringify(prepared.output));
   assert.equal(prepared.output.record.localCommit, mergeCommit);
+  assert.equal(prepared.output.record.defaultRef, "refs/heads/main");
+  const preparedAgain = prepareDone(repo, [
+    "--event-id", "owner-approved-event-1",
+    "--projection", "done",
+    "--source", source,
+    "--review-id", "review-1",
+    "--base-sha", base,
+    "--head-sha", head,
+    "--merge-commit", mergeCommit,
+    "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
+  ]);
+  assert.equal(preparedAgain.status, 0, JSON.stringify(preparedAgain.output));
+  assert.equal(preparedAgain.output.action, "existing");
 
   const synced = sync(repo, provider, "owner-approved-event-1");
   assert.equal(synced.status, 0, JSON.stringify(synced.output));
@@ -215,9 +234,146 @@ test("done rejects an ordinary commit that is not a two-parent merge", () => {
     "--head-sha", head,
     "--merge-commit", ordinary,
     "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
   ]));
   assert.equal(rejected.status, 1);
   assert.match(rejected.output.error, /second parent/);
+});
+
+test("done requires the exact reviewed parents and bound default branch checkout", () => {
+  const repo = newRepo("done-binding");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "main"]);
+  writeFileSync(join(repo, "drift.txt"), "default drift\n");
+  commitAll(repo, "unexpected default base");
+  const unexpectedBase = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge from unexpected base", head]);
+  const unexpectedMerge = git(repo, ["rev-parse", "HEAD"]);
+  const metadata = [
+    "--projection", "done", "--source", source, "--review-id", "review-1",
+    "--head-sha", head, "--approval", "orca-owner-msg-123",
+  ];
+  const wrongBase = prepareDone(repo, [
+    "--event-id", "done-wrong-base", "--base-sha", base,
+    "--merge-commit", unexpectedMerge, "--default-ref", "refs/heads/main", ...metadata,
+  ]);
+  assert.equal(wrongBase.status, 1);
+  assert.match(wrongBase.output.error, /first parent/);
+  git(repo, ["checkout", "-b", "candidate-main", base]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge reviewed head", head]);
+  const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["branch", "mirror-tip", mergeCommit]);
+  const wrongRef = prepareDone(repo, [
+    "--event-id", "done-wrong-ref", "--base-sha", base,
+    "--merge-commit", mergeCommit, "--default-ref", "refs/heads/main", ...metadata,
+  ]);
+  assert.equal(wrongRef.status, 1);
+  assert.match(wrongRef.output.error, /bound default branch/);
+  git(repo, ["checkout", "-b", "integrations/mirror"]);
+  git(repo, ["reset", "--hard", mergeCommit]);
+  const wrongCheckout = prepareDone(repo, [
+    "--event-id", "done-wrong-checkout", "--base-sha", base,
+    "--merge-commit", mergeCommit, "--default-ref", "refs/heads/mirror-tip", ...metadata,
+  ]);
+  assert.equal(wrongCheckout.status, 1);
+  assert.match(wrongCheckout.output.error, /bound default branch checkout/);
+});
+
+test("done preparation requires a refs/heads default ref", () => {
+  const repo = newRepo("done-ref");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "main"]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge approved integration", head]);
+  const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  const arguments_ = [
+    "--projection", "done", "--source", source, "--review-id", "review-1",
+    "--base-sha", base, "--head-sha", head, "--merge-commit", mergeCommit,
+    "--approval", "orca-owner-msg-123",
+  ];
+  const missing = prepareDone(repo, ["--event-id", "done-missing-ref", ...arguments_]);
+  assert.equal(missing.status, 1);
+  assert.match(missing.output.error, /--default-ref/);
+  const relative = prepareDone(repo, ["--event-id", "done-relative-ref", ...arguments_, "--default-ref", "main"]);
+  assert.equal(relative.status, 1);
+  assert.match(relative.output.error, /refs\/heads branch/);
+});
+
+test("a newer same-source projection supersedes the older projection", () => {
+  const repo = newRepo("supersede");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  const provider = makeProvider("supersede-provider");
+  const older = prepareAwaiting(repo, "final-spec-event-older", base, head);
+  assert.equal(older.status, 0, JSON.stringify(older.output));
+  git(repo, ["checkout", "main"]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge approved integration", head]);
+  const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  const newer = prepareDone(repo, [
+    "--event-id", "owner-approved-event-newer", "--projection", "done", "--source", source,
+    "--review-id", "review-1", "--base-sha", base, "--head-sha", head,
+    "--merge-commit", mergeCommit, "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
+  ]);
+  assert.equal(newer.status, 0, JSON.stringify(newer.output));
+  const rejected = sync(repo, provider, "final-spec-event-older");
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /superseded/);
+  const synced = sync(repo, provider, "owner-approved-event-newer");
+  assert.equal(synced.status, 0, JSON.stringify(synced.output));
+  assert.equal(synced.output.record.status, "synced");
+});
+
+test("done is terminal and rejects a delayed owner-review projection", () => {
+  const repo = newRepo("terminal-done");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "main"]);
+  git(repo, ["merge", "--no-ff", "-m", "Merge approved integration", head]);
+  const mergeCommit = git(repo, ["rev-parse", "HEAD"]);
+  const preparedDone = prepareDone(repo, [
+    "--event-id", "owner-approved-event-terminal", "--projection", "done", "--source", source,
+    "--review-id", "review-1", "--base-sha", base, "--head-sha", head,
+    "--merge-commit", mergeCommit, "--approval", "orca-owner-msg-123",
+    "--default-ref", "refs/heads/main",
+  ]);
+  assert.equal(preparedDone.status, 0, JSON.stringify(preparedDone.output));
+  git(repo, ["checkout", "integrations/example"]);
+  const rejected = prepareDone(repo, [
+    "--event-id", "final-spec-event-delayed", "--projection", "awaiting-owner-review",
+    "--source", source, "--review-id", "review-2", "--base-sha", base,
+    "--head-sha", head,
+  ]);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /done projection is terminal/);
+});
+
+test("provider commands cannot use relative slash paths or parent traversal", () => {
+  const repo = newRepo("provider-path");
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  git(repo, ["checkout", "-b", "integrations/example"]);
+  writeFileSync(join(repo, "feature.txt"), "approved integration\n");
+  commitAll(repo, "final spec head");
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  assert.equal(prepareAwaiting(repo, "final-spec-event-path", base, head).status, 0);
+  for (const provider of ["./provider.mjs", "scripts/provider.mjs", "../provider.mjs"]) {
+    const rejected = sync(repo, provider, "final-spec-event-path");
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.output.error, /PATH command or an absolute executable path/);
+  }
 });
 
 test("preparation requires a clean worktree and the dispatch lock", () => {

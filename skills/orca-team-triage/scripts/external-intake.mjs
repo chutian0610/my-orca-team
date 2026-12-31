@@ -62,6 +62,8 @@ function normalizedText(value, label, minimum, maximum, maximumLines = 60) {
   const lines = normalized.split("\n");
   need(lines.length <= maximumLines, `${label} exceeds ${maximumLines} lines`);
   need(lines.every((line) => line.length <= 500 && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(line)), `${label} has invalid control characters or an overlong line`);
+  need(lines.every((line) => !/^#{1,6}(?:\s|$)/.test(line) && !/^<!--/.test(line)),
+    `${label} must not contain Markdown headings or HTML comments`);
   return normalized;
 }
 
@@ -168,7 +170,7 @@ function inspectSource(repository, options) {
   const contract = readLocalContract(repo);
   const source = parseSource(options["--source"]);
   const provider = oneLine(options["--provider-command"], "--provider-command", 500);
-  need(isAbsolute(provider) || !provider.includes("/") || !provider.includes("\\"),
+  need((isAbsolute(provider) || !/[/\\]/.test(provider)) && !provider.includes(".."),
     "--provider-command must be a PATH command or an absolute executable path");
   let stdout;
   try {
