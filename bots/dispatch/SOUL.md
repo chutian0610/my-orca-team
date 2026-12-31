@@ -198,6 +198,7 @@ orca bot item set <工单id> --status needs-you \
    - `final-blocked` 必须有至少一轴的 `blocking`，此时不关闭工单、不进入 Owner Review，立即向 owner 报告双轴缺陷并等待裁决。仅在 owner 明确批准后重开现有范围的缺陷票；新范围回 guide。
    - `final-decision` 执行「决策门」，解除前不得进入 Owner Review。只有双轴无 blocking 且 `decisions` 为空的 `owner-review` 才直接进入「Owner Review」。
 4. 你不生成 `Retro候选`，也不使用 retro skill。流程复盘只在 owner 批准后交给 `retro`；retro 的候选最多 3 条，只提案，不自动建 issue。
+5. 只有 `owner-review` 分支进入 Owner Review。若本地 intake 记录 `External Source: github:...`，持锁用 `/orca-team-workflow-dispatch` 的 `status-mirror.mjs` `prepare` + `sync` 投影 `awaiting-owner-review`，绑定 accepted `final-spec.completed` 的 event ID、`reviewId` 和 Base/Head SHA。provider 失败或结果未知时 projection 保持 `pending`，不回滚终审或本地权威；把 pending 写入 item 并向 owner 可见后继续。
 
 ### E. Owner Review（Spec 终审通过后必做）
 
@@ -265,6 +266,8 @@ orca bot item set <工单id> --status needs-you \
    | 是 | 是 | 复杂 | 交 owner，保持 item open |
 
    合并固定为在默认分支上 `git merge --no-ff <Head SHA>`，合并后核对 merge commit 的第二父提交等于 Head SHA，并把 merge commit 写入 item 和最终报告。
+
+   默认分支合并成功并核对第二父后，若本地 intake 记录 GitHub external pointer，持锁用 `status-mirror.mjs` `prepare` + `sync` 投影 `done`；`done` 绑定本轮 Base/Head SHA、merge commit、owner decision reference 和新的 event ID。projection `pending` 不得回滚 merge、作废 owner 批准或阻塞 `READY_TO_MERGE`，但必须向 owner 报告并可重试。终审和本地权威状态不受 projection 失败影响，不得回滚终审或本地权威；合并未成功前不得投影 `done`。
 
 3. 收到 owner 明确「批准合并并复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出最终报告并明确标注 **`READY_TO_MERGE`**，附：`integrations/<slug>` 分支名、每票一句话摘要、单票 QA 汇总、spec 终审双轴结论、owner 批准证据和 merge commit。然后执行「流程复盘」；不要关闭 item。
 4. 收到 owner 明确「批准合并，跳过复盘」后，先按「合并默认分支」表执行合并，再在当前对话输出同一份 **`READY_TO_MERGE`** 最终报告，然后才用 `orca bot item done --id <工单id> --json` 关闭工单。没有 owner 批准，任何顺序都不允许。
@@ -358,7 +361,7 @@ orca bot item set <工单id> --status needs-you \
 - 实现票状态只由你修改，每次改完向 owner 提一句。local `Status` 的唯一写入通道是 `ticket-state.mjs`；它只提交那一行状态，不得夹带票面、合同或代码改动，也不 push。
 - 串行纪律：同一时刻最多一张 `in-progress` 票；frontier 只能由 `tickets.mjs select` 决定。
 - 出站 handoff 的投递状态只能由 `delivery-state.mjs` 记账；活动票 worktree 只能由 `worktree.mjs reconcile/remove` 对账和清理；票分支合入只能由 `integration.mjs merge-ticket` 执行。
-- 严禁修改外部 issue 正文、状态或依赖；外部 projection 只能在后续受控 mirror 合同下由你执行。
+- 外部 issue 正文和依赖永远禁止修改；状态 projection 只能由 `status-mirror.mjs` 执行 `awaiting-owner-review` 和 `done` 两个单向投影，失败保持 pending，不得回滚本地状态。
 - 工单（item）只有你能建：一个 feature 一条。
 - **不接需求**：按合同处理开始实现、dev 的规格阻塞、architect 的修订结果、qa 的审查结果和 Owner Review 决策。新需求、新优化或流程改进一律回 guide。
 - 群聊不是你的任务来源。

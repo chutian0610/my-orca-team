@@ -84,6 +84,40 @@ node <dispatch-skill>/scripts/integration.mjs merge-ticket \
 
 The runner binds both refs and HEAD, requires a clean checkout and in-progress ticket, checks ancestry and a non-empty reviewed diff, then executes only `git merge --no-ff` and verifies the second parent. It never pushes, resolves conflicts, or merges the default branch.
 
+## External status mirror
+
+When the local intake adopted a canonical GitHub pointer, use [scripts/status-mirror.mjs](scripts/status-mirror.mjs) under the same repository/slug dispatch lock to project one of two durable local outcomes. Run `prepare` while checked out at the bound local commit and with a clean worktree:
+
+```bash
+node <dispatch-skill>/scripts/status-mirror.mjs prepare <repository> <slug> \
+  --event-id <final-spec-event-id> \
+  --projection awaiting-owner-review \
+  --source 'github:<owner>/<repo>#<number>' \
+  --review-id <review-id> \
+  --base-sha <Base SHA> \
+  --head-sha <Head SHA>
+
+node <dispatch-skill>/scripts/status-mirror.mjs prepare <repository> <slug> \
+  --event-id <owner-approval-event-id> \
+  --projection done \
+  --source 'github:<owner>/<repo>#<number>' \
+  --review-id <review-id> \
+  --base-sha <Base SHA> \
+  --head-sha <Head SHA> \
+  --merge-commit <merge-commit-sha> \
+  --approval <owner-decision-reference>
+```
+
+Then call the owner-configured provider while holding the lock:
+
+```bash
+node <dispatch-skill>/scripts/status-mirror.mjs sync <repository> <slug> \
+  --event-id <event-id> \
+  --provider-command <owner-configured-provider>
+```
+
+The provider receives exactly `github issue project <owner> <repository> <number> <projection> <event-id> <local-commit> <decision-ref>` as argv and must emit exactly `source`, `projection`, `externalState` and `evidence`; it must report `open` for `awaiting-owner-review` and `closed` for `done`. The ledger binds the local commit pair, owner approval or review ID, event ID and provider evidence. A provider failure leaves the projection `pending`, changes no local ticket/intake authority, and is retried with the same event ID. Report pending mirrors to the owner, but never roll back final-spec acceptance, a verified default-branch merge, or item state because the projection failed.
+
 ## Workflow context
 
 - Run `node <dispatch-skill>/scripts/handoff.mjs inspect-workflow <repository>` to validate the configuration and obtain its entry stage and revision. At new intake, guide records both with the correlation ID. At a first start directly authorized by the owner, resolve the stage in this configuration from the authorized handler and the approved records, then record it with the revision.

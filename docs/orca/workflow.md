@@ -101,7 +101,7 @@ architect 写设计产物前在仓库和 slug 的共用锁下核对请求、工�
 
 `qa` 把终审报告写到 `.orca/<slug>/reports/YYYY-MM-DD-final-spec.md`，通过和不通过都持久化，并统一用 `final-spec.completed` 回传报告路径。dispatch 先核对报告、item、审查轮次和提交对。任一轴存在 blocking 就交 owner 裁决；无 blocking 但 `decisions` 有记录时执行 QA 决策门；其余进入 Owner Review。
 
-终审通过后，`dispatch` 把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两者都先按合并决策表把 `integrations/<slug>` 以 `git merge --no-ff <Head SHA>` 合入默认分支并记录 merge commit，再输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败或出现复杂冲突时保持 item open 并交 owner；dispatch 不 push、不改写历史。
+终审通过后，`dispatch` 对已采纳的 GitHub external pointer 投影 `awaiting-owner-review`，把 item 置为 `needs-you`，输出 `READY_FOR_OWNER_REVIEW`，等待 owner 人工验收；projection pending 不改变本地状态，但必须向 owner 可见。owner 批准有两种方式：`批准合并并复盘` 或 `批准合并，跳过复盘`；选项标签就是规范答复词，裸「同意」映射到推荐项，dispatch 先复述映射再执行。两者都先按合并决策表把 `integrations/<slug>` 以 `git merge --no-ff <Head SHA>` 合入默认分支并记录 merge commit，核对第二父后投影 `done`，再输出 `READY_TO_MERGE`；前者把 item 置为 `waiting` / `retro pending` 并走 `dispatch -> retro`，后者直接关闭 item。合并失败或出现复杂冲突时保持 item open 并交 owner；dispatch 不 push、不改写历史。
 
 `retro` 只复盘协作流程，不评审代码或架构。它写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md`，最多提出 3 条有证据的流程候选；候选只提案，不自动建 issue。owner 批准哪条后，由 `guide` 在 local tracker 逐条创建 intake。owner 说 `复盘完成:<slug>` 或 `跳过复盘收尾:<slug>` 后，dispatch 才关闭 item。
 
@@ -118,7 +118,7 @@ owner 拒绝时必须先分类：
 
 ## 7. 合入
 
-单票通过后，`dispatch` 管理票分支向 `integrations/<slug>` 的合入，并处理跨票冲突和 frontier 更新；`guide`、`dev` 和 `qa` 不得合入。`main` 的合入只在 owner 批准后由 `dispatch` 执行：合并前核对 refs 等于终审提交对且工作树干净，合并后核对 merge commit 的第二父提交等于已审 Head SHA 并记录。
+单票通过后，`dispatch` 管理票分支向 `integrations/<slug>` 的合入，并处理跨票冲突和 frontier 更新；`guide`、`dev` 和 `qa` 不得合入。`main` 的合入只在 owner 批准后由 `dispatch` 执行：合并前核对 refs 等于终审提交对且工作树干净，合并后核对 merge commit 的第二父提交等于已审 Head SHA 并记录；有 GitHub external pointer 时才允许投影 `done`。
 
 集成完成后，`dispatch -> owner` 汇报结果、剩余票、阻塞项和需要 owner 关注的风险。
 

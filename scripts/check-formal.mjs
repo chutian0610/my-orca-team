@@ -69,6 +69,7 @@ const ticketsRunner = read("skills/orca-team-workflow-dispatch/scripts/tickets.m
 const deliveryRunner = read("skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs");
 const worktreeRunner = read("skills/orca-team-workflow-dispatch/scripts/worktree.mjs");
 const integrationRunner = read("skills/orca-team-workflow-dispatch/scripts/integration.mjs");
+const statusMirrorRunner = read("skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs");
 invariant(
   transport.includes("const { to, subject, body } = routeBoundMessage(sender, room, message)") &&
     transport.includes('"--type", "handoff", "--chat", chat,') &&
@@ -204,12 +205,34 @@ invariant(
   "integration runner must bind evidence and perform only the ticket no-ff merge",
 );
 invariant(
+  statusMirrorRunner.includes('const statuses = ["prepared", "pending", "synced"]') &&
+    statusMirrorRunner.includes('const projections = ["awaiting-owner-review", "done"]') &&
+    statusMirrorRunner.includes('const providerFields = ["source", "projection", "externalState", "evidence"]') &&
+    statusMirrorRunner.includes("hold the repository and slug dispatch lock before accessing status mirror state") &&
+    statusMirrorRunner.includes("done projection requires the default-branch merge commit whose second parent is the reviewed head") &&
+    statusMirrorRunner.includes('record.status = "pending"') &&
+    statusMirrorRunner.includes("no local intake at") &&
+    !/\[\s*["'](?:add|commit|push)["']\s*,/.test(statusMirrorRunner),
+  "status-mirror-runner-boundary",
+  "dispatch must mirror only bounded local outcomes through the scoped pending-safe runner",
+);
+invariant(
   souls.get("dispatch").includes("frontier 只能由 `tickets.mjs select` 决定") &&
     souls.get("dispatch").includes("投递状态只能由 `delivery-state.mjs` 记账") &&
     souls.get("dispatch").includes("worktree 只能由 `worktree.mjs reconcile/remove` 对账和清理") &&
     souls.get("dispatch").includes("票分支合入只能由 `integration.mjs merge-ticket` 执行"),
   "dispatch-runtime-soul",
   "dispatch SOUL must route local frontier, delivery, worktree and ticket merge actions through scoped runners",
+);
+invariant(
+  souls.get("dispatch").includes("`status-mirror.mjs`") &&
+    souls.get("dispatch").includes("投影 `awaiting-owner-review`") &&
+    souls.get("dispatch").includes("投影 `done`") &&
+    souls.get("dispatch").includes("projection 保持 `pending`") &&
+    souls.get("dispatch").includes("不得回滚终审或本地权威") &&
+    souls.get("dispatch").includes("合并未成功前不得投影 `done`"),
+  "dispatch-status-mirror-boundary",
+  "dispatch SOUL must bind status projection to final-spec and verified default merge",
 );
 invariant(
   read("skills/orca-team-setup/issue-tracker-local.md").includes("Normalize the request, outcome, constraints, acceptance criteria, owner decisions, origin room and time into the local issue.") &&
@@ -435,6 +458,14 @@ invariant(
   "external-intake-pointer-rule",
   "external intake must rely on canonical pointers without becoming ticket authority",
 );
+invariant(
+  seedContract.includes("External status projection is one-way and scoped to the dispatch `status-mirror` runner") &&
+    seedContract.includes("`awaiting-owner-review`") &&
+    seedContract.includes("`done`") &&
+    seedContract.includes("never rolls back local review, merge or item state"),
+  "seed-status-mirror-boundary",
+  "runtime seed must define bounded one-way external status projection",
+);
 invariant(setup.includes("setup itself never dispatches"), "setup-no-dispatch", "setup boundary");
 const workflowGateSkill = skills.get("workflow-gate");
 invariant(
@@ -604,6 +635,21 @@ for (const role of ["architect", "dev", "qa"]) {
     ),
     "ticket-status-ownership",
     `${role} must not own Status edits`,
+  );
+}
+{
+  const mirrorOrder = [
+    dispatch.indexOf("投影 `awaiting-owner-review`"),
+    dispatch.indexOf("**`READY_FOR_OWNER_REVIEW`**"),
+    dispatch.indexOf("合并固定为在默认分支上 `git merge --no-ff <Head SHA>`"),
+    dispatch.indexOf("投影 `done`", dispatch.indexOf("合并固定为在默认分支上 `git merge --no-ff <Head SHA>`")),
+    dispatch.indexOf("**`READY_TO_MERGE`**", dispatch.indexOf("收到 owner 明确「批准合并并复盘」后")),
+  ];
+  invariant(
+    mirrorOrder.every((position, index) => position >= 0) &&
+      mirrorOrder.every((position, index) => index === 0 || position > mirrorOrder[index - 1]),
+    "status-mirror-state-order",
+    `external projection lifecycle order is invalid: ${mirrorOrder.join(",")}`,
   );
 }
 invariant(
@@ -1103,6 +1149,15 @@ invariant(
     contract.includes("note 显式记录 `blocked by`"),
   "contract-owner-review",
   "maintainer contract defines owner review and rejection routing",
+);
+invariant(
+  contract.includes("dispatch 可做单向 status projection") &&
+    contract.includes("`awaiting-owner-review`") &&
+    contract.includes("`done`") &&
+    contract.includes("外部失败只记 `pending`") &&
+    contract.includes("合并未成功前不得投影 `done`"),
+  "contract-status-mirror-boundary",
+  "maintainer contract defines one-way bounded status projection",
 );
 invariant(contract.includes("## Worktree 协议"), "contract-worktree-section", "maintainer contract defines worktree protocol");
 invariant(
