@@ -1,0 +1,81 @@
+scripts/dispatch-runtime.test.mjs
+  s_c082ee9fb87951::t_133476df0f4292 123-125,170
+  s_c082ee9fb87951::t_13067b231da31d 1-54,59-86,88-113,115-121,127-128,130-132,134-137,139,141,143,145-169,171-207,209-249
+  s_c082ee9fb87951::t_c0be78144ff27c 122,126,129,133,138,140,142,144
+  s_c082ee9fb87951::t_d476397d8904d1 87
+  s_c082ee9fb87951::t_eee21fdaf7b467 55-58,114,208
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_c082ee9fb87951::t_e8e0de4245c9df 28-84,106-107
+skills/orca-team-tickets/SKILL.md
+  s_c082ee9fb87951::t_dd522e208ae11e 83,93
+skills/orca-team-workflow-dispatch/scripts/worktree.mjs
+  s_c082ee9fb87951::t_ed00804b3761de 1-116,126-151
+  s_c082ee9fb87951::t_9a5c4eff1d18a5 117-125
+bots/dispatch/SOUL.md
+  s_c082ee9fb87951::t_7201f62a9215fe 53,99,101,354-355,373,384-385
+skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs
+  s_c082ee9fb87951::t_419166322a26ec 1-4,6-14,16-90,94-119,121-123,128-139,143-201
+  s_c082ee9fb87951::t_ed00804b3761de 5
+  s_c082ee9fb87951::t_e8e0de4245c9df 15,120,127
+  s_c082ee9fb87951::t_b44f6a6918f883 91-93,124-126,140-142
+docs/orca/team-contract.md
+  s_c082ee9fb87951::t_dd522e208ae11e 141,143
+skills/orca-team-workflow-dispatch/scripts/integration.mjs
+  s_c082ee9fb87951::t_b44f6a6918f883 79-80
+  s_c082ee9fb87951::t_ed00804b3761de 1-78,81-155
+skills/orca-team-setup/orca-team.md
+  s_c082ee9fb87951::t_dd522e208ae11e 60,81
+package.json
+  s_c082ee9fb87951::t_2ccd7310af2511 16
+scripts/check-formal.test.mjs
+  s_c082ee9fb87951::t_4bd4268bb0e669 23-26,77-81,83-85
+  s_c082ee9fb87951::t_c0be78144ff27c 82
+scripts/check-formal.mjs
+  s_c082ee9fb87951::t_2ccd7310af2511 68-71,114-175,178-190,451-458
+  s_c082ee9fb87951::t_121cf60bf0e6f4 176
+  s_c082ee9fb87951::t_05ffa347a04caa 177
+skills/orca-team-workflow-dispatch/scripts/tickets.mjs
+  s_c082ee9fb87951::t_e938d003c9d8e5 11,132-135
+  s_c082ee9fb87951::t_419166322a26ec 1-10,12-131,136-221
+skills/orca-team-setup/issue-tracker-local.md
+  s_c082ee9fb87951::t_dd522e208ae11e 34
+docs/orca/upstream-overrides.md
+  s_c082ee9fb87951::t_4584eda4b55f4e 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "49596a774c5d5edd020f3a0cb146663bff5ba43e",
+  "prompts": {},
+  "sessions": {
+    "s_c082ee9fb87951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca8c-5555-7582-83b6-26dff1d95934",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_05ffa347a04caa": 6,
+    "t_121cf60bf0e6f4": 6,
+    "t_13067b231da31d": 6,
+    "t_133476df0f4292": 6,
+    "t_2ccd7310af2511": 6,
+    "t_419166322a26ec": 6,
+    "t_4584eda4b55f4e": 6,
+    "t_4bd4268bb0e669": 6,
+    "t_7201f62a9215fe": 6,
+    "t_9a5c4eff1d18a5": 6,
+    "t_b3ef0b0b3d3ad3": 6,
+    "t_b44f6a6918f883": 6,
+    "t_c0be78144ff27c": 6,
+    "t_d476397d8904d1": 6,
+    "t_dd522e208ae11e": 6,
+    "t_e8e0de4245c9df": 6,
+    "t_e938d003c9d8e5": 6,
+    "t_ed00804b3761de": 6,
+    "t_eee21fdaf7b467": 6
+  }
+}
