@@ -89,7 +89,7 @@ flowchart LR
 | Skill | 阶段 | 用途 |
 | --- | --- | --- |
 | [`orca-team-setup`](../skills/orca-team-setup/SKILL.md) | 初始化 | 写入 tracker、标签映射、领域文档、运行时合同和完成 gate |
-| [`orca-team-triage`](../skills/orca-team-triage/SKILL.md) | 接入 | 分诊本地 Markdown 或 GitHub intake issue，并生成 agent brief |
+| [`orca-team-triage`](../skills/orca-team-triage/SKILL.md) | 接入 | 分诊本地 Markdown intake，规范外部对象引用，并生成 agent brief |
 | [`orca-team-clarify`](../skills/orca-team-clarify/SKILL.md) | 澄清 | 按轮次追问，事实查证，决策由 owner 确认 |
 | [`orca-team-design`](../skills/orca-team-design/SKILL.md) | 设计 | architect 入口，串联澄清与领域沉淀 |
 | [`orca-team-domain`](../skills/orca-team-domain/SKILL.md) | 设计 | 维护术语表与 ADR |
@@ -109,15 +109,15 @@ flowchart LR
 
 | 类型 | 位置 |
 | --- | --- |
-| Intake issue | local：`.orca/intake/YYYY-MM-DD-<slug>.md`；github：`orca/intake` labeled issue |
+| Intake issue | `.orca/intake/YYYY-MM-DD-<slug>.md` |
 | Spec | `.orca/<slug>/spec/YYYY-MM-DD-<slug>.md` |
-| Ticket | local：`.orca/<slug>/issues/NN-<slug>.md`；github：`orca/ticket` labeled sub-issue |
+| Ticket | `.orca/<slug>/issues/NN-<slug>.md` |
 | Research report | `.orca/<slug>/research/YYYY-MM-DD-<topic>.md` |
 | Prototype | `.orca/<slug>/prototype/` |
 | Research return ledger | 按需：发生调研退回时为 `.orca/<slug>/returns.md` |
 | Retro report | 按需：owner 要求复盘时为 `.orca/<slug>/retro/YYYY-MM-DD-retro.md` |
 | Integration branch | `integrations/<slug>` |
-| Ticket branch | local：`ticket/<NN>-<slug>`；github：`ticket/<issue-number>-<slug>` |
+| Ticket branch | `ticket/<NN>-<slug>` |
 | Ticket worktree | Orca-managed worktree；路径和 ID 由 `orca worktree create --json` 返回 |
 
 Ticket 只能是 `ready-for-agent`、`in-progress`、`done` 或 `blocked`；只有 `dispatch` 可改状态。审查返修最多三轮，超过后熔断并交 owner 裁决。票图完成后先做 spec 终审，再进入 `READY_FOR_OWNER_REVIEW`；owner 可要求 `retro` 复盘流程，最多生成 3 条候选，候选必须由 owner 批准并经 guide 建 intake。
@@ -135,15 +135,15 @@ npm run check-formal
 
 `check-formal` 读取结构化事件定义、SOUL 交接入口和 dispatch 决策表，验证以下性质。
 
-- 结构化事件分别验证 local 和 GitHub 正文，检查角色、事件名、tracker 和必填字段。通过模拟 Orca CLI 验证实际发送入口。
+- 结构化事件验证 local 正文，检查角色、事件名、tracker 和必填字段。通过模拟 Orca CLI 验证实际发送入口。
 - 实现中的规格阻塞支持修订、转 guide、重新评估与取消。检查覆盖配置闭环、旧请求、失配的提交或审批、重复回传、丢失回执，以及 local 返修计数保存在工作树时的 Git 同步与冲突保留。
 - 在同一仓库、同一 slug、两张就绪票的模型中，重复启动、发送失败或回执丢失后仍能按投递证据恢复。结果未知时等待核实。
 - 人工批准的 16 种输入组合各自只有一个规定动作。旧请求和重复答复不能再次触发复盘或关闭。
-- GitHub 重开成功但标签修改失败时从标签步骤恢复。跨 spec 阻塞只有在原生依赖方向正确、新 spec 完成且 owner 解除后才能重新终审。
+- 跨 spec 阻塞只有在票依赖方向正确、新 spec 完成且 owner 解除后才能重新终审。
 - 合并权在批准后归 dispatch：审批问题必须写明批准后由 dispatch 执行 `main` 合并；SOUL 必须包含 `git merge --no-ff <Head SHA>` 和 12 种输入组合的合并决策表，且不得出现 `git push`。
 - QA finding 按 `blocking`、`decision-required` 和 `non-blocking` 三类计数；`decision-required` 进入 18 种输入组合的持久决策门，未绑定 owner 答复不得派发阻塞票或进入 Owner Review。
 - 声明为已存在的 artifact 路径按 4 种存在性组合归一，缺失路径改写为 `无（<类别>未发生）`；owner 答复按 3 种映射归一，裸批准落到推荐项。
 
-负向回归测试在临时副本中修改合同并核对错误类型。真实群聊投递和 GitHub 写入另做端到端验收。
+负向回归测试在临时副本中修改合同并核对错误类型。真实群聊投递另做端到端验收。
 
 修改 skill、bot 或合同后必须完整运行这三项检查。修改 Orca 适配行为时，先读 [upstream-overrides.md](./orca/upstream-overrides.md)，保持命名、tracker、角色内委托和目录约定一致。

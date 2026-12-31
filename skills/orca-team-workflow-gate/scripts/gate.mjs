@@ -236,13 +236,13 @@ function setupContract(args) {
         actual: value?.workflowConfig,
       }));
     }
-    if (!["local", "github"].includes(value?.issueTracker)) {
-      failures.push(checkFailure("setup-gate", "setup gate does not declare local or github tracker mode", {
+    if (value?.issueTracker !== "local") {
+      failures.push(checkFailure("setup-gate", "setup gate does not declare local tracker mode", {
         path: gate.path,
         actual: value?.issueTracker,
       }));
     } else {
-      checks.push({ id: "tracker-mode", path: gate.path, mode: value.issueTracker, ok: true });
+      checks.push({ id: "tracker-mode", path: gate.path, mode: "local", ok: true });
     }
     for (const skill of ["orca-team-workflow-event", "orca-team-workflow-dispatch", "orca-team-workflow-gate"]) {
       if (!value?.requiredSkills?.includes(skill)) {
@@ -274,18 +274,14 @@ function implementationWorkbench(args) {
   const slug = options["--slug"];
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("--slug must be a kebab-case slug");
   const ticketsDirectory = options["--tickets-dir"] === undefined ? undefined : relativeArtifact(options["--tickets-dir"], "--tickets-dir");
-  const gate = readSetupGate(repo);
-  const mode = gate.exists && !gate.error ? gate.value?.issueTracker : undefined;
   const paths = [spec];
 
-  if (mode === "local") {
-    if (!ticketsDirectory) throw new Error("local mode requires --tickets-dir");
-    paths.push(ticketsDirectory, ".orca/intake");
-  } else if (mode === "github") {
-    if (ticketsDirectory) throw new Error("GitHub mode must not keep a local tickets-dir mirror");
-  } else {
-    throw new Error("run setup-contract first; implementation-workbench requires a complete local or github setup gate");
+  const gate = readSetupGate(repo);
+  if (!gate.exists || gate.error || gate.value?.status !== "complete" || gate.value?.issueTracker !== "local") {
+    throw new Error("run setup-contract first; implementation-workbench requires a complete local setup gate");
   }
+  if (!ticketsDirectory) throw new Error("local mode requires --tickets-dir");
+  paths.push(ticketsDirectory, ".orca/intake");
 
   const failures = [];
   if (existsSync(join(repo, "docs/adr"))) {

@@ -20,9 +20,6 @@ function verifyTarget(message, protocolVersion) {
     "target setup gate is incomplete or requires the structured handoff upgrade");
   need(gate.workflowConfig === workflowPath, "target setup gate must bind the workflow configuration");
   need(gate.issueTracker === message.tracker.mode, "message tracker mode differs from target setup");
-  if (message.tracker.mode === "github") {
-    need(message.tracker.repository === gate.issueTrackerConfig?.repository, "message GitHub repository differs from target setup");
-  }
 }
 
 function routeMessage(sender, room, message, stage, expectedRevision) {

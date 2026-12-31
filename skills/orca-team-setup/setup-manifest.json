@@ -10,7 +10,6 @@
   "gateStatus": "complete",
   "handoffProtocolVersion": 5,
   "issueTracker": "local",
-  "supportedIssueTrackers": ["local", "github"],
   "requiredSkills": [
     "orca-team-clarify",
     "orca-team-design",

@@ -44,7 +44,7 @@ function validateCondition(condition, definition) {
   need(fields(condition, ["field", "op", "value"]) && typeof condition.field === "string" &&
     conditionField.test(condition.field), "condition must name a field under payload");
   const [, top, ...nested] = condition.field.split(".");
-  const kind = [definition.required, definition.optional, definition.localRequired, definition.localOrOptional]
+  const kind = [definition.required, definition.optional, definition.localRequired]
     .find((section) => section && has(section, top))?.[top];
   const nestedFields = {
     findings: ["blocking", "decision-required", "non-blocking"],

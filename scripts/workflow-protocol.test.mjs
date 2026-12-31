@@ -28,17 +28,17 @@ test("dispatch CLI gives installation guidance when the event skill is missing",
   assert.match(result.stderr, /Install orca-team-workflow-event beside orca-team-workflow-dispatch/);
   assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND/);
 });
-function newRepo(key, mode, version = protocolVersion) {
+function newRepo(key, version = protocolVersion) {
   const repo = join(dbRoot, key);
   mkdirSync(join(repo, ".orca/docs"), { recursive: true });
   writeFileSync(join(repo, ".orca/docs/orca-setup.json"), JSON.stringify({
-    status: "complete", handoffProtocolVersion: version, workflowConfig: workflowPath, issueTracker: mode,
-    issueTrackerConfig: mode === "github" ? { repository: "example/project" } : {},
+    status: "complete", handoffProtocolVersion: version, workflowConfig: workflowPath, issueTracker: "local",
+    issueTrackerConfig: {},
   }));
   copyFileSync(defaultWorkflow, join(repo, workflowPath));
   return repo;
 }
-const repos = { local: newRepo("local workspace", "local"), github: newRepo("github workspace", "github") };
+const repo = newRepo("local workspace");
 
 const spec = ".orca/example/spec/example.md";
 const report = ".orca/example/pilot-001-final-spec.md";
@@ -72,18 +72,17 @@ const examples = {
   "retro.requested": ["dispatch", "retro", { itemId: "item-1", spec, finalSpecReport: report, finalSpecSummary: "Standards and Spec passed", integrationRef: ref, ownerApproval: approval }],
 };
 
-function envelope(type, mode = "local") {
+function envelope(type) {
   const payload = structuredClone(examples[type][2]);
-  if (type === "design.requested" && mode === "local") payload.request = "Design feature";
-  if (type === "research.requested" && mode === "local") payload.question = "Clarify retries";
+  if (type === "design.requested") payload.request = "Design feature";
+  if (type === "research.requested") payload.question = "Clarify retries";
   if (type.startsWith("ticket.") || type.startsWith("design.revision-")) {
-    payload.ticket = mode === "local" ? ".orca/example/issues/01.md" : 101;
+    payload.ticket = ".orca/example/issues/01.md";
   }
-  if (["implementation.requested", "final-spec.requested", "final-spec.completed"].includes(type) && mode === "local") payload.ticketsDir = ".orca/example/issues";
-  if (type === "retro.requested") payload.tickets = [mode === "local" ? ".orca/example/issues/01.md" : 101];
-  const tracker = mode === "local" ? { mode, intake: ".orca/intake/example.md" } :
-    { mode, repository: "example/project", intake: 100 };
-  return { protocolVersion, type, eventId: "event-42", correlationId: "feature-42", repo: repos[mode], slug: "example", originRoom: "lab", ack: "no-ack", tracker, payload };
+  if (["implementation.requested", "final-spec.requested", "final-spec.completed"].includes(type)) payload.ticketsDir = ".orca/example/issues";
+  if (type === "retro.requested") payload.tickets = [".orca/example/issues/01.md"];
+  const tracker = { mode: "local", intake: ".orca/intake/example.md" };
+  return { protocolVersion, type, eventId: "event-42", correlationId: "feature-42", repo, slug: "example", originRoom: "lab", ack: "no-ack", tracker, payload };
 }
 
 function prepare(sender, room, body, stage) {
@@ -107,59 +106,52 @@ test("the official manifest has all seven original bots and a reference for each
 });
 
 for (const [type, [from, to]] of Object.entries(examples)) {
-  test(`${type} has one canonical route and validates both tracker payloads`, () => {
-    for (const mode of ["local", "github"]) {
-      const body = envelope(type, mode);
-      const prepared = prepare(from, "lab", body);
-      assert.equal(prepared.to, `bot:${to}`);
-      assert.equal(prepared.subject, `${type}:event-42`);
-      assert.deepEqual(acceptMessage(from, to, prepared.subject, "lab", "msg-123", prepared.body),
-        { messageId: "msg-123", message: prepared.body, transition: prepared.transition });
-      for (const key of Object.keys(catalog.get(type).required)) {
-        const incomplete = structuredClone(body);
-        delete incomplete.payload[key];
-        assert.throws(() => validateMessage(incomplete, catalog), /missing payload/);
-      }
+  test(`${type} has one canonical local route`, () => {
+    const body = envelope(type);
+    const prepared = prepare(from, "lab", body);
+    assert.equal(prepared.to, `bot:${to}`);
+    assert.equal(prepared.subject, `${type}:event-42`);
+    assert.deepEqual(acceptMessage(from, to, prepared.subject, "lab", "msg-123", prepared.body),
+      { messageId: "msg-123", message: prepared.body, transition: prepared.transition });
+    for (const key of Object.keys(catalog.get(type).required)) {
+      const incomplete = structuredClone(body);
+      delete incomplete.payload[key];
+      assert.throws(() => validateMessage(incomplete, catalog), /missing payload/);
     }
   });
 }
 
 test("a spec blocker during implementation or QA rework returns to the same implementation handler", () => {
-  for (const mode of ["local", "github"]) {
-    for (const start of ["ticket.assigned", "ticket.rework-requested"]) {
-      const events = [start, "ticket.spec-blocked", "design.revision-requested", "design.revision-completed", "ticket.resumed", "ticket.review-requested"];
-      const bodies = events.map((type) => envelope(type, mode));
-      const [, blocker, request, completion, resume, review] = bodies;
-      bodies.forEach((body, index) => { body.eventId = `revision-step-${index}`; });
-      blocker.payload.implementationEventId = bodies[0].eventId;
-      request.payload.blockerEventId = resume.payload.blockerEventId = blocker.eventId;
-      completion.payload.revisionRequestId = request.eventId;
-      resume.payload.revisionEventId = completion.eventId;
-      blocker.payload.reworkAttempts = resume.payload.reworkAttempts = review.payload.reworkAttempts = bodies[0].payload.reworkAttempts;
-      review.payload.baseSha = resume.payload.baseSha;
-      if (mode === "github") {
-        completion.payload.ticketContract = resume.payload.ticketContract = "IC_example";
-      }
+  for (const start of ["ticket.assigned", "ticket.rework-requested"]) {
+    const events = [start, "ticket.spec-blocked", "design.revision-requested", "design.revision-completed", "ticket.resumed", "ticket.review-requested"];
+    const bodies = events.map((type) => envelope(type));
+    const [, blocker, request, completion, resume, review] = bodies;
+    bodies.forEach((body, index) => { body.eventId = `revision-step-${index}`; });
+    blocker.payload.implementationEventId = bodies[0].eventId;
+    request.payload.blockerEventId = resume.payload.blockerEventId = blocker.eventId;
+    completion.payload.revisionRequestId = request.eventId;
+    resume.payload.revisionEventId = completion.eventId;
+    blocker.payload.reworkAttempts = resume.payload.reworkAttempts = review.payload.reworkAttempts = bodies[0].payload.reworkAttempts;
+    review.payload.baseSha = resume.payload.baseSha;
 
-      const { revision } = loadWorkflow(bodies[0].repo, catalog);
-      let stage = defaultConfig.transitions.find(({ event }) => event === start).from;
-      const reached = [];
-      for (const body of bodies) {
-        const [sender, recipient] = examples[body.type];
-        const prepared = prepareMessage(sender, "lab", stage, revision, body);
-        const accepted = acceptMessage(sender, recipient, prepared.subject, "lab", "msg-123", prepared.body);
-        reached.push(accepted.transition.handler);
-        stage = accepted.transition.stage;
-      }
-      assert.deepEqual(reached, ["implementation", "spec-blocked", "design-revision", "design-resolved", "implementation", "ticket-review"]);
-      assert.throws(() => prepareMessage("dispatch", "lab", "spec-blocked", revision, resume), /no workflow transition/);
-      assert.throws(() => prepareMessage("dev", "lab", "implementation", revision, request), /no workflow transition/);
+    const { revision } = loadWorkflow(bodies[0].repo, catalog);
+    let stage = defaultConfig.transitions.find(({ event }) => event === start).from;
+    const reached = [];
+    for (const body of bodies) {
+      const [sender, recipient] = examples[body.type];
+      const prepared = prepareMessage(sender, "lab", stage, revision, body);
+      const accepted = acceptMessage(sender, recipient, prepared.subject, "lab", "msg-123", prepared.body);
+      reached.push(accepted.transition.handler);
+      stage = accepted.transition.stage;
     }
+    assert.deepEqual(reached, ["implementation", "spec-blocked", "design-revision", "design-resolved", "implementation", "ticket-review"]);
+    assert.throws(() => prepareMessage("dispatch", "lab", "spec-blocked", revision, resume), /no workflow transition/);
+    assert.throws(() => prepareMessage("dev", "lab", "implementation", revision, request), /no workflow transition/);
   }
 });
 
 test("existing workflow revisions without the optional spec revision routes still accept normal handoffs", () => {
-  const repo = newRepo("workflow without revision loop", "local");
+  const repo = newRepo("workflow without revision loop");
   const legacy = structuredClone(defaultConfig);
   const revisionStages = ["spec-blocked", "design-revision", "design-resolved", "design-deferred"];
   for (const stage of revisionStages) delete legacy.stages[stage];
@@ -172,7 +164,7 @@ test("existing workflow revisions without the optional spec revision routes stil
 });
 
 test("partially configured spec revision routes are refused during workflow inspection", () => {
-  const repo = newRepo("partial revision loop", "local");
+  const repo = newRepo("partial revision loop");
   const revisionEvents = ["ticket.spec-blocked", "design.revision-requested", "design.revision-completed", "design.revision-deferred", "ticket.resumed"];
   const requiredRoutes = defaultConfig.transitions.filter(({ event }) => revisionEvents.includes(event) || event === "ticket.review-requested");
   for (const removed of requiredRoutes) {
@@ -202,20 +194,18 @@ test("partially configured spec revision routes are refused during workflow insp
 });
 
 test("a deferred revision returns to dispatch for re-evaluation, with no direct route to resume", () => {
-  for (const mode of ["local", "github"]) {
-    const body = envelope("design.revision-deferred", mode);
-    const prepared = prepare("architect", "lab", body);
-    const { stage, revision } = acceptMessage("architect", "dispatch", prepared.subject, "lab", "msg-guide", prepared.body).transition;
-    assert.equal(stage, "design-deferred");
-    const retry = envelope("design.revision-requested", mode);
-    assert.equal(prepareMessage("dispatch", "lab", stage, revision, retry).transition.handler, "design-revision");
-    const resume = envelope("ticket.resumed", mode);
-    assert.throws(() => prepareMessage("dispatch", "lab", stage, revision, resume), /no workflow transition/);
-  }
+  const body = envelope("design.revision-deferred");
+  const prepared = prepare("architect", "lab", body);
+  const { stage, revision } = acceptMessage("architect", "dispatch", prepared.subject, "lab", "msg-guide", prepared.body).transition;
+  assert.equal(stage, "design-deferred");
+  const retry = envelope("design.revision-requested");
+  assert.equal(prepareMessage("dispatch", "lab", stage, revision, retry).transition.handler, "design-revision");
+  const resume = envelope("ticket.resumed");
+  assert.throws(() => prepareMessage("dispatch", "lab", stage, revision, resume), /no workflow transition/);
 });
 
 test("workflow inspection rejects overlapping revision branches while allowing disjoint guards", () => {
-  const repo = newRepo("overlapping revision conditions", "local");
+  const repo = newRepo("overlapping revision conditions");
   const config = structuredClone(defaultConfig);
   const resume = config.transitions.find(({ event }) => event === "ticket.resumed");
   resume.branches.unshift(
@@ -230,11 +220,11 @@ test("workflow inspection rejects overlapping revision branches while allowing d
   assert.equal(prepare("dispatch", "lab", { ...envelope("ticket.resumed"), repo }).to, "bot:dev");
 });
 
-test("a local spec revision cannot carry a GitHub ticket comment ID", () => {
+test("a local spec revision cannot carry a ticket contract comment ID", () => {
   for (const type of ["design.revision-completed", "ticket.resumed"]) {
     const body = envelope(type);
     body.payload.ticketContract = "IC_example";
-    assert.throws(() => validateMessage(body, catalog), /ticketContract is only allowed for GitHub/);
+    assert.throws(() => validateMessage(body, catalog), /unexpected payload.ticketContract/);
   }
 });
 
@@ -250,26 +240,24 @@ test("rejects aliases, incompatible versions, extra fields and unauthorized rout
   assert.throws(() => validateMessage({ ...body, protocolVersion: 1 }), /unsupported protocol version/);
 });
 
-test("local and GitHub tracker fields, tickets and payloads cannot be mixed", () => {
+test("local tracker fields, tickets and payloads cannot be mixed", () => {
   const local = envelope("ticket.assigned");
   assert.throws(() => validateMessage({ ...local, tracker: { ...local.tracker, repository: "example/project" } }), /invalid local tracker/);
+  assert.throws(() => validateMessage({ ...local, tracker: { ...local.tracker, intake: 1 } }), /invalid local tracker/);
   assert.throws(() => validateMessage({ ...local, payload: { ...local.payload, ticket: 1 } }), /invalid payload.ticket/);
-  const github = envelope("ticket.assigned", "github");
-  assert.throws(() => validateMessage({ ...github, payload: { ...github.payload, ticket: "../outside.md" } }), /invalid payload.ticket/);
-  const graph = envelope("implementation.requested", "github");
-  assert.throws(() => validateMessage({ ...graph, payload: { ...graph.payload, ticketsDir: ".orca/example/issues" } }), /unexpected payload.ticketsDir/);
+  assert.throws(() => validateMessage({ ...local, payload: { ...local.payload, ticket: "../outside.md" } }), /invalid payload.ticket/);
 });
 
 test("QA result rules enforce severity and decision evidence", () => {
   const pass = envelope("ticket.review-passed");
   pass.payload.standards.blocking = 1;
   assert.throws(() => validateMessage(pass), /contains blocking/);
-  const completed = envelope("final-spec.completed", "github");
+  const completed = envelope("final-spec.completed");
   completed.payload.spec["decision-required"] = 1;
   assert.throws(() => validateMessage(completed), /one decision record/);
-  completed.payload.decisions.push({ question: "Call owner?", tickets: [".orca/example/issues/01.md"] });
+  completed.payload.decisions.push({ question: "Call owner?", tickets: ["../outside.md"] });
   assert.throws(() => validateMessage(completed), /invalid payload.decisions/);
-  completed.payload.decisions[0].tickets = [101];
+  completed.payload.decisions[0].tickets = [".orca/example/issues/01.md"];
   assert.equal(validateMessage(completed).type, "final-spec.completed");
 });
 
@@ -279,14 +267,16 @@ test("catalog CLI exposes the same per-type definitions used in validation", () 
   assert.deepEqual(result, [...catalog.values()]);
 });
 
-test("setup binding blocks legacy gates, mismatched tracker mode and foreign GitHub repos", () => {
+test("setup binding blocks legacy gates and mismatched tracker modes", () => {
   const body = envelope("ticket.assigned");
-  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: newRepo("old gate", "local", 0) }),
+  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: newRepo("old gate", 0) }),
     /requires the structured handoff upgrade/);
-  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: repos.github }), /differs from target setup/);
-  const github = envelope("ticket.assigned", "github");
-  github.tracker.repository = "someone/else";
-  assert.throws(() => prepare("dispatch", "lab", github), /GitHub repository differs/);
+  const githubRepo = newRepo("github workspace");
+  writeFileSync(join(githubRepo, ".orca/docs/orca-setup.json"), JSON.stringify({
+    status: "complete", handoffProtocolVersion: protocolVersion, workflowConfig: workflowPath, issueTracker: "github",
+    issueTrackerConfig: { repository: "example/project" },
+  }));
+  assert.throws(() => prepare("dispatch", "lab", { ...body, repo: githubRepo }), /tracker mode differs/);
 });
 
 test("terminal state branches retain full evidence and three allowed rework deliveries", () => {
@@ -303,7 +293,7 @@ test("terminal state branches retain full evidence and three allowed rework deli
 });
 
 test("repository configuration selects phases, conditions and actual receivers", () => {
-  const repo = newRepo("configured routing", "local");
+  const repo = newRepo("configured routing");
   const workflow = structuredClone(defaultConfig);
   workflow.stages["architecture-after-research"] = { role: "architect", handler: "design" };
   const research = workflow.transitions.find((rule) => rule.event === "research.completed");
@@ -341,7 +331,7 @@ test("repository configuration selects phases, conditions and actual receivers",
 });
 
 test("unsafe final-review branches cannot bypass blocking or a pending owner decision", () => {
-  const repo = newRepo("final review gate", "local");
+  const repo = newRepo("final review gate");
   const body = { ...envelope("final-spec.completed"), repo };
   body.payload.standards["decision-required"] = 1;
   body.payload.decisions.push({ question: "Call owner?", tickets: [".orca/example/issues/01.md"] });
@@ -361,7 +351,7 @@ test("unsafe final-review branches cannot bypass blocking or a pending owner dec
 });
 
 test("delivery refuses drift, missing configuration and overlapping conditions", () => {
-  const repo = newRepo("workflow drift", "local");
+  const repo = newRepo("workflow drift");
   const message = { ...envelope("design.requested"), repo };
   const revision = loadWorkflow(repo, catalog).revision;
   const prepared = prepare("guide", "lab", message);

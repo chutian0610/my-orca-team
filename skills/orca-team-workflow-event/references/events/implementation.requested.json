@@ -1,6 +1,6 @@
 {
   "type": "implementation.requested",
-  "summary": "发布已获 owner 确认的 spec 和票图；GitHub 票图通过公共 tracker 的 intake 获取。",
+  "summary": "发布已获 owner 确认的 spec 和本地 Markdown 票图。",
   "required": {"spec": "artifact", "ownerApproval": "text"},
   "localRequired": {"ticketsDir": "artifact"}
 }

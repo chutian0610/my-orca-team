@@ -277,42 +277,6 @@ function verifyApproval(soul) {
   }
 }
 
-function verifyGithub(soul) {
-  const rework = readTable(soul, ["issue state", "status 标签", "返修动作"]);
-  const labelState = (labels) => labels.length === 1 && ["done", "in-progress"].includes(labels[0]) ? labels[0] : "异常";
-  const decide = (state, labels) => lookup(rework, [state, labelState(labels)]);
-  for (const state of ["未知", "CLOSED", "OPEN"]) {
-    for (const labels of [[], ["done", "in-progress"], ["blocked"], ["ready-for-agent"]]) {
-      expect(decide(state, labels), "暂停核对", "conflicting or missing rework label");
-    }
-    for (const label of ["done", "in-progress"]) {
-      let wanted = "暂停核对";
-      if (state === "CLOSED") wanted = "重开后回读";
-      if (state === "OPEN") wanted = label === "done" ? "改标签后回读" : "交 QA";
-      expect(decide(state, [label]), wanted, state + "/" + label);
-    }
-  }
-  let state = "CLOSED";
-  let labels = ["done"];
-  expect(decide(state, labels), "重开后回读", "begin rework");
-  state = "OPEN"; // reopen succeeded, label write failed on the server
-  expect(decide(state, labels), "改标签后回读", "partial failure");
-  expect(decide("未知", labels), "暂停核对", "readback failed during retry");
-  expect(decide(state, labels), "改标签后回读", "retry resumes at labels");
-  labels = ["in-progress"]; // label write persisted, even if its reply was lost
-  expect(decide(state, labels), "交 QA", "confirmed state after retry");
-
-  const blocks = readTable(soul, ["旧 intake 的 blockedBy 含新 intake", "新 spec 已完成", "owner 已解除", "当前 item 动作"]);
-  for (const [oldBlockers, newBlockers] of [[[], []], [[], [1]], [[3], []], [[2], []]]) {
-    const edge = oldBlockers.includes(2); // old=#1, new=#2
-    for (const completed of yesNo) for (const released of yesNo) {
-      const action = lookup(blocks, [flag(edge), completed, released]);
-      const wanted = edge && completed === "是" && released === "是" ? "重新终审" : "保持 waiting";
-      expect(action, wanted, JSON.stringify({ oldBlockers, newBlockers, completed, released }));
-    }
-  }
-}
-
 export function verifyDispatchContract(soul, check) {
   function verifyArtifactReferences(soul) {
     const rows = readTable(soul, ["路径存在", "声明值", "动作"]);
@@ -378,7 +342,6 @@ export function verifyDispatchContract(soul, check) {
     ["decision-gate-table", verifyDecisionGate],
     ["frontier-gate-table", verifyFrontierGates],
     ["merge-decision-table", verifyMergeTable],
-    ["github-recovery-model", verifyGithub],
     ["artifact-reference-table", verifyArtifactReferences],
     ["reply-mapping-table", verifyReplyMapping],
   ]) {

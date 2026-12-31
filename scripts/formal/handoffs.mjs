@@ -60,7 +60,7 @@ export function verifyHandoffs(souls, check) {
       check(Object.hasOwn(def.required, field), "handoff-field", `${type} requires ${field}`);
     }
     for (const field of local) {
-      check(Object.hasOwn(def.localRequired ?? {}, field) || Object.hasOwn(def.localOrOptional ?? {}, field),
+      check(Object.hasOwn(def.localRequired ?? {}, field),
         "handoff-field", `${type} requires local ${field}`);
     }
     if (type === "final-spec.completed" || type === "ticket.review-passed") {
@@ -73,6 +73,6 @@ export function verifyHandoffs(souls, check) {
   check(declared.size === 0 && catalog.size === 0, "handoff-matrix", "unexpected senders or event definitions");
   return {
     edgeCount: new Set(events.map(([, from, to]) => `${from}:${to}`)).size,
-    variantCount: events.length * 2,
+    variantCount: events.length,
   };
 }

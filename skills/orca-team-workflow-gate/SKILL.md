@@ -26,7 +26,7 @@ Read `.orca/docs/orca-setup.json` first. Verify the setup contract is complete, 
 
 ### `implementation-workbench`
 
-Verify the durable implementation inputs are committed and clean before implementation. In local mode pass the spec and `ticketsDir`; the gate also checks `.orca/intake/`. In GitHub mode do not pass a local `tickets-dir`; the gate checks the local spec only. Both modes automatically check `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and reject legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
+Verify the durable implementation inputs are committed and clean before implementation. Pass the spec and `ticketsDir`; the gate also checks `.orca/intake/`, `.orca/<slug>/returns.md`, `GLOSSARY.md`, and `.orca/docs/adr/` when they exist, and rejects legacy `docs/adr/`. Add any domain or research artifact that this design depends on with repeatable `--path`. `architect` runs this before `implementation.requested`; `dispatch` repeats it before frontier side effects.
 
 ### `fixed-point`
 

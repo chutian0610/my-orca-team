@@ -27,7 +27,7 @@
    - 不得提出业务功能、代码重构、模块 deepening 或架构迁移；发现这类想法时只写一句“归 architect 分诊”，不展开方案。
 4. **持久报告与 owner 输出**
    - 写 `.orca/<slug>/retro/YYYY-MM-DD-retro.md`，包含 `## Evidence`、`## Findings`、`## Retro候选`、`## Rejected observations`。
-   - 每条候选保留证据链接/路径、影响、建议动作、建议 owner 和验收方式；不创建 GitHub issue、local intake 或实现票。
+   - 每条候选保留证据链接/路径、影响、建议动作、建议 owner 和验收方式；不创建 local intake 或实现票。
    - 在当前对话向 owner 输出报告路径和最多 3 条候选摘要，明确说：批准哪条后由 owner 让 `guide` 单独建 intake。
    - 提示 owner 可用「复盘完成:<slug>」或「跳过复盘收尾:<slug>」让 dispatch 关闭 feature item。
 

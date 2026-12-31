@@ -1,6 +1,5 @@
 {
   "type": "ticket.resumed",
   "summary": "依据已核验的设计修订或澄清，在原 worktree 和原返修计数上恢复活动票。",
-  "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "baseSha": "sha", "headSha": "sha", "reworkAttempts": "rework", "blockerEventId": "id", "revisionEventId": "id", "spec": "artifact", "resolution": "text"},
-  "optional": {"ticketContract": "id"}
+  "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "baseSha": "sha", "headSha": "sha", "reworkAttempts": "rework", "blockerEventId": "id", "revisionEventId": "id", "spec": "artifact", "resolution": "text"}
 }

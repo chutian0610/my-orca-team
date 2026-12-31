@@ -7,7 +7,7 @@
 源文件通过 `disable-model-invocation: true`、`metadata.opencode/autoinvoke: "false"` 和 `agents/openai.yaml` 声明调用方式。用 `npx skills` 安装时，Claude Code、OpenCode 和 Codex 分别读取对应策略，安装过程不需要额外改写副本。
 
 - **[orca-team-setup](./orca-team-setup/SKILL.md)** 配置选定的 tracker、标签映射、领域文档、Orca 合同和完成 gate。
-- **[orca-team-triage](./orca-team-triage/SKILL.md)** 分诊本地 Markdown 或 GitHub intake issue，并生成可执行 brief。
+- **[orca-team-triage](./orca-team-triage/SKILL.md)** 分诊本地 Markdown intake，规范外部对象引用，并生成可执行 brief。
 - **[orca-team-design](./orca-team-design/SKILL.md)**: architect 入口；澄清需求并沉淀术语与 ADR。
 - **[orca-team-spec](./orca-team-spec/SKILL.md)**: 把已澄清的上下文合成 spec，Orca 模式写入 `.orca/<slug>/spec/`。
 - **[orca-team-tickets](./orca-team-tickets/SKILL.md)**: 把 spec 拆成带阻塞边的垂直切片，交给 `dispatch`。

@@ -39,12 +39,12 @@ const kinds = {
   ref: (value) => matches(value, /^refs\/(?:heads|remotes)\/[A-Za-z0-9][A-Za-z0-9/._-]*$/) &&
     !value.includes("..") && value.split("/").every((part) => part && !part.startsWith(".") && !part.endsWith(".lock")) &&
     !value.endsWith("."),
-  ticket: (value, mode) => mode === "local" ? artifact(value) : issue(value),
-  tickets: (value, mode) => Array.isArray(value) && value.length > 0 && value.every((ticket) => kinds.ticket(ticket, mode)),
+  ticket: (value) => artifact(value),
+  tickets: (value) => Array.isArray(value) && value.length > 0 && value.every((ticket) => kinds.ticket(ticket)),
   findings: (value) => keysMatch(value, severity) && severity.every((key) => count(value[key])),
-  decisions: (value, mode) => Array.isArray(value) && value.every((entry) =>
+  decisions: (value) => Array.isArray(value) && value.every((entry) =>
     keysMatch(entry, ["question", "tickets"]) && text(entry.question) &&
-    Array.isArray(entry.tickets) && entry.tickets.every((ticket) => kinds.ticket(ticket, mode))),
+    Array.isArray(entry.tickets) && entry.tickets.every((ticket) => kinds.ticket(ticket))),
   worktree: (value) => keysMatch(value, ["id", "path", "branch"]) &&
     oneLine(value.id) && absolute(value.path) && kinds.ref(value.branch),
   rework: (value) => count(value) && value <= 3,
@@ -63,11 +63,11 @@ export function loadCatalog() {
     need(matches(def.type, eventName) && file === `${def.type}.json` && !catalog.has(def.type),
       `non-unique type or invalid reference filename: ${file}`);
     need(text(def.summary) && Object.keys(def).every((key) =>
-      ["type", "summary", "required", "optional", "localRequired", "localOrOptional"].includes(key)),
+      ["type", "summary", "required", "optional", "localRequired"].includes(key)),
     `invalid event definition or summary: ${def.type}`);
     need(record(def.required), `missing payload definition: ${def.type}`);
     const fields = new Set();
-    for (const section of [def.required, def.optional ?? {}, def.localRequired ?? {}, def.localOrOptional ?? {}]) {
+    for (const section of [def.required, def.optional ?? {}, def.localRequired ?? {}]) {
       need(record(section), `invalid payload section: ${def.type}`);
       for (const [name, kind] of Object.entries(section)) {
         need(!fields.has(name) && Object.hasOwn(kinds, kind), `duplicate field or unknown kind: ${def.type}.${name}`);
@@ -85,9 +85,7 @@ function trackerMode(tracker) {
     need(keysMatch(tracker, ["mode", "intake"]) && artifact(tracker.intake), "invalid local tracker");
     return "local";
   }
-  need(tracker?.mode === "github" && keysMatch(tracker, ["mode", "repository", "intake"]) &&
-    matches(tracker.repository, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/) && issue(tracker.intake), "invalid GitHub tracker");
-  return "github";
+  need(false, "invalid local tracker");
 }
 
 export function validateMessage(message, catalog = loadCatalog()) {
@@ -99,8 +97,8 @@ export function validateMessage(message, catalog = loadCatalog()) {
   need(matches(message.eventId, token) && matches(message.correlationId, token) && matches(message.slug, slug) &&
     absolute(message.repo) && oneLine(message.originRoom), "invalid eventId, correlationId, slug, repo or originRoom");
   const mode = trackerMode(message.tracker);
-  const required = { ...def.required, ...(mode === "local" ? { ...def.localRequired, ...def.localOrOptional } : {}) };
-  const optional = { ...def.optional, ...(mode === "github" ? def.localOrOptional : {}) };
+  const required = { ...def.required, ...def.localRequired };
+  const optional = { ...def.optional };
   const allowed = { ...required, ...optional };
   const payload = message.payload;
   need(record(payload), "payload must be an object");
@@ -108,9 +106,6 @@ export function validateMessage(message, catalog = loadCatalog()) {
   for (const [key, value] of Object.entries(payload)) {
     need(Object.hasOwn(allowed, key), `unexpected payload.${key}`);
     need(kinds[allowed[key]](value, mode), `invalid payload.${key}: expected ${allowed[key]}`);
-  }
-  if (Object.hasOwn(payload, "ticketContract")) {
-    need(mode === "github", "payload.ticketContract is only allowed for GitHub tickets");
   }
   if (Object.hasOwn(payload, "returnAttempts")) {
     need((payload.returnAttempts > 0) === Object.hasOwn(payload, "returnLedger"),

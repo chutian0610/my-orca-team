@@ -3,5 +3,5 @@
   "summary": "调查影响同一需求的技术问题，附已有调查证据和停止条件。",
   "required": {"returnAttempts": "returnCount"},
   "optional": {"returnLedger": "artifact", "evidence": "artifacts"},
-  "localOrOptional": {"question": "text"}
+  "localRequired": {"question": "text"}
 }
