@@ -1,0 +1,79 @@
+scripts/check-formal.mjs
+  s_c082ee9fb87951::t_7b03a64aefa245 135,153-157,165,171-177
+  s_c082ee9fb87951::t_bf98c907ff9d1f 197-198
+  s_c082ee9fb87951::t_251e9d2ee12ccb 512-513
+  s_c082ee9fb87951::t_5cbffd3c4f1c40 164,199
+  s_c082ee9fb87951::t_18e49e7b0fc978 132,214-223
+  s_c082ee9fb87951::t_9d0db1fd7082c6 133-134,136-139
+  s_c082ee9fb87951::t_75e8b20865c163 143
+skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs
+  s_c082ee9fb87951::t_a535d3d412cedb 16,69,73-74,96-97,123-124,133-134,151-152
+  s_c082ee9fb87951::t_a169fb3a3f79dd 100
+docs/orca/team-contract.md
+  s_c082ee9fb87951::t_dcc06ab6a0bd2c 46
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_c082ee9fb87951::t_b0b4202844725e 38,48-49,57,69-70,73
+scripts/dispatch-runtime.test.mjs
+  s_c082ee9fb87951::t_8573b4db0ec4cf 122,175-176,195-196,202-203,208
+  s_c082ee9fb87951::t_78661494859fde 138-142,249-257
+  s_c082ee9fb87951::t_902f8669035a83 258
+bots/dispatch/SOUL.md
+  s_c082ee9fb87951::t_e73e8701ad3c26 373
+skills/orca-team-workflow-dispatch/scripts/integration.mjs
+  s_c082ee9fb87951::t_f9a21bea6249f9 96-97
+  s_c082ee9fb87951::t_88c8caf1bbde34 10,80-81,83,98-100,145
+skills/orca-team-setup/issue-tracker-local.md
+  s_c082ee9fb87951::t_dcc06ab6a0bd2c 3,8,15-16,26
+skills/orca-team-workflow-dispatch/scripts/worktree.mjs
+  s_c082ee9fb87951::t_7a90bdd8edf2ce 4-5,9-10,40-44,74-75,78-83,98,101,104
+  s_c082ee9fb87951::t_bd25efa4a4f504 133-136,144,152
+scripts/check-formal.test.mjs
+  s_c082ee9fb87951::t_536c2c37af0486 106-107
+  s_c082ee9fb87951::t_75e8b20865c163 85,87
+  s_c082ee9fb87951::t_6863a31ef73c6c 83,89
+bots/guide/SOUL.md
+  s_c082ee9fb87951::t_dcc06ab6a0bd2c 24
+skills/orca-team-workflow-dispatch/scripts/tickets.mjs
+  s_c082ee9fb87951::t_0bc538391b2ba8 86,104-105
+  s_c082ee9fb87951::t_2d7fa6c5553ebd 87-88,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "4f303c63268ecd967810a5237e6b25271bc6c60d",
+  "prompts": {},
+  "sessions": {
+    "s_c082ee9fb87951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca8c-5555-7582-83b6-26dff1d95934",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0bc538391b2ba8": 8,
+    "t_18e49e7b0fc978": 9,
+    "t_251e9d2ee12ccb": 9,
+    "t_2d7fa6c5553ebd": 8,
+    "t_536c2c37af0486": 9,
+    "t_5cbffd3c4f1c40": 8,
+    "t_6863a31ef73c6c": 8,
+    "t_75e8b20865c163": 8,
+    "t_78661494859fde": 8,
+    "t_7a90bdd8edf2ce": 8,
+    "t_7b03a64aefa245": 8,
+    "t_8573b4db0ec4cf": 8,
+    "t_88c8caf1bbde34": 8,
+    "t_9d0db1fd7082c6": 8,
+    "t_a169fb3a3f79dd": 8,
+    "t_a535d3d412cedb": 8,
+    "t_b0b4202844725e": 8,
+    "t_bd25efa4a4f504": 8,
+    "t_bf98c907ff9d1f": 8,
+    "t_dcc06ab6a0bd2c": 9,
+    "t_e73e8701ad3c26": 8,
+    "t_f9a21bea6249f9": 8
+  }
+}
