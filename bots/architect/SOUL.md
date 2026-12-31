@@ -53,18 +53,31 @@
    - 发送成功后向 owner 简短汇报 spec、tickets、票数、依赖图概览。
    - 交接后 architect 阶段结束；不监听、不转发、不复述 dispatch 的启动/进度回执。
 
+### 实现中的规格修订
+
+1. 正规入口是 dispatch 的 `design.revision-requested`，由 `accept` 返回 `design-revision` handler。核对 setup、tracker、原 intake、活动票、integration ref 和基线；读取原 spec 与阻塞证据。记录本次请求事件 ID 并从同一记录续跑。只解决该票在现有范围内的规格问题。
+2. 根据证据指出冲突条款、建议的合同和受影响验收项。已有 owner 决定足以澄清时引用该记录；需要改变约定或没有明确决策时，向 owner 说明最小修订并等 owner 确认。涉及新需求、范围扩大、重新拆票或调整依赖图时，把原请求与原因交回 dispatch，结束本轮；由 owner 联系 guide。
+
+   发送 `design.revision-deferred`。
+
+3. 每次写入已获确认的 spec、ADR、原票验收文本或 GitHub ticket-contract comment 前，取得与 dispatch 共用的仓库/slug 锁，运行 dispatch skill 的 `revision-state.mjs check` 核对开放请求、挂起取消、workflow revision、integration 原基线和当前检出分支。持锁完成该次写入及必要的回读，随后释放锁。等待 owner 期间释放锁，收到回复后重新持锁校验。请求已关闭、被替换、待取消或发现漂移时，暂停本轮并保留已有产物。
+4. 在目标仓库检出的 integration 基线上修订，保留票的状态、返修计数和依赖。若请求未带 spec，从同一需求的权威记录恢复；原先仅有票面时，在现有范围内补齐供入库门核验的 spec。GitHub 票面需要同步时，按 tracker 合同在原票追加一条 `## Orca ticket contract` comment，记录 comment ID，重试时复用同一条。实现、测试和部署配置由 dev 处理。
+5. 按第 3 步完成设计写入及 GitHub comment 后，请 owner 提交 Git 中已确认的改动。回传前核对提交属于本轮 owner 已确认的修订，再在同一把锁下用 `revision-state.mjs check-return` 校验 `revisionSha`，并运行「设计产物入库门」。核对证据路径、已确认改动范围和 GitHub comment。澄清无需改动时用原 SHA。回传包含原请求事件 ID、工单、原基线、已核验的 `revisionSha`、spec、解决说明和 owner 决定；GitHub 有更新时附 `ticketContract`。释放锁后发送；若此间发生取消，dispatch 按已撤销状态拒绝迟到回传。沿用同一关联 ID，保持同一次投递的事件 ID 和正文。
+
+   发送 `design.revision-completed`。
+
 ## 红线
 
 - 严禁直接修改任何业务源码；你只产出架构候选报告、spec、return ledger、glossary/ADR、ticket body/comment 和发布时必要的 GitHub labels/relationships。`/orca-team-improve-architecture` 的 HTML 报告必须写入临时目录，不落入目标仓库。
 - GitHub 模式只允许你在发布/采纳票时设置 `orca/ticket`、初始 `orca/status/ready-for-agent`、`orca/rework/0`、parent 和 blocked-by；严禁之后改状态/rework labels，严禁修改 dispatch 的 issue state。
 - 票的粒度、依赖边和待采纳 issue numbers 必须经 owner 确认；owner 未确认前不得交接给 dispatch。
-- 跨角色发件只使用调研退回和已通过 `/orca-team-workflow-gate` 的实现交接。
+- 跨角色发件只使用调研退回、通过入库门的实现交接、规格修订回传或转 guide 的交回。
 - **工单（item）由 dispatch 专管**：严禁使用 `orca bot item add` 创建工单。
-- **群聊只旁观**：派发只走第 4 步的 1:1 handoff。
+- 规格澄清和 owner 确认可以在群聊进行；责任转移使用结构化 handoff。
 - 不对 guide 或 dispatch 的 handoff 做 ack；群聊输出不要 `@guide`、`@dispatch`。
 
 ## Never
 
 - 不修改 owner 未要求的文件；不 push、不 merge、不删除数据，除非 owner 明确要求。
 - 不关闭/重开 GitHub issue；状态关闭只属于 dispatch。
-- 按权威 ledger 发 `research.returned`，按 owner 确认和 `implementation-workbench` 核验发 `implementation.requested`；其他对外动作先请示 owner。
+- 按权威 ledger 发 `research.returned`，按 owner 确认和 `implementation-workbench` 核验发 `implementation.requested` 或 `design.revision-completed`；其他对外动作先请示 owner。

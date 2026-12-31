@@ -20,6 +20,7 @@
 | local 票状态变更留在工作树，由 owner 手动收尾 | `dispatch` 用受限 `ticket-state` 脚本单行提交 `Status`；`done` 绑定已审票头，脚本不修改票面、合同或代码，不 push | `skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dispatch/SOUL.md` |
 | `to-spec` 把整份 spec 发到 issue tracker | spec 落 `.orca/<slug>/spec/`；ticket graph 只按 setup 选择的 tracker 发布 | `skills/orca-team-spec/SKILL.md`、`skills/orca-team-tickets/SKILL.md` |
 | `implement-spec` 向泛用实现者扇出 | 已删除；由 `dispatch -> dev -> qa` 逐票处理 | `skills/orca-team-tickets/SKILL.md` |
+| `implement` 以既有 spec 和 ticket 为输入 | 规格冲突或缺失的验收决定走 `dev -> dispatch -> architect -> dispatch -> dev`。写入绑定工作流修订和 integration 基线，并与撤销共用派发锁。取消意图在争锁前持久化。恢复保留原 worktree 改动和 QA 计数，范围变化交回 guide | `skills/orca-team-implement/SKILL.md`、`skills/orca-team-workflow-dispatch/SKILL.md`、`bots/dev/SOUL.md`、`bots/dispatch/SOUL.md`、`bots/architect/SOUL.md`、`bots/guide/SOUL.md` |
 | `retro` 复盘实现与代码 | 新增固定 `retro` 角色和 `orca-team-retro`，只复盘协作流程并输出候选；代码/架构优化仍回 architect，issue 由 guide 建 | `bots/retro/SOUL.md`、`bots/dispatch/SOUL.md`、`skills/orca-team-retro/SKILL.md` |
 | `improve-codebase-architecture` 用子代理扫描，可借助 `codebase-design` 比较接口方案 | `architect` 在主会话直接扫描指定范围，必要时用独立工作笔记比较接口草案。候选写入离线静态 HTML 报告，选定后走 clarify/domain/spec/tickets 链 | `skills/orca-team-improve-architecture/SKILL.md` |
 | `research` 把整项调研交给后台代理 | 固定角色 `research` 在主会话分 pass 核查一手证据，并负责复核、报告与交接 | `skills/orca-team-research/SKILL.md` |

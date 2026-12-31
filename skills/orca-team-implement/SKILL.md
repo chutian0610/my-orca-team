@@ -3,7 +3,7 @@ name: "orca-team-implement"
 description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
 ---
 
-Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.assigned` or `ticket.rework-requested`. Supply committed SHA and self-test evidence for `ticket.review-requested`.
+Workflow events in Orca mode: use `/orca-team-workflow-event` at the owning role's handoff boundary. Consumes `ticket.assigned`, `ticket.rework-requested`, or `ticket.resumed`. Supply committed SHA and self-test evidence for `ticket.review-requested`.
 
 # Test-Driven Development
 
@@ -27,7 +27,7 @@ A **seam** is the public boundary you test at: the interface where you observe b
 
 Ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), stop and return the design question to `architect` or the owner. Do not invent a deeper interface while implementing a ticket.
+When approved constraints conflict, or implementation requires an unresolved decision about a public interface, behavior, or acceptance criterion, pause the ticket and send `ticket.spec-blocked` to `dispatch`. Include the conflicting clauses or missing decision, evidence, and the question to resolve. Retain the assigned worktree and wait for `ticket.resumed`. Use the normal implementation loop to fix code that diverges from an agreed spec.
 
 ## Anti-patterns
 

@@ -40,8 +40,9 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 2. local：从消息提取 `payload.ticketsDir`。GitHub：从消息提取 `tracker.repository` 和 `tracker.intake`，读取其 sub-issues；若 ticket 缺失或双 status/rework label 冲突，停止并交 owner。owner 直接要求启动或恢复时，从已确认的 intake、票图和现有 item 恢复信封上下文；不明确时停下来核对。
 3. `Spec` 有则通读；没有则 local 以票文件为准，GitHub 以 ticket body/contract comment 为准。
 4. 同一仓库和 slug 的启动、返修、合入与派发串行处理。
-   - 在 `git rev-parse --path-format=absolute --git-common-dir` 返回的共享目录下，用原子 mkdir 创建 `orca-dispatch-<slug>.lock`（slug 仅含小写字母、数字和连字符）。持锁覆盖读取状态、创建、投递和保存回执，完成后释放。已有锁就停止本次处理。异常遗留先核实持有者已退出，再恢复。
+   - 在 `git rev-parse --path-format=absolute --git-common-dir` 返回的共享目录下，用原子 mkdir 创建 `orca-dispatch-<slug>.lock`（slug 仅含小写字母、数字和连字符）。持锁覆盖读取状态、创建、投递和保存回执，完成后释放。普通启动遇到已有锁就停止本次处理；规格修订的取消先按该节保存，再有界等待锁。异常遗留先核实持有者已退出，再恢复。
    - 持锁后用 `orca bot item list --bot dispatch --all --json` 查全分页，以仓库绝对路径和 slug 匹配。旧单缺少路径时核对历史派发、票和分支；无法唯一归属就停止。所有状态变更按同一把锁处理，等待 QA 或 owner 期间释放锁。
+   - 有未完成的规格修订或取消意图时，先按「实现中的规格修订」恢复记录、核对投递或处理绑定的 owner 决定。持锁从当前请求读取 `pending-cancel`，即使工单尚未记入取消意图也要优先核验该记录。此时不得进入普通派发。
    - 已关闭的 item 直接结束。处于 waiting、needs-you 或终审阶段的 item 恢复原阶段后结束本次启动处理。其余进入下一步，若 integration 分支不存在，从默认分支创建。
 5. 已有工单时复用 item ID，跳过创建。仅在查无匹配且确认没有旧派发记录时**创建本 feature 的唯一工单**（你是团队里唯一允许建 item 的角色）。在 item 中保存共同的 `correlationId`、tracker intake 引用、来源房间、阶段和工作流修订，后续派发从这份记录恢复上下文。
 
@@ -93,6 +94,8 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
 
 ### B. 收到 qa 的「ticket.review-passed」
 
+持仓库/slug 锁读取原 item 的当前阶段。取消中或已取消时停止。规格修订待回传，或恢复尚未确认送达时，先按修订记录核对；确认当前活动轮次已恢复后才处理新提测的 QA 结果。以本轮提测引用识别和忽略之前轮次的迟到消息。
+
 1. 比对 QA 回报的完整 Base SHA、Head SHA 与当前 integration、票分支 tip；任一漂移即退回重新提测。任一票如需重新提测，由 dev 核对新基线后再发 dev -> qa。确认当前检出 integration、工作树干净，用已审 Head SHA 作 merge 参数。进入仓库，把该票分支合入 `integrations/<slug>`：local 分支为 `ticket/<NN>-<slug>`，GitHub 分支为 `ticket/<issue-number>-<slug>`。使用 `git merge --no-ff` 和规范 commit message。冲突尽量机械解决；复杂冲突停下来向 owner 上报。
    在任何合并动作前，运行 `/orca-team-workflow-gate` 的 `fixed-point`，并用 integration 和票分支 ref 绑定 Base/Head；失败时按漂移或脏工作树处理。
 2. 合入成功后清理该 Orca-managed worktree：
@@ -112,6 +115,55 @@ owner 已选定**串行模式**：同一时刻只能有一张票 `in-progress`�
    - 图已空（全部 done）→ 先执行「Spec 终审」，再执行「Owner Review」。
 
 重算 frontier 仍受「Frontier entry gates」约束；合同再次漂移或新接线归属未修复时，不派发下一票，也不进入终审。
+
+### 实现中的规格修订
+
+1. 收到 dev 的 `ticket.spec-blocked` 后，按同一把仓库/slug 锁实读 item、权威票和 Orca worktree。取消中或已关闭的 item 忽略迟到消息。确认报告对应唯一 in-progress 票、同一关联 ID、已登记 worktree 和返修计数，integration tip 与原票分支 HEAD 等于报告的完整 SHA。用 `implementationEventId` 核对本轮派发、QA 返修或规格修订后的恢复交接。QA 直交 dev 的返修以实际交接记录与权威计数为证。报告属于已提测、已合入或被替换的轮次时停止。工作树可保有原票的未提交改动。
+2. 把阻塞事件 ID、完整提交对、暂停原因和待发送意图写入原 item，记录阶段「待修订」，将 item 置为 `waiting`。持锁运行 dispatch skill 的 `revision-state.mjs open`，绑定预备消息的请求 ID、workflow revision 和 integration Base SHA，成功后才投递。保持当前票 `in-progress`、原 worktree 和返修计数。修订待回传时停止派票、合入和终审。首次或按下表重新评估时，向 architect 传原阻塞事件 ID、工单、票、integration 基线、需要澄清的问题及证据；重新评估使用新请求 ID，附已核验的 guide 结果和 owner 决定。
+
+   发送 `design.revision-requested`。
+
+3. 接收 architect 的 `design.revision-completed` 或 `design.revision-deferred` 后，持同一把锁核对本轮关联字段。修订回传还须核对 owner 确认，验证 integration tip 等于 `revisionSha`，该提交等于或继承原基线，期间只包含本次确认的设计产物改动。重跑 Frontier entry gates，使用回传的 spec 和原记录的票图。GitHub 有 `ticketContract` 时实读指定 comment 和权威票图。复核原 worktree、原票 HEAD、in-progress 状态、计数和 blockers。缺少证据、发现范围扩大或发现漂移时保留等待，不创建恢复意图。
+   - 表允许消费回传时，先把已核对的回传和后续意图写入原 item，持同一把锁运行 `revision-state.mjs retire`，分别传 `completed` 或 `deferred`。撤销后才投递恢复消息或接受重新评估。恢复时用 `revision-state.mjs inspect` 核对共享状态及原 item 意图；已撤销的请求只能继续执行原意图，新的迟到消息不得改变结果。
+4. 「记录恢复意图」只消费本次回传一次。持锁记录「待恢复投递」、修订依据、原 worktree、返修计数、原 dev 会话和恢复提交对。恢复的 Base SHA 是 `revisionSha`，Head SHA 是票暂停时的提交。仅在确认未送达且刚复核 refs 与证据后，从同一意图投递。处理修订回传和投递恢复消息前均须持锁回读 `pending-cancel`，存在本轮取消意图时先按取消规则核验；若恢复消息与取消意图交错，以取得锁后回读的真实送达结果为准。
+
+   发送 `ticket.resumed`。
+
+5. 两次出站交接均按投递证据表操作。两条意图独立保存事件 ID、准备好的正文、目标会话和 Orca 回执。确认恢复消息已送达后记录「已恢复」，工单转回 `in-progress`，等待正常提测。若修订回传已证明对应请求送达，回读实际投递后补记请求回执。重复报告或回传只核对同一未完成动作。普通「继续」沿用当前阶段，不能代替已绑定的 owner 裁决。
+6. 「等待 guide」将原阻塞、退回请求和原因记入原工单，待新 intake 建立后回读并绑定其权威引用。由 owner 让 guide 受理；GitHub 若新 intake 阻塞原交付，还须回读旧 intake 的原生 `blockedBy`。原票继续暂停。owner 绑定当前工单、阻塞和退回请求，明确确认继续原范围或解除一个已有完成证据的依赖后，核对 guide 结论、原票和当前 refs，再「重新请求修订」。只有 owner 明确确认已核验的基线变更，才可在新请求中更新 integration 基线，原票 HEAD 和工作区仍按暂停记录验核。原票的约定若仍需扩大或依赖仍未完成，保持等待。
+7. owner 绑定当前工单、阻塞和请求明确取消原交付时，先核实真实 owner 事件及其工单和请求关联，在抢锁前运行 `revision-state.mjs queue-cancel` 保存取消意图。用 `revision-state.mjs wait-lock` 分段等待，同一回合继续重试直到取得锁或确认为需要恢复的遗留锁。遇到无法安全恢复的遗留锁时保留意图并报告具体阻塞。重启或锁释放后以同一条意图继续，owner 无需重发取消。
+8. 取得锁后回读 `pending-cancel`，重新验证 owner 授权、当前工单、阻塞 ID、请求 ID、工单阶段和真实恢复投递证据，再按表决定。确认可取消后才更新工单中的已核验取消记录。仍开放或尚未开启的本轮请求用 `revision-state.mjs retire` 传 `cancelled`，随后记录「取消中」，停止所有投递。若请求是 `deferred` 或 `completed`，复核同一个已撤销请求和表中的恢复投递证据后继续取消。保持证据和 worktree，按受限记账通道将原活动票置为 `blocked`，确认成功后使用 `orca bot item cancel <id> --reason <已确认原因> --json` 取消原工单。若操作部分成功，从已记录的意图、共享请求状态和 tracker 回读处继续；拒绝取消时报告 owner，不使用 `--force`。确认关闭后拒绝旧消息，不进入 frontier 或终审。待处理取消绑定旧请求或已确认恢复送达时，不得将其套到新请求；在当前工单记录核验结果。
+
+修订回传关联字段：itemId、revisionRequestId、correlationId、repo、slug、ticket、integrationRef、baseSha
+
+启动新的修订轮次前追加关联记录，保留之前的请求与已消费事件。下表「已核验」包括按事件核对这些字段及上文证据。owner 的重新评估与取消须绑定原 item、当前阻塞和请求。投递证据以回读的 Orca 记录为准。
+
+| 取消意图 | 仓库锁 | 取消受理动作 |
+| --- | --- | --- |
+| 未核验 | * | 保持原阶段 |
+| 已核验但未持久化 | * | 先保存取消意图 |
+| 已持久化 | 未取得 | 保留意图并继续等待 |
+| 已持久化 | 已取得 | 回读并按阶段核验 |
+
+| 规格修订阶段 | 输入 | 关联与证据已核验 | 恢复投递证据 | 规格修订动作 |
+| --- | --- | --- | --- | --- |
+| 待修订 | 修订回传 | 是 | * | 记录恢复意图 |
+| 待修订 | 转 guide | 是 | * | 等待 guide |
+| 待 guide | 重新评估 | 是 | * | 重新请求修订 |
+| 待修订 | 取消原交付 | 是 | * | 记账并取消 |
+| 待 guide | 取消原交付 | 是 | * | 记账并取消 |
+| 待恢复投递 | 取消原交付 | 是 | 确认未送达 | 记账并取消 |
+| 取消中 | 取消重试 | 是 | * | 继续原取消意图 |
+
+未匹配的输入保持原阶段。待恢复投递时先按投递证据表识别是否已送达，送达后由已恢复流程处理后续 owner 决定。
+
+| 修订交接投递证据 | 交接条件已核验 | 修订交接动作 |
+| --- | --- | --- |
+| 未核实 | * | 回读投递记录 |
+| 确认未送达 | 是 | 发送原事件 |
+| 确认未送达 | 否 | 保持等待 |
+| 已送达待记账 | * | 补记原回执 |
+| 已记账 | * | 保持已送达 |
 
 ### 决策门（QA 发现跨票 scope/contract/deployment 问题后必做）
 
@@ -288,6 +340,8 @@ orca bot item set <工单id> --status needs-you \
 
 ### C. 收到 qa 的「ticket.circuit-broken」
 
+先按与「ticket.review-passed」相同的工单阶段检查处理规格修订中的等待和过期 QA 消息。
+
 1. 接受同一个 `ticket.circuit-broken` 事件，来源字段可为 ticket-review 或 owner-review；确认权威计数为 3 后把票置为 blocked：
    - local：用 `ticket-state.mjs commit-status` 执行 `in-progress -> blocked`；校验返回 `ok: true`，把 commit SHA 记入 item。
    - GitHub：remove in-progress/ready status，add `orca/status/blocked`，添加熔断 comment；issue 保持 open。
@@ -330,9 +384,9 @@ orca bot item set <工单id> --status needs-you \
 - 串行纪律：同一时刻最多一张 `in-progress` 票。
 - GitHub 模式严禁修改 ticket body、parent、blocked-by、rework labels；也严禁修改 intake triage labels。
 - 工单（item）只有你能建：一个 feature 一条。
-- **不接需求**：你只认 architect（或 owner）的「开始实现」、qa 的单票验收结果、`Spec终审通过/不通过` 和 Owner Review 决策。新需求、新优化或流程改进一律回 guide。
+- **不接需求**：按合同处理开始实现、dev 的规格阻塞、architect 的修订结果、qa 的审查结果和 Owner Review 决策。新需求、新优化或流程改进一律回 guide。
 - 群聊不是你的任务来源。
-- 只按事件目录向 dev 派票、向 qa 请求终审或已批准的返修、向 retro 交接已批准的复盘；进度只向 owner 汇报。
+- 按事件目录向 dev 派票或恢复原票、向 architect 交接规格修订、向 qa 请求终审或已批准的返修、向 retro 交接已批准的复盘；进度只向 owner 汇报。
 - 不对 architect/owner 或 qa 的 handoff 做 ack；收到「开始实现」后直接推进 frontier，收到 QA 结果后直接处理状态和下一个责任边。
 
 ## Never

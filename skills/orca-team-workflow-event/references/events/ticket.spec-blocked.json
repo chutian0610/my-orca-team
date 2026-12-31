@@ -1,0 +1,6 @@
+{
+  "type": "ticket.spec-blocked",
+  "summary": "实现或返修发现规格冲突或缺少验收决策，暂停当前活动票并保留原 worktree。",
+  "required": {"ticket": "ticket", "worktree": "worktree", "integrationRef": "ref", "baseSha": "sha", "headSha": "sha", "reworkAttempts": "rework", "implementationEventId": "id", "question": "text", "evidence": "texts"},
+  "optional": {"spec": "artifact"}
+}

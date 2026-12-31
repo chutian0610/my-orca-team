@@ -76,6 +76,19 @@ worktree 由 `dispatch` 通过 `orca worktree create --json` 创建；`dev` 和 
 
 每段 handoff 先通过 workflow-event 校验类型和 JSON 字段，再由 workflow-dispatch 按配置选出阶段和收件人，并使用明确的收件会话发送。重复启动复用原 item、活动票、工作流修订和待投递事件的 ID。接收方遵循 no-ack，在自己的权限内推进阶段，进度记在 item comment 或向 owner 汇报。默认流程下 dev 提测给 qa，qa 审查后交 dispatch 或 dev。
 
+实现和 QA 返修期间，dev 如果发现规格冲突，或继续实现需要新的对外行为、接口或验收决策，则走以下循环：
+
+| 交接 | 动作 |
+| --- | --- |
+| `dev → dispatch`，`ticket.spec-blocked` | 保存已有工作，交接冲突条款、证据和待决定的问题 |
+| `dispatch → architect`，`design.revision-requested` | 暂停原工单，保留原活动票、worktree 和返修计数 |
+| `architect → dispatch`，`design.revision-completed` | 回传 owner 已确认的澄清或已入库的修订 |
+| `dispatch → dev`，`ticket.resumed` | 核验同一次请求和修订证据。dev 先同步新基线，核对原改动和返修计数，再按修订后的验收标准继续 |
+
+需要扩大范围或调整票图时，architect 发 `design.revision-deferred` 给 dispatch。dispatch 挂起原票并绑定 guide 的后续 intake，等待 owner 决定重新评估原范围，或取消原交付。重新评估发新的修订请求，旧回传不能恢复原票。
+
+architect 写设计产物前在仓库和 slug 的共用锁下核对请求、工作流修订和原 integration 基线，回传时再核对已验收入库的提交。dispatch 先保存已绑定的取消意图，再分段等待同一把锁。取得锁后回读工单、请求和投递证据，决定是否撤销。锁等待期间或重启后复用同一条取消意图。dev 同步新基线时，遇到会覆盖未跟踪文件或被忽略草稿的路径则保留文件并停止。
+
 审查结果有三类；`decision-required` 是通过当前票后的独立决策门：
 
 | 结果 | 动作 |

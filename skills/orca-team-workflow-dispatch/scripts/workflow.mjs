@@ -15,7 +15,11 @@ const handlers = {
   "research-decision": { role: "guide", accepts: ["research.completed"], emits: ["design.requested"] },
   design: { role: "architect", accepts: ["design.requested", "research.completed"], emits: ["research.returned", "implementation.requested"] },
   frontier: { role: "dispatch", accepts: ["implementation.requested", "ticket.review-passed"], emits: ["ticket.assigned", "final-spec.requested"] },
-  implementation: { role: "dev", accepts: ["ticket.assigned", "ticket.rework-requested"], emits: ["ticket.review-requested"] },
+  implementation: { role: "dev", accepts: ["ticket.assigned", "ticket.rework-requested", "ticket.resumed"], emits: ["ticket.review-requested", "ticket.spec-blocked"] },
+  "spec-blocked": { role: "dispatch", accepts: ["ticket.spec-blocked"], emits: ["design.revision-requested"] },
+  "design-revision": { role: "architect", accepts: ["design.revision-requested"], emits: ["design.revision-completed", "design.revision-deferred"] },
+  "design-resolved": { role: "dispatch", accepts: ["design.revision-completed"], emits: ["ticket.resumed"] },
+  "design-deferred": { role: "dispatch", accepts: ["design.revision-deferred"], emits: ["design.revision-requested"] },
   "ticket-review": { role: "qa", accepts: ["ticket.review-requested", "ticket.owner-rework-requested"], emits: ["ticket.rework-requested", "ticket.review-passed", "ticket.circuit-broken"] },
   "ticket-decision": { role: "dispatch", accepts: ["ticket.review-passed"], emits: ["ticket.assigned", "final-spec.requested"] },
   "ticket-blocked": { role: "dispatch", accepts: ["ticket.circuit-broken"], emits: ["ticket.owner-rework-requested"] },
@@ -58,6 +62,61 @@ function validateCondition(condition, definition) {
     (op === "exists" && typeof value === "boolean"), `invalid condition operator or value: ${condition.field}`);
 }
 
+const revisionEvents = [
+  "ticket.spec-blocked", "design.revision-requested", "design.revision-completed",
+  "design.revision-deferred", "ticket.resumed",
+];
+
+function conditionsCanOverlap(left, right) {
+  const byField = new Map();
+  for (const condition of [...left, ...right]) {
+    if (!byField.has(condition.field)) byField.set(condition.field, []);
+    byField.get(condition.field).push(condition);
+  }
+  return [...byField.values()].every((conditions) => {
+    const canBeMissing = conditions.every(({ op, value }) => op === "exists" && value === false);
+    if (canBeMissing) return true;
+    if (conditions.some(({ op, value }) => op === "exists" && value === false)) return false;
+    if (!conditions.some(({ op }) => op === "eq")) return true;
+
+    const fixed = conditions.find(({ op }) => op === "eq").value;
+    return conditions.every((condition) => matchesValue(condition, fixed));
+  });
+}
+
+function validateRevisionRoutes(transitions) {
+  const revisionRules = transitions.filter(({ event }) => revisionEvents.includes(event));
+  const visited = new Set();
+  const destinations = (stage, event) => {
+    const rule = transitions.find((entry) => entry.from === stage && entry.event === event);
+    need(rule?.branches.some(({ when }) => !when), `spec revision requires a default route for ${stage} + ${event}`);
+    const guarded = rule.branches.filter(({ when }) => when);
+    for (const [index, branch] of guarded.entries()) {
+      need(!guarded.slice(index + 1).some((other) => conditionsCanOverlap(branch.when, other.when)),
+        `spec revision has overlapping branches for ${stage} + ${event}`);
+    }
+    visited.add(rule);
+    return rule.branches.map(({ to }) => to);
+  };
+
+  for (const { from: implementation } of revisionRules.filter(({ event }) => event === "ticket.spec-blocked")) {
+    destinations(implementation, "ticket.review-requested");
+    for (const blocked of destinations(implementation, "ticket.spec-blocked")) {
+      for (const design of destinations(blocked, "design.revision-requested")) {
+        for (const resolved of destinations(design, "design.revision-completed")) {
+          need(destinations(resolved, "ticket.resumed").every((stage) => stage === implementation),
+            `spec revision must resume its originating implementation stage: ${implementation}`);
+        }
+        for (const deferred of destinations(design, "design.revision-deferred")) {
+          need(destinations(deferred, "design.revision-requested").every((stage) => stage === design),
+            `spec revision must retry its originating design stage: ${design}`);
+        }
+      }
+    }
+  }
+  need(revisionRules.every((rule) => visited.has(rule)), "spec revision configuration contains routes outside a complete loop");
+}
+
 export function validateWorkflow(config, catalog) {
   need(fields(config, ["version", "entry", "stages", "transitions"]) && config.version === 1 &&
     object(config.stages) && Array.isArray(config.transitions) && config.transitions.length > 0,
@@ -97,6 +156,7 @@ export function validateWorkflow(config, catalog) {
       }
     }
   }
+  validateRevisionRoutes(config.transitions);
   return config;
 }
 
@@ -125,6 +185,10 @@ function matchesCondition(condition, message) {
     }
     actual = actual[key];
   }
+  return matchesValue(condition, actual);
+}
+
+function matchesValue(condition, actual) {
   if (condition.op === "exists") return condition.value === true;
   if (condition.op === "eq") return actual === condition.value;
   if (condition.op === "ne") return actual !== condition.value;

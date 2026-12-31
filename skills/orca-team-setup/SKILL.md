@@ -43,6 +43,8 @@ Before any other setup decision, resolve the existing Agent skills ownership in 
 
 When refreshing an existing complete gate, show the owner the contract changes and retain the previously selected tracker unless they explicitly authorize a change. If the handoff protocol version changes, confirm old pending handoffs and approvals have been reconciled before enabling the new protocol. Preserve the domain docs, tracker configuration and issue records. Preserve an existing valid repository workflow unless the owner approves a change.
 
+The current default workflow includes the implementation spec revision loop. When refreshing a workflow that lacks it, read the workflow configuration reference in `orca-team-workflow-dispatch` and propose adding the complete revision and deferral routes. Before changing its revision, reconcile active handoffs and approvals under the recorded revision. Update the role SOULs and workflow skills along with the approved configuration.
+
 ## 2. Choose exactly one tracker mode
 
 Ask the owner to choose `local` or `github`. Recommend `github` only when the repository's own GitHub remote is reachable and the owner wants GitHub Issues to be authoritative. Recommend `local` for private drafts, offline work, or repositories whose issue queue must remain untouched.

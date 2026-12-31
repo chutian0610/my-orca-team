@@ -1,0 +1,6 @@
+{
+  "type": "design.revision-requested",
+  "summary": "在原工单内请 architect 澄清当前阻塞，按 owner 确认修订现有设计。",
+  "required": {"itemId": "id", "blockerEventId": "id", "ticket": "ticket", "integrationRef": "ref", "baseSha": "sha", "question": "text", "evidence": "texts"},
+  "optional": {"spec": "artifact"}
+}

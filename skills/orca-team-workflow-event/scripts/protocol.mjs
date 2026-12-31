@@ -109,6 +109,9 @@ export function validateMessage(message, catalog = loadCatalog()) {
     need(Object.hasOwn(allowed, key), `unexpected payload.${key}`);
     need(kinds[allowed[key]](value, mode), `invalid payload.${key}: expected ${allowed[key]}`);
   }
+  if (Object.hasOwn(payload, "ticketContract")) {
+    need(mode === "github", "payload.ticketContract is only allowed for GitHub tickets");
+  }
   if (Object.hasOwn(payload, "returnAttempts")) {
     need((payload.returnAttempts > 0) === Object.hasOwn(payload, "returnLedger"),
       "provide returnLedger exactly when a research return has occurred");

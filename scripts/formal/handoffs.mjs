@@ -12,6 +12,11 @@ const events = [
   ["research.returned", "architect", "guide", ["question", "returnLedger", "returnAttempts"]],
   ["implementation.requested", "architect", "dispatch", ["spec", "ownerApproval"], ["ticketsDir"]],
   ["ticket.assigned", "dispatch", "dev", implementation],
+  ["ticket.spec-blocked", "dev", "dispatch", [...implementation, "baseSha", "headSha", "implementationEventId", "question", "evidence"]],
+  ["design.revision-requested", "dispatch", "architect", ["itemId", "blockerEventId", "ticket", "integrationRef", "baseSha", "question", "evidence"]],
+  ["design.revision-completed", "architect", "dispatch", ["itemId", "revisionRequestId", "ticket", "integrationRef", "baseSha", "revisionSha", "spec", "resolution", "ownerApproval"]],
+  ["design.revision-deferred", "architect", "dispatch", ["itemId", "revisionRequestId", "ticket", "integrationRef", "baseSha", "reason"]],
+  ["ticket.resumed", "dispatch", "dev", [...implementation, "baseSha", "headSha", "blockerEventId", "revisionEventId", "spec", "resolution"]],
   ["ticket.review-requested", "dev", "qa", [...implementation, "baseSha", "headSha", "testSummary"]],
   ["ticket.rework-requested", "qa", "dev", [...implementation, "defects", "source"]],
   ["ticket.review-passed", "qa", "dispatch", ["ticket", "worktree", "reworkAttempts", ...review]],
@@ -30,7 +35,7 @@ export function verifyHandoffs(souls, check) {
     workflow = validateWorkflow(JSON.parse(readFileSync(defaultWorkflow, "utf8")), catalog);
   } catch (error) {
     check(false, "handoff-matrix", error.message);
-    return 0;
+    return { edgeCount: 0, variantCount: 0 };
   }
   const declared = new Map();
   for (const [role, soul] of souls) {
@@ -66,5 +71,8 @@ export function verifyHandoffs(souls, check) {
     catalog.delete(type);
   }
   check(declared.size === 0 && catalog.size === 0, "handoff-matrix", "unexpected senders or event definitions");
-  return events.length * 2;
+  return {
+    edgeCount: new Set(events.map(([, from, to]) => `${from}:${to}`)).size,
+    variantCount: events.length * 2,
+  };
 }

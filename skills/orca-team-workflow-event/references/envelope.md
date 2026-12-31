@@ -50,3 +50,7 @@
 | `returnCount` / `firstReturn` / `reviewSource` | handoff 调研退回计数 0–1；第一次退回计数 1；返修来源为 `ticket-review` 或 `owner-review` |
 
 事件校验确认消息格式。投递前由 workflow-dispatch 根据目标仓库的工作流配置绑定阶段及修订标识，并校验角色、来源房间和投递证据。
+
+规格修订沿用原交付的 `correlationId`。`implementationEventId` 引用当前一轮的 `ticket.assigned`、`ticket.rework-requested` 或 `ticket.resumed`。`blockerEventId` 引用 `ticket.spec-blocked`，`revisionRequestId` 引用 `design.revision-requested`，`revisionEventId` 引用 `design.revision-completed`。角色须与原工单和暂停记录比对。GitHub 专用的 `ticketContract` 保存已确认的 ticket-contract comment ID。阻塞报告的 SHA 表示发现问题时的 refs，票 worktree 可以有未提交改动。完成事件的 `revisionSha` 是恢复使用的 integration SHA；已确认的澄清无需提交改动时，可以等于原 `baseSha`。
+
+`design.revision-deferred` 用同一个 `revisionRequestId` 交回问题，由 dispatch 暂停原工单等 owner 与 guide 处理。owner 确认重新评估时，dispatch 发出带新事件 ID 的 `design.revision-requested`，沿用原 `blockerEventId`。

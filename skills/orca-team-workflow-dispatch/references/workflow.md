@@ -10,4 +10,8 @@ Setup 把本 skill 的 [默认工作流](../assets/orca-workflow.json) 安装到
 
 例如，默认调研完成后交回 guide。若要让已有明确结论的调研直接进入 architect 的设计阶段，可以把 `research.completed` 的默认分支改为 `{"to":"design"}`，保留需要 owner 裁决时的 `research-decision` 分支。终审和单票 QA 的阻塞、待裁决和 owner 审批仍受对应处理规则约束。
 
+默认配置的规格修订循环是 `implementation → spec-blocked → design-revision → design-resolved → implementation`。四次 handoff 分别为 `ticket.spec-blocked`、`design.revision-requested`、`design.revision-completed`、`ticket.resumed`。遇到范围或票图变更时走 `design-revision → design-deferred`（`design.revision-deferred`），owner 确认重新评估后以新的 `design.revision-requested` 回到原 `design-revision` 阶段。
+
+已有配置可以保留原路由。启用规格修订时，`inspect-workflow` 要求每个可暂停的 implementation 阶段拥有上述两条完整路径，所有环节均有默认分支，恢复回到原 implementation 阶段并能正常提测。重试回到原 design 阶段。修订路径及恢复后的提测使用条件分支时，任意两条条件必须可以证明互斥。变更前按已有修订规则处理在途任务。若活动票发现规格阻塞但当前阶段无该路由，dev 保留工作区并报告 owner，请 guide 处理配置。
+
 事件的公共信封与 payload 格式由 `orca-team-workflow-event` 定义。投递正文额外带上 `workflow: { stage, revision }`，由 dispatch 的 `prepare` 绑定。接收时再次核对配置和真实角色，并返回目标阶段。

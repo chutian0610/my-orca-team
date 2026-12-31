@@ -61,7 +61,7 @@ for (const [role, content] of souls) {
   );
 }
 
-const variantCount = verifyHandoffs(souls, invariant);
+const { edgeCount, variantCount } = verifyHandoffs(souls, invariant);
 const transport = read("skills/orca-team-workflow-dispatch/scripts/handoff.mjs");
 const dispatchSkill = read("skills/orca-team-workflow-dispatch/SKILL.md");
 const ticketStateRunner = read("skills/orca-team-workflow-dispatch/scripts/ticket-state.mjs");
@@ -629,6 +629,36 @@ invariant(guide.includes("/orca-team-research") && guide.includes("/orca-team-pr
 invariant(architect.includes("/orca-team-design") && architect.includes("/orca-team-spec") && architect.includes("/orca-team-tickets"), "architect-chain", "architect instruction");
 invariant(research.includes("/orca-team-research") && research.includes("/orca-team-prototype"), "research-skills", "research instruction");
 invariant(dev.includes("/orca-team-implement"), "dev-skill", "dev instruction");
+invariant(
+  dev.includes("`git merge --autostash --no-overwrite-ignore --no-edit <baseSha>`") &&
+    dev.includes("先同步，再从原 worktree 重读修订后的 spec 和票面") &&
+    dev.includes("即使 merge 退出码为零，autostash 应用冲突也须保留证据"),
+  "dev-spec-revision-sync",
+  "resume must restore local changes and check for autostash conflicts before reading revised acceptance criteria",
+);
+invariant(
+  architect.includes("`revision-state.mjs check`") &&
+    architect.includes("`revision-state.mjs check-return`") &&
+    architect.includes("workflow revision、integration 原基线和当前检出分支") &&
+    architect.includes("持锁完成该次写入及必要的回读") &&
+    architect.includes("收到回复后重新持锁校验") &&
+    dispatch.includes("`revision-state.mjs open`") &&
+    dispatch.includes("持同一把锁运行 `revision-state.mjs retire`") &&
+    dispatch.includes("用 `revision-state.mjs retire` 传 `cancelled`") &&
+    dispatchSkill.includes("Hold the lock across the write and its readback."),
+  "spec-revision-write-fence",
+  "architect writes and dispatch retirement must use the same request record and lock",
+);
+invariant(
+  dispatch.includes("在抢锁前运行 `revision-state.mjs queue-cancel`") &&
+    dispatch.includes("用 `revision-state.mjs wait-lock` 分段等待，同一回合继续重试") &&
+    dispatch.includes("取得锁后回读 `pending-cancel`，重新验证 owner 授权") &&
+    dispatch.includes("处理修订回传和投递恢复消息前均须持锁回读 `pending-cancel`") &&
+    dispatchSkill.includes("before** taking the lock") &&
+    dispatchSkill.includes("On timeout keep the intent and retry in the same turn."),
+  "spec-revision-cancel-resume",
+  "owner cancellation must survive lock contention and be verified again after acquisition",
+);
 invariant(qa.includes("/orca-team-review"), "qa-skill", "qa instruction");
 
 const reviewSkill = skills.get("review");
@@ -1023,5 +1053,5 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `11 directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `${edgeCount} directed handoff edges, ${variantCount} event/tracker variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, spec-revision lifecycle and delivery recovery, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );

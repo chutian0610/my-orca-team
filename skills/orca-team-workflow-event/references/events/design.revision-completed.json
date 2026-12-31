@@ -1,0 +1,6 @@
+{
+  "type": "design.revision-completed",
+  "summary": "交回原请求所需的 owner 决定、设计修订或澄清，以及可核验的集成提交。",
+  "required": {"itemId": "id", "revisionRequestId": "id", "ticket": "ticket", "integrationRef": "ref", "baseSha": "sha", "revisionSha": "sha", "spec": "artifact", "resolution": "text", "ownerApproval": "text"},
+  "optional": {"ticketContract": "id"}
+}

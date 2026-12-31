@@ -10,9 +10,9 @@
 | --- | --- | --- |
 | `guide` | setup gate、需求分诊、intake issue/labels、只读工作台 | 实现、设计、派实现票、合入 |
 | `research` | 调研与一次性原型 | 写最终 spec、写业务代码 |
-| `architect` | 澄清、领域文档、spec、票图发布/采纳 | 实现、发布后改票状态、未经 owner 确认就派发 |
-| `dispatch` | 票状态、frontier、integration 分支、Orca-managed worktree、合入、spec 终审路由 | 接新需求、实现、审查 |
-| `dev` | 实现派发的单张票 | 选票、建分支/worktree、改 ticket 元数据、合入 |
+| `architect` | 澄清、领域文档、spec、票图发布/采纳、现有范围内的规格修订 | 实现、发布后改票状态、未经 owner 确认就派发 |
+| `dispatch` | 票状态、frontier、integration 分支、Orca-managed worktree、合入、规格修订和终审路由 | 接新需求、实现、审查 |
+| `dev` | 实现派发的单张票、报告规格阻塞、按恢复事件同步原票分支 | 选票、建分支/worktree、改 ticket 元数据、合入 integration 或默认分支 |
 | `qa` | 单票审查、spec 终审、补边界测试、全量验证、返修计数 | 修业务 Bug、改票状态、改其他 ticket 元数据、建 retro issue、合入 |
 | `retro` | owner 批准后的流程复盘、执行时间线、最多 3 条流程改进候选 | 代码/架构评审、业务重构、改 tracker 状态、建 intake/issue、实现 |
 
@@ -55,6 +55,7 @@ guide -> architect
 architect -> guide（退回调研）
 architect -> dispatch
 dispatch -> dev
+dev -> dispatch -> architect -> dispatch -> dev（实现中规格阻塞与修订）
 dispatch -> qa
 dev -> qa
 qa -> dispatch | dev
@@ -91,6 +92,12 @@ retro -> owner
 审查或交接必需的验证命令必须在负责角色结束回合前完成：前台执行，或在同一会话轮询到退出并记录实际退出状态。不得把必需证据留在后台进程上，再依赖通知、定时器、peer 消息或未来唤醒续跑。
 
 `qa` 必须先调用 `/orca-team-review`，最终报告必须分别包含 `## Standards` 和 `## Spec` 以及各自 finding count。没有这两段时，QA 的通过/打回结论无效。实现由 `dispatch -> dev -> qa` 逐票推进。票图完成后，`dispatch -> qa -> dispatch` 做 spec 级终审。终审通过后 item 必须先进入 owner review 的 `needs-you` / `READY_FOR_OWNER_REVIEW`。只有 owner 明确批准才允许输出 `READY_TO_MERGE`。owner 可选择复盘后关闭或跳过复盘直接关闭。只有复盘完成或明确跳过后才关闭 item。
+
+## 实现中的规格阻塞
+
+当已批准的约束互相冲突，或 dev 无法按已有要求确定对外行为、接口或验收标准时，dev 暂停当前票，带着证据和具体问题发 `ticket.spec-blocked`。dispatch 在原 item 记录待修订阶段，保留 in-progress 票、worktree 和 QA 返修计数，发送 `design.revision-requested`。architect 依据 owner 已确认的决定澄清 spec，或确认最小修订并验收入库后发 `design.revision-completed`。dispatch 核对待办请求、提交对和权威票，再发 `ticket.resumed`，dev 在同一 worktree 继续并正常提测。需要调整票图或扩大范围时由 guide 接入。
+
+dev 先同步恢复事件绑定的 integration commit，检查本地改动和 QA 计数完整恢复，再读修订后的票面。architect 遇到范围或票图变更时发 `design.revision-deferred`。原工单关联 guide 的 intake 与裁决证据，owner 可以确认在原范围重新评估，由 dispatch 发新修订请求，或明确取消原交付。取消保留原 worktree 和票面证据。
 
 ## QA 决策门
 

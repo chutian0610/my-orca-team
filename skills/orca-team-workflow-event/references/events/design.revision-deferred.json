@@ -1,0 +1,5 @@
+{
+  "type": "design.revision-deferred",
+  "summary": "规格阻塞涉及新范围或票图变更，交回原工单等待 owner 安排 guide 与后续裁决。",
+  "required": {"itemId": "id", "revisionRequestId": "id", "ticket": "ticket", "integrationRef": "ref", "baseSha": "sha", "reason": "text"}
+}

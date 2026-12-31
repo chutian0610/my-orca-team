@@ -104,6 +104,8 @@ The ticket body must contain `## What to build` and `## Acceptance criteria`. It
 
 Only `architect`, with explicit owner confirmation, may adopt an existing GitHub issue as an implementation ticket. Adoption may add `orca/ticket`, an initial status label, `orca/rework/0`, native parent/dependency relationships, and an `## Orca ticket contract` comment. It must not rewrite the original issue body. If the original body lacks acceptance criteria, the added contract comment must supply them.
 
+After an approved spec revision for an active ticket, `architect` may append an `## Orca ticket contract` comment to that ticket. Record the revision request, owner decision, revised spec and the clauses it supersedes. The comment is authoritative for those clauses. Keep the issue body, labels, parent and blocking relationships intact.
+
 ### Ticket body contract
 
 ```markdown

@@ -132,6 +132,99 @@ function verifyFrontierGates(soul) {
   }
 }
 
+function verifySpecRevision(soul) {
+  const rows = readTable(soul, ["规格修订阶段", "输入", "关联与证据已核验", "恢复投递证据", "规格修订动作"]);
+  const deliveryRows = readTable(soul, ["修订交接投递证据", "交接条件已核验", "修订交接动作"]);
+  const cancellation = readTable(soul, ["取消意图", "仓库锁", "取消受理动作"]);
+  const ignored = "保持原阶段";
+  const decide = (phase, input, verified, delivery) => lookup(rows, [phase, input, flag(verified), delivery], ignored);
+  const deliveries = ["未核实", "确认未送达", "已送达待记账", "已记账"];
+  const allowed = {
+    "待修订/修订回传": "记录恢复意图",
+    "待修订/转 guide": "等待 guide",
+    "待 guide/重新评估": "重新请求修订",
+    "待修订/取消原交付": "记账并取消",
+    "待 guide/取消原交付": "记账并取消",
+    "取消中/取消重试": "继续原取消意图",
+  };
+  for (const phase of ["待修订", "待 guide", "待恢复投递", "已恢复", "取消中", "已取消"]) {
+    for (const input of ["修订回传", "转 guide", "重新评估", "取消原交付", "取消重试", "继续"]) {
+      for (const verified of [false, true]) for (const delivery of deliveries) {
+        const canCancel = phase === "待恢复投递" && input === "取消原交付" && delivery === "确认未送达";
+        const expected = verified ? (allowed[`${phase}/${input}`] ?? (canCancel ? "记账并取消" : ignored)) : ignored;
+        expect(decide(phase, input, verified, delivery), expected, [phase, input, verified, delivery].join("/"));
+      }
+    }
+  }
+
+  const bindings = soul.match(/^修订回传关联字段：(.+)$/m)?.[1].split("、") ?? [];
+  const current = {
+    itemId: "item-1", revisionRequestId: "request-2", correlationId: "feature",
+    repo: "/repo", slug: "slug", ticket: "ticket-1", integrationRef: "refs/heads/integrations/slug", baseSha: "base-2",
+  };
+  for (const required of ["持同一把锁核对本轮关联字段", "还须核对 owner 确认", "integration tip 等于 `revisionSha`",
+    "复核原 worktree、原票 HEAD、in-progress 状态、计数和 blockers", "停止所有投递"]) {
+    expect(soul.includes(required), true, `revision gate must require ${required}`);
+  }
+  expect(new Set(bindings).size, Object.keys(current).length, "complete request binding");
+  const bound = (reply) => bindings.every((key) => Object.hasOwn(current, key) && current[key] === reply[key]);
+  const complete = (reply, evidence, phase = "待修订") =>
+    decide(phase, "修订回传", bound(reply) && Object.values(evidence).every(Boolean), "未核实");
+  const evidence = { ownerApproval: true, integrationTip: true, ticketHead: true, worktree: true, rework: true, scope: true };
+  for (const key of Object.keys(current)) {
+    expect(complete({ ...current, [key]: "stale" }, evidence), ignored, `mismatched ${key}`);
+  }
+  for (const key of Object.keys(evidence)) {
+    expect(complete(current, { ...evidence, [key]: false }), ignored, `failed ${key} evidence`);
+  }
+  expect(decide("待修订", "转 guide", true, "未核实"), "等待 guide", "scope handback");
+  expect(complete(current, evidence, "待 guide"), ignored, "completion while waiting for guide");
+  expect(decide("待 guide", "重新评估", true, "未核实"), "重新请求修订", "owner-approved guide return");
+  expect(complete({ ...current, revisionRequestId: "request-1" }, evidence), ignored, "late completion after guide return");
+  expect(complete(current, evidence), "记录恢复意图", "updated request");
+  expect(complete(current, evidence, "待恢复投递"), ignored, "replayed completion while response pending");
+  expect(complete(current, evidence, "已恢复"), ignored, "replayed completion after resume");
+
+  const deliveryAction = (status, verified) => lookup(deliveryRows, [status, flag(verified)]);
+  const actions = ["回读投递记录", "发送原事件", "补记原回执", "保持已送达"];
+  for (const verified of [false, true]) {
+    deliveries.forEach((delivery, index) => {
+      const expected = !verified && delivery === "确认未送达" ? "保持等待" : actions[index];
+      expect(deliveryAction(delivery, verified), expected, `${delivery}/${verified}`);
+    });
+  }
+  // The same table governs the outbound design request and ticket resume.
+  // A crash can lose the reply after transport has stored either event.
+  const queue = [{ status: "确认未送达", sent: 0 }];
+  const seen = new Set();
+  for (const { status, sent } of queue) {
+    const key = `${status}/${sent}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    expect(sent <= 1, true, `no duplicate delivery: ${key}`);
+    const action = deliveryAction(status, true);
+    if (action === "发送原事件") {
+      expect(sent, 0, "sending requires confirmed non-delivery");
+      queue.push({ status: "未核实", sent }, { status: "未核实", sent: sent + 1 });
+    }
+    if (action === "回读投递记录") queue.push({ status: sent ? "已送达待记账" : "确认未送达", sent });
+    if (action === "补记原回执") queue.push({ status: "已记账", sent });
+    if (action === "保持已送达") expect(sent, 1, "recorded receipt must match transport");
+  }
+  expect(seen.has("已记账/1"), true, "recovery reaches exactly one recorded delivery");
+
+  const receiveCancel = (intent, lock) => lookup(cancellation, [intent, lock]);
+  for (const lock of ["已取得", "未取得"]) {
+    expect(receiveCancel("未核验", lock), ignored, "unverified owner input");
+    expect(receiveCancel("已核验但未持久化", lock), "先保存取消意图", "owner decision must survive lock contention");
+  }
+  expect(receiveCancel("已持久化", "未取得"), "保留意图并继续等待", "timeout and restart retain the same cancellation");
+  expect(receiveCancel("已持久化", "已取得"), "回读并按阶段核验", "acquisition after restart without another owner message");
+  expect(decide("待修订", "取消原交付", true, "未核实"), "记账并取消", "current request is cancelled");
+  expect(decide("待修订", "取消原交付", false, "未核实"), ignored, "stale queued request cannot cancel its replacement");
+  expect(decide("待恢复投递", "取消原交付", true, "已送达待记账"), ignored, "queued cancellation cannot revoke delivered resume");
+}
+
 function verifyApproval(soul) {
   const rows = readTable(soul, ["当前 refs 可读取", "与终审提交对相同", "批准绑定本轮提交对", "item 等待本轮审批", "动作"]);
   function expected(readable, reviewed, bound, awaiting) {
@@ -280,6 +373,7 @@ export function verifyDispatchContract(soul, check) {
 
   for (const [name, verify] of [
     ["dispatch-restart-model", verifyDispatch],
+    ["dispatch-spec-revision-model", verifySpecRevision],
     ["owner-release-table", verifyApproval],
     ["decision-gate-table", verifyDecisionGate],
     ["frontier-gate-table", verifyFrontierGates],
