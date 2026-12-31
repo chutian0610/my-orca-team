@@ -1,0 +1,62 @@
+package.json
+  s_c082ee9fb87951::t_c90f6c2150d55d 16
+scripts/status-mirror.test.mjs
+  s_c082ee9fb87951::t_c90f6c2150d55d 1-225,230-241,243-255
+  s_c082ee9fb87951::t_d72fbb25872a71 226-229,242
+docs/orca/team-contract.md
+  s_c082ee9fb87951::t_9621d73727ee97 115-116
+bots/dispatch/SOUL.md
+  s_c082ee9fb87951::t_287bcafc0f81dc 364
+  s_c082ee9fb87951::t_9621d73727ee97 201
+  s_c082ee9fb87951::t_e76a07db358733 270
+  s_c082ee9fb87951::t_67301dc00a62b1 271
+docs/orca/upstream-overrides.md
+  s_c082ee9fb87951::t_9621d73727ee97 26
+scripts/check-formal.mjs
+  s_c082ee9fb87951::t_5111097080d4e9 72,207-218,227-235
+  s_c082ee9fb87951::t_ec1ffe5ce46877 640-654
+  s_c082ee9fb87951::t_e4bbb2096e7cd6 461-468
+  s_c082ee9fb87951::t_a5b8653d25500a 236,1153-1161
+docs/usage.md
+  s_c082ee9fb87951::t_9621d73727ee97 140
+skills/orca-team-workflow-dispatch/SKILL.md
+  s_c082ee9fb87951::t_9621d73727ee97 87-120
+skills/orca-team-setup/orca-team.md
+  s_c082ee9fb87951::t_9621d73727ee97 92
+skills/orca-team-workflow-dispatch/scripts/status-mirror.mjs
+  s_c082ee9fb87951::t_307b8b3004abd0 1-148,151-157,159-313,315-365
+  s_c082ee9fb87951::t_72426bf865eebb 149-150,158,314
+scripts/check-formal.test.mjs
+  s_c082ee9fb87951::t_ec1ffe5ce46877 123-126
+docs/orca/workflow.md
+  s_c082ee9fb87951::t_9621d73727ee97 104,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "8c7f30d18b3b8132bbfcd4fba119cf4a818193cf",
+  "prompts": {},
+  "sessions": {
+    "s_c082ee9fb87951": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca8c-5555-7582-83b6-26dff1d95934",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_287bcafc0f81dc": 16,
+    "t_307b8b3004abd0": 16,
+    "t_5111097080d4e9": 16,
+    "t_72426bf865eebb": 16,
+    "t_9621d73727ee97": 16,
+    "t_a5b8653d25500a": 16,
+    "t_c90f6c2150d55d": 16,
+    "t_d72fbb25872a71": 16,
+    "t_e4bbb2096e7cd6": 16,
+    "t_e76a07db358733": 16,
+    "t_ec1ffe5ce46877": 16
+  }
+}
