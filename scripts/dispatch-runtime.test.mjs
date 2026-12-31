@@ -5,9 +5,21 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 const root = mkdtempSync(join(tmpdir(), "orca-dispatch-runtime-"));
-after(() => rmSync(root, { recursive: true, force: true }));
+after(async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      rmSync(root, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (error.code !== "ENOTEMPTY") throw error;
+      await delay(20);
+    }
+  }
+  rmSync(root, { recursive: true, force: true });
+});
 
 const ticketsRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/tickets.mjs", import.meta.url).pathname;
 const deliveryRunner = new URL("../skills/orca-team-workflow-dispatch/scripts/delivery-state.mjs", import.meta.url).pathname;
@@ -124,6 +136,15 @@ test("the published ticket template parses as a machine-readable ticket", () => 
     reworkAttempts: 0,
     blockedBy: [],
   });
+
+  writeFileSync(join(repo, ".orca/example/issues/05-template.md"), template
+    .replace("Blocked by: None", "**Blocked by:** None")
+    .replace("Status: ready-for-agent", "**Status:** ready-for-agent")
+    .replace("Rework attempts: 0", "**Rework attempts:** 0"));
+  commitAll(repo, "publish a bold-field ticket");
+  const rejected = run(ticketsRunner, ["inspect", "--repo", repo, "--slug", "example"]);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.output.error, /05-template must contain exactly one Status: line/);
 });
 
 test("delivery state records prepared, attempted, sent and reconciled outcomes exactly once", () => {

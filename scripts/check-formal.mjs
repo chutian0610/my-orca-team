@@ -121,6 +121,39 @@ invariant(
   "dispatch-ticket-state-soul",
   "dispatch SOUL must route every local ticket status transition through the scoped runner",
 );
+// Ticket state machine derived from the runner's own transition table.
+const transitionTable = ticketStateRunner.match(/const allowedTransitions = new Map\(\[([\s\S]*?)\]\);/)?.[1] ?? "";
+const ticketGraph = new Map([...transitionTable.matchAll(/\["([a-z-]+)", \[([^\]]*)\]\]/g)]
+  .map(([, from, targets]) => [from, [...targets.matchAll(/"([a-z-]+)"/g)].map(([, to]) => to)]));
+const ticketClosure = (start) => {
+  const seen = new Set([start]);
+  for (const current of seen) for (const next of ticketGraph.get(current) ?? []) seen.add(next);
+  return seen;
+};
+invariant(
+  JSON.stringify([...ticketGraph.keys()].sort()) === JSON.stringify([...ticketStates].sort()) &&
+    [...ticketGraph.values()].every((targets) => targets.every((target) => ticketStates.includes(target))),
+  "ticket-state-graph-vocabulary",
+  "ticket transition table must cover exactly the contract states",
+);
+invariant(
+  ticketStates.filter((state) => state !== "done").every((state) => ticketClosure(state).has("done")),
+  "ticket-state-progress",
+  "every ticket state must still reach done; no ticket state may be a dead end",
+);
+invariant(
+  [...ticketGraph].every(([from, targets]) => (targets.includes("done") ? from === "in-progress" : true)),
+  "ticket-state-done-entry",
+  "done must only be entered from in-progress",
+);
+invariant(
+  JSON.stringify(ticketGraph.get("blocked")) === JSON.stringify(["in-progress"]) &&
+    JSON.stringify(ticketGraph.get("done")) === JSON.stringify(["in-progress"]) &&
+    ticketStateRunner.includes("--owner-approval is required only for blocked -> in-progress") &&
+    ticketStateRunner.includes("--reviewed-head is required only for in-progress -> done"),
+  "ticket-state-guarded-edges",
+  "blocked and done reopen only into in-progress under bound evidence; done entry binds the reviewed head",
+);
 invariant(
   dispatchSkill.includes("## Local ticket graph and frontier") &&
     dispatchSkill.includes("scripts/tickets.mjs") &&
@@ -169,6 +202,24 @@ invariant(
     deliveryRunner.includes('{ name: "--origin-room", required: true }'),
   "delivery-state-script-boundary",
   "delivery runner must enforce the idempotent delivery state machine and the prepared -> attempt-unknown order",
+);
+// Delivery ledger state machine; every modelled edge is tied to a guard in the runner source.
+const deliveryStatusSource = deliveryRunner.match(/const statuses = (\[[^\]]*\]);/)?.[1];
+const deliveryModel = {
+  prepared: ["attempt-unknown"],
+  "attempt-unknown": ["recorded", "confirmed-undelivered"],
+  recorded: [],
+  "confirmed-undelivered": [],
+};
+invariant(
+  JSON.stringify(deliveryStatusSource ? JSON.parse(deliveryStatusSource) : []) === JSON.stringify(Object.keys(deliveryModel)) &&
+    JSON.stringify(Object.keys(deliveryModel).flatMap((from) => deliveryModel[from].map((to) => `${from}->${to}`)).sort()) ===
+      JSON.stringify(["attempt-unknown->confirmed-undelivered", "attempt-unknown->recorded", "prepared->attempt-unknown"]) &&
+    deliveryRunner.includes("cannot mark a ${current.status} delivery as attempted") &&
+    deliveryRunner.includes('throw new Error("record-sent requires an attempt-unknown delivery; run mark-attempted before the transport")') &&
+    deliveryRunner.includes('throw new Error("confirm-not-sent requires an attempt-unknown delivery; run mark-attempted before the transport")'),
+  "delivery-state-model",
+  "delivery ledger must be prepared -> attempt-unknown -> {recorded | confirmed-undelivered} with both terminal states closed",
 );
 invariant(
   dispatchSkill.includes("## Orca worktree reconciliation") &&
@@ -1257,5 +1308,8 @@ if (failures.length > 0) {
 
 console.log(
   `Formal model verified: ${roles.length} roles, ${souls.size} SOULs, ${skills.size} skills, ` +
-    `${edgeCount} directed handoff edges, ${variantCount} event variants, 3 normal ticket transitions plus owner reopen, 16 owner approval cases, 18 decision-gate cases, spec-revision lifecycle and delivery recovery, 8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
+    `${edgeCount} directed handoff edges, ${variantCount} event variants, ` +
+    `${[...ticketGraph.values()].reduce((total, targets) => total + targets.length, 0)} ticket transitions with every state reaching done, ` +
+    `prepared -> attempt-unknown -> terminal delivery ledger, 16 owner approval cases, 18 decision-gate cases, spec-revision lifecycle and delivery recovery, ` +
+    `8 frontier-gate cases, 12 merge cases, 4 artifact-reference cases, 3 reply-mapping cases, max ${maxReworks} rework loops.`,
 );
